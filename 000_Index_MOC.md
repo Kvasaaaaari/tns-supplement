@@ -1,0 +1,92 @@
+# 000_Index_MOC — Numerical Linear Algebra Review
+
+> **Scope.** This vault is a standalone numerical-linear-algebra review of the linear solvers used in [`imaginary_time_evo`](../imaginary_time_evo/README.md). It contains **15 core Markdown documents** from the writing pass (this MOC, [[PROJECT.md]], [[README.md]], and twelve chapter notes across three parts) plus review and audit records in `reviews/` (including [[reviews/readiness-audit-SR.md]] and archived records in `reviews/archive/`).
+>
+> **Status.** Canonical chapter state (`status` and `sr`) lives in each `docs/NN-*.md` YAML frontmatter and is synced automatically into the tables below via `python3 checks/check_links.py --sync --ca`. See [[reviews/readiness-audit-SR.md]] and [[reviews/cold-read-backlog.md]] for open substantive and backlog items.
+
+## 1. Start here
+
+- [[PROJECT.md]] — the operating plan: purpose, the two operator classes (Table 2.4), chapter briefs, editorial rules, source map, defaults table, and workflow. Read this first.
+- [[README.md]] — the short entry point and the current contents table.
+- [[docs/01-qr-householder.md]] — Chapter 1: QR, Gram–Schmidt, projector $P_j$, Householder reflectors, backward stability, and least squares vs. normal equations.
+- [[docs/02-svd.md]] — Chapter 2: singular values, Eckart–Young and its scope, perturbation bounds, Rényi vs. von Neumann truncation bounds, and `cutoff` weight-to-amplitude conversion.
+- [[docs/03-conditioning.md]] — Chapter 3: induced norms, $\kappa$, backward vs. forward error, attainable accuracy, the energy-form residual floor, tolerance semantics, and $\varepsilon$-pseudospectra.
+- [[docs/04-hermitian.md]] — Chapter 4: spectral theorem, Courant–Fischer, subspace interlacing, isometric $\kappa_2(V^*AV)\le\kappa_2(A)$, Rayleigh–Ritz, Céa, power/shift-and-invert iteration, and the non-Hermitian contrast.
+- [[docs/05-krylov.md]] — Chapter 5: Arnoldi, MGS-GMRES backward stability, Lanczos three-term recurrence, CG/MINRES, non-normal bounds, and $f(A)b$.
+- [[docs/06-time-stepping.md]] — Chapter 6: trapezoid $[1/1]$ Padé, Gauss–Legendre $[p/p]$ Padé, explicit Heun contrast, extensive $\Delta E$, and the dominance-based safe-shift window.
+- [[docs/07-stage-systems.md]] — Chapter 7: non-normal stage systems, $\tilde S=V^{-1}S$ mode-basis preconditioning, $B^{1/2}$ coercivity, stage normal equations, Real Schur vs. coupled solves, and `:quadrature` vs. `:modal` endpoint conditioning.
+- [[docs/08-mps-geometry.md]] — Chapter 8: MPS/MPO geometry hub separating $\mathcal{M}_\chi$, 1-site tangent space $T_{|\psi\rangle}\mathcal{M}_\chi$, and two-site enriched subspaces $V_{i,i+1}$, gauge conditioning, environment contractions, physical $c=1$ entanglement scaling, and stage-space entanglement/QN pruning.
+- [[docs/09-dmrg-linsolve.md]] — Chapter 9: two-site DMRG `linsolve`, HPD CG vs. GMRES, `krylovdim=2` silent stalls, and step-truncation coupling on the stage system.
+- [[docs/10-eigensolvers.md]] — Chapter 10: DMRG as alternating Rayleigh–Ritz, 3-vector local Lanczos, variance floor vs. direct residual, and the $S^z=0$ sparse Lanczos reference tier ($N=16, 20$).
+- [[docs/11-krylov-exponentiation.md]] — Chapter 11: Krylov exponentials, `applyexp` / `normcutoff`, separated 1-site (QR) vs. 2-site (SVD) TDVP, and the reverse-step amplification mechanism.
+- [[docs/12-synthesis.md]] — Chapter 12: three-path decision table (Table 2.4), cost models, error budgets, failure-mode matrix, convergence falsification protocol, and the unified 6-site benchmark.
+
+## 2. Part I — Matrix Foundations
+
+The goal of Part I is a self-contained working vocabulary on fixed finite-dimensional spaces $\mathbb C^n$: what each factorization or projection guarantees, what it costs, and what error it makes, arranged as a strictly forward dependency chain.
+
+| Chapter | Note | Status | What it answers |
+|---|---|---|---|
+| 1. QR and Householder | [[docs/01-qr-householder.md]] | final | How does a matrix become an orthonormal basis times a triangular matrix, and how is that computed stably? |
+| 2. Singular value decomposition | [[docs/02-svd.md]] | final | What are the invariant directions and gains, how is a matrix truncated optimally, and what controls its rank? |
+| 3. Conditioning, stability, and attainable accuracy | [[docs/03-conditioning.md]] | final | When is a solve accurate, what do norms and $\varepsilon$-pseudospectra measure, and how small a residual can be measured? |
+| 4. Hermitian eigenproblems and variational projection | [[docs/04-hermitian.md]] | final | What does the variational principle guarantee, and when does an isometric projection preserve $\kappa$? |
+| 5. Krylov subspaces and $f(A)b$ | [[docs/05-krylov.md]] | final | What is the one Krylov approximation principle behind GMRES, CG, Lanczos, and exponential integrators? |
+
+## 3. Part II — Operator Generators: Time-Stepping & Stage Systems
+
+Part II analyses the representation-independent linear operators generated by imaginary-time discretisation and establishes the two-operator-class spine (Table 2.4 of [[PROJECT.md]]).
+
+| Chapter | Note | Status | What it answers |
+|---|---|---|---|
+| 6. Implicit time stepping, Padé stability, and safe shifts | [[docs/06-time-stepping.md]] | final | How do trapezoid $[1/1]$ and Gauss–Legendre $[p/p]$ Padé propagators contrast with Heun, and where is the safe-shift window? |
+| 7. Non-normal stage systems, preconditioning, and reconstruction | [[docs/07-stage-systems.md]] | final | Why is the stage operator non-normal, how do $\tilde S=V^{-1}S$ and `:modal` endpoints control amplification, and why do normal equations and `:schur` fail? |
+
+## 4. Part III — Tensor-Network Solvers in Production
+
+Part III builds the MPS/MPO geometric hub once (Chapter 8) and traces all three production solver branches (Chapters 9–11) into the unified synthesis and three-path decision protocol (Chapter 12). Every numerical claim names its row of Table 2.4 of [[PROJECT.md]].
+
+| Chapter | Note | Status | What it answers |
+|---|---|---|---|
+| 8. MPS/MPO geometry: gauge, subspaces, and entanglement | [[docs/08-mps-geometry.md]] | final | How do gauge, 1-site tangent vs. 2-site enriched subspaces, contractions, and $c=1$ / stage entanglement govern cost and rank? |
+| 9. Two-site DMRG `linsolve` | [[docs/09-dmrg-linsolve.md]] | final | How do sweeps, local Krylov (CG vs. GMRES), SVD retraction, and step-truncation coupling behave on both operator classes? |
+| 10. Eigensolvers | [[docs/10-eigensolvers.md]] | final | How do Lanczos and DMRG find ground states, and how do they compare against sparse $S^z=0$ references? |
+| 11. Krylov exponentiation and TDVP | [[docs/11-krylov-exponentiation.md]] | final | How do `applyexp`, 1-site (QR) vs. 2-site (SVD) TDVP, and the reverse step work without forming a global matrix? |
+| 12. Synthesis | [[docs/12-synthesis.md]] | final | Which solver should be used when, with what cost model, error budget, convergence protocol, and failure-mode diagnosis? |
+
+The Krylov workflows are written out in Chapter 5 (`Algorithm 5.1`–`5.3`); the shared sweep skeleton begins in Chapter 8 (`Algorithm 8.1`), TDVP in Chapter 11 (`Algorithm 11.1`), and Chapter 12 orders the error budget across all stages.
+
+## 5. Source-project anchors
+
+These are the canonical project-specific notes and code paths the review cites. The review links to them; it does not duplicate them.
+
+| Source | What it provides | Chapters |
+|---|---|---|
+| [docs/trapezoid.md](../imaginary_time_evo/docs/trapezoid.md) | Trapezoid derivation, shifted system, solver settings, §6 shift update, benchmarks | 6, 7, 9, 12 |
+| [docs/spectral.md](../imaginary_time_evo/docs/spectral.md) | Gauss–Legendre stage matrices, $\tilde S=V^{-1}S$, decoupled vs. Schur vs. modal variants | 6, 7, 8, 9 |
+| [docs/benchmarks_paper_L100.md](../imaginary_time_evo/docs/benchmarks_paper_L100.md) | $L=100$ cluster benchmarks (`:auto` init, `:modal` endpoint, `:schur` falsification) | 7, 8, 9, 12 |
+| [ref/custom_linsolver.md](../imaginary_time_evo/ref/custom_linsolver.md) | Handwritten two-site DMRG solver; local operator, GMRES, SVD split | 5, 9 |
+| [ref/custom_linsolver.md §11](../imaginary_time_evo/ref/custom_linsolver.md#11-delegation-history-and-formula-level-comparison) | Delegation history; equivalence of the handwritten and delegated solvers | 9 |
+| [src/trapezoid.jl](../imaginary_time_evo/src/trapezoid.jl) | Production trapezoid step, RHS truncation, `init_guess`, and `linsolve` call | 6, 7, 8, 9 |
+| [src/heun.jl](../imaginary_time_evo/src/heun.jl) | Explicit second-order Heun stepper used as conditional-stability contrast | 6 |
+| [src/spectral.jl](../imaginary_time_evo/src/spectral.jl) | Production Gauss–Legendre stage solve (`_modal_endpoint`, `:schur`, QN stage index) | 6, 7, 8, 9 |
+| [AGENTS.md](../imaginary_time_evo/AGENTS.md) | Library-first rule and project conventions | all |
+
+The source project's own MOC is [`000_Index_MOC.md`](../imaginary_time_evo/000_Index_MOC.md).
+
+## 6. Governance & review records
+
+| Note | What it is | How to use it |
+|---|---|---|
+| [[AGENTS.md]] | Project runtime rules, skill routing, measurement traps, revision flow, and gate command | Loaded automatically at session start |
+| [[reviews/audit-prompts.md]] | Two isolated audit cards: **SR** (Substantive Readiness, `high`) and **BR** (Beta Reader, `low` / `flash_lite`) | Use via blind session or subagent |
+| [[reviews/readiness-audit-SR.md]] | Substantive Readiness & Prose Audit (SR) report against `PROJECT.md` §4 | Primary substantive revision guide |
+| [[reviews/cold-read-backlog.md]] | Triaged cold-read items (`X-*` and `CR-*`); superseded by SR where a chapter is under rewrite | Work list for editorial fixes |
+| [[reviews/archive/CHANGELOG.md]] | Full chronological change log and historical disposition of `Eva1` / `Eva2` | Reference archive |
+| [[reviews/archive/Cold_Read_Audit.md]] | Archived independent cold read of 2026-11-02 (retired prompts and Ch 6 review also in `reviews/archive/`) | Archived record; do not edit |
+
+## 7. Maintenance & open research questions
+
+- **Status updates:** edit YAML `status` / `sr` in `docs/NN-*.md` (Single Source of Truth) and run `python3 checks/check_links.py --sync --ca` to regenerate the §2–§4 tables and `README.md`.
+- **New topics / Part IV physical models:** vet candidates via `@k-redteam @p-numerics @p-theory` against `PROJECT.md` §3.3 before updating `PROJECT.md` §4 on `go`.
+- **Open numerical questions:** Chapter 12 records open research questions (no a posteriori estimator, preconditioning in MPS space, the cutoff/amplitude convention).

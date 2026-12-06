@@ -1,0 +1,137 @@
+# 02-svd.jl — SVD, Eckart–Young, perturbation, truncation
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- BLAS threads 4; seed 20261029
+
+
+## 1. Worked example: a rank-2 3x3 matrix
+
+A =
+      1.0    2.0    3.0
+      2.0    4.0    6.0
+      1.0    1.0    2.0
+
+computed σ                                     8.706441e+00, 4.448412e-01, 2.437259e-16
+exact σ₁² = 38 + √1429                         7.580212e+01
+exact σ₂² = 38 - √1429                         1.978837e-01
+rel. error σ₁                                  2.040279e-16
+rel. error σ₂                                  1.123098e-15
+σ₃ (machine zero)                              2.437259e-16              σ₁/σ₃ = 3.572226e+16
+κ₂ at rank 2                                   19.5720
+‖A‖_F²                                         76.0                      = trace(AᵀA)
+trace of nonzero 2x2 block of AᵀA              76.0
+det of nonzero 2x2 block of AᵀA                15.0
+‖A - A₁‖₂                                      4.448412e-01              should equal σ₂
+‖A - A₁‖_F                                     4.448412e-01              should equal √(σ₂²+σ₃²)
+‖A - A₂‖₂                                      5.753471e-15              should equal σ₃
+‖A - A₂‖_F                                     5.764613e-15              should equal σ₃
+discarded weight σ₂²                           1.978837e-01              the `cutoff` quantity
+amplitude error σ₂                             4.448412e-01              the state error
+ratio amplitude/weight                         2.2480
+dim null(A)                                    1                         unit vector -0.5774, -0.5774, 0.5774
+dim null(Aᵀ)                                   1                         unit vector -0.8944, 0.4472, -0.0000
+‖A x_null‖                                     2.404344e-15
+‖Aᵀ y_null‖                                    7.093932e-16
+least-squares residual ‖b - Ax⁺b‖              8.944272e-01              should equal |yᵀb| = 2/√5
+normal equations ‖Aᵀ(b - Ax)‖                  4.536997e-15
+null-space component of b, yᵀb                 -8.944272e-01
+eigvals(AᵀA)                                   -1.026159e-15, 1.978837e-01, 7.580212e+01
+√λ                                             0.000000e+00, 4.448412e-01, 8.706441e+00
+rel. error of √λ₁                              2.040279e-16
+rel. error of √λ₂                              2.745351e-15
+relative error of the zero eigenvalue          1.0                       absolute error 1.026159e-15
+
+## 2. Geometry of the unit ball (figure data)
+
+example matrix B                               [2 1; 0 1]
+σ(B)                                           2.2882, 0.8740
+u₁, u₂                                         0.9732,0.2298 / 0.2298,-0.9732
+wrote                                          checks/output/02-unit-ball.csv
+
+## 3. Perturbation bounds
+
+‖E‖₂                                           1.000000e-03
+max_i |σ_i(A+E) - σ_i(A)|                      4.084279e-04              Weyl bound 1.000000e-03
+observed ratio max/bound                       0.4084
+gap σ₂ - σ₃                                    5.800000e-01
+sin Θ (top-2 left subspace)                    4.554102e-07
+‖E‖/gap                                        1.724138e-06
+ratio sinΘ / (‖E‖/gap)                         0.2641
+degenerate pair σ₁ = σ₂ = 1
+‖E‖₂                                           1.000000e-08
+max |Δσ|                                       3.118864e-09
+angle between u₁ and û₁ (rad)                  1.668314e-01              basis is not stable
+
+## 4. Computed SVD: direct versus the AᵀA route
+
+κ = 10000.0
+  σ_min, exact                                 1.000000e-04
+  rel. error, gesdd                            6.356135e-14
+  rel. error, √eig(AᵀA)                        6.783568e-10              smallest eigenvalue = 1.000000e-08
+  κ estimate from AᵀA                          1.000000e+04
+κ = 1.0e6
+  σ_min, exact                                 1.000000e-06
+  rel. error, gesdd                            4.077828e-12
+  rel. error, √eig(AᵀA)                        7.595532e-07              smallest eigenvalue = 9.999985e-13
+  κ estimate from AᵀA                          1.000001e+06
+κ = 1.0e8
+  σ_min, exact                                 1.000000e-08
+  rel. error, gesdd                            2.936935e-10
+  rel. error, √eig(AᵀA)                        6.948162e-02              smallest eigenvalue = 8.658645e-17
+  κ estimate from AᵀA                          6.710886e+07
+
+## 5. Truncation in an MPS: discarded weight versus amplitude
+
+ε = 0.001
+  maxlinkdim before / after                    4 / 1
+  max reported truncerr                        9.999990e-07              discarded weight
+  actual ‖X - X_trunc‖₂                        9.999995e-04
+  amplitude / √weight                          1.0000
+ε = 1.0e-5
+  maxlinkdim before / after                    4 / 1
+  max reported truncerr                        1.000000e-10              discarded weight
+  actual ‖X - X_trunc‖₂                        1.000000e-05
+  amplitude / √weight                          1.0000
+ε = 1.0e-6
+  maxlinkdim before / after                    4 / 1
+  max reported truncerr                        1.000000e-12              discarded weight
+  actual ‖X - X_trunc‖₂                        1.000000e-06
+  amplitude / √weight                          1.0000
+ε = 0.0001, cutoff = 1.0e-10                   kept
+  max reported truncerr                        0.000000e+00
+  actual ‖X - X_trunc‖₂                        0.000000e+00
+ε = 1.0e-6, cutoff = 1.0e-10                   discarded
+  max reported truncerr                        1.000000e-12
+  actual ‖X - X_trunc‖₂                        1.000000e-06
+
+## 6. Sequential truncation versus the best rank-1 approximation
+
+ratio ‖x - x_sequential‖ / ‖x - x_best product‖
+  minimum                                      1.0008
+  median                                       1.0135
+  maximum                                      1.1202
+  TT-SVD bound √(N-1)                          1.7321
+  mean sequential error                        6.933706e-01
+  mean best product error                      6.760967e-01
+  mean single-bond E–Y error (cut 1)           5.244099e-01
+  mean ratio sequential / single-bond E–Y      1.3452
+  max ratio sequential / single-bond E–Y       2.0602
+  bound violations                             0
+
+## 7. Schmidt spectrum, Rényi entropy bound, and heavy-tail counterexample
+
+exponential decay (D = 1024)
+  von Neumann S₁                               1.922931e+00
+  Rényi S_{1/2}                                2.305911e+00
+  ε² = 0.0001: exact min χ                     24                        ln χ = 3.178 ≤ bound 11.52
+  ε² = 1.0e-8: exact min χ                     47                        ln χ = 3.85 ≤ bound 20.73
+heavy-tail counterexample (ε² = 0.01, α = 1/2)
+  D = 100, η = 0.1086                          S₁ = 0.8424, S_{1/2} = 2.881  χ_exact = 91, ln χ = 4.511 ≤ bound 7.486
+  D = 10000, η = 0.05429                       S₁ = 0.7109, S_{1/2} = 6.379  χ_exact = 8159, ln χ = 9.007 ≤ bound 10.98
+  D = 1000000, η = 0.03619                     S₁ = 0.6556, S_{1/2} = 10.51  χ_exact = 723691, ln χ = 13.49 ≤ bound 15.11
+
+---
+
+end of 02-svd.jl

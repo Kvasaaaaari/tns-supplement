@@ -1,0 +1,65 @@
+# 11-tdvp
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- KrylovKit 0.10.4
+- BLAS threads 4; seed 20261029
+
+
+## 1. One imaginary-time step: error against the exact propagator (χ = 8, exact in space)
+
+τ = 2.0                                        two-site: 2.089270e-14    one-site rev: 8.221946e-15;  one-site no-rev: 1.150618e+10
+τ = 1.0                                        two-site: 3.837202e-15    one-site rev: 5.025776e-15;  one-site no-rev: 4.403160e+04
+τ = 0.8                                        two-site: 4.218948e-15    one-site rev: 3.673451e-15;  one-site no-rev: 3.358981e+03
+τ = 0.4                                        two-site: 3.530138e-15    one-site rev: 2.756678e-15;  one-site no-rev: 1.772715e+01
+τ = 0.2                                        two-site: 2.233615e-15    one-site rev: 2.336217e-15;  one-site no-rev: 1.568442e+00
+τ = 0.1                                        two-site: 2.933852e-15    one-site rev: 4.033886e-15;  one-site no-rev: 4.063148e-01
+τ = 0.05                                       two-site: 2.849194e-15    one-site rev: 2.640697e-15;  one-site no-rev: 1.536884e-01
+
+## 2. Many steps to τ = 2: global error vs the step size (two-site TDVP)
+
+Δτ = 0.5                                       steps = 4                 error = 1.244757e-14
+Δτ = 0.25                                      steps = 8                 error = 8.983107e-15
+Δτ = 0.125                                     steps = 16                error = 7.542666e-15
+Δτ = 0.0625                                    steps = 32                error = 2.039169e-14
+
+## 3. Truncation at fixed Δτ = 0.125 (N = 6, so χ = 8 is exact)
+
+χ = 2                                          maxlinkdim = 2            error = 9.360725e-01
+χ = 4                                          maxlinkdim = 4            error = 3.144840e-01
+χ = 8                                          maxlinkdim = 8            error = 7.542666e-15
+
+## 4. updater_backend = exponentiate vs applyexp (Δτ = 0.125, χ = 8)
+
+exponentiate                                                             error = 7.542666e-15
+applyexp                                                                 error = 7.978759e-12
+
+## 5. A 64×64 dense exponential: Krylov error vs krylovdim (τ = 0.125)
+
+krylovdim = 5                                  converged = 0             error = 3.515742e-08
+krylovdim = 10                                 converged = 1             error = 1.103207e-15
+krylovdim = 20                                 converged = 1             error = 1.104525e-15
+krylovdim = 30                                 converged = 1             error = 1.104525e-15
+krylovdim = 40                                 converged = 1             error = 1.104525e-15
+
+## 6. Two-level model, Hochbruck-Lubich quadrature bound, and applyexp normcutoff
+
+2-level H₂, k = 1 (τ=1.0)                      converged = 0             relerr = 1.630124e-01
+2-level H₂, k = 2 (τ=1.0)                      converged = 1             relerr = 0.000000e+00
+2-level H₂, k = 3 (τ=1.0)                      converged = 1             relerr = 0.000000e+00
+N=4 Lanczos (τ=0.5, ΔE=2.366, k=2)             relerr = 2.019471e-02     HL_bound = 2.404218e-01
+N=4 Lanczos (τ=0.5, ΔE=2.366, k=3)             relerr = 1.309348e-03     HL_bound = 2.863479e-02
+N=4 Lanczos (τ=0.5, ΔE=2.366, k=5)             relerr = 4.531620e-07     HL_bound = 1.599026e-04
+N=4 Lanczos (τ=0.5, ΔE=2.366, k=8)             relerr = 1.504084e-15     HL_bound = 1.547595e-08
+applyexp invariant state (normcutoff=1.0e-7)   numops = 1, converged = 1  ‖T_gs‖ = 1.000000e+00, ‖res‖ = 2.243445e+00
+applyexp invariant state (normcutoff=1.0e-15)  numops = 1, converged = 1  ‖T_gs‖ = 1.000000e+00, ‖res‖ = 2.243445e+00
+
+## 7. 1-site (QR) vs 2-site (SVD) TDVP and forward-truncation amplification under cutoff
+
+N=4 Δτ=0.1 (1s QR vs 2s SVD)                   1s(χ=4): 1.297781e-15     2s(cut=0): 1.418166e-15; 2s(1e-10): 1.736969e-15; 2s(1e-6,χ=3): 1.395052e-03
+N=4 Δτ=0.5 (1s QR vs 2s SVD)                   1s(χ=4): 2.391522e-15     2s(cut=0): 1.421597e-15; 2s(1e-10): 2.197267e-15; 2s(1e-6,χ=4): 2.197267e-15
+N=4 Δτ=1.0 (1s QR vs 2s SVD)                   1s(χ=4): 4.031618e-15     2s(cut=0): 2.039031e-15; 2s(1e-10): 2.894399e-15; 2s(1e-6,χ=4): 2.894399e-15
+N=6 Δτ=0.1 (1s QR vs 2s SVD)                   1s(χ=4): 1.140201e-05     2s(cut=0): 1.077789e-14; 2s(1e-10): 1.138342e-05; 2s(1e-6,χ=3): 2.062263e-03
+N=6 Δτ=0.5 (1s QR vs 2s SVD)                   1s(χ=4): 4.954935e-04     2s(cut=0): 4.601960e-15; 2s(1e-10): 2.864845e-06; 2s(1e-6,χ=4): 4.812432e-04
+N=6 Δτ=1.0 (1s QR vs 2s SVD)                   1s(χ=4): 3.473819e-03     2s(cut=0): 1.049969e-14; 2s(1e-10): 6.868935e-15; 2s(1e-6,χ=5): 9.311302e-04

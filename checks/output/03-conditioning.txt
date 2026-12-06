@@ -1,0 +1,87 @@
+# 03-conditioning
+
+- Julia 1.13.2
+- BLAS threads 4; seed 20261029
+
+
+## 1. Condition numbers: Hilbert and the trapezoid operator
+
+Hilbert n = 4: κ₂                              1.551374e+04              cond(AᵀA) = 2.406761e+08
+Hilbert n = 6: κ₂                              1.495106e+07              cond(AᵀA) = 2.235342e+14
+Hilbert n = 8: κ₂                              1.525758e+10              cond(AᵀA) = 2.327936e+20
+Hilbert n = 10: κ₂                             1.602514e+13              cond(AᵀA) = 2.568052e+26
+—
+N                                              ΔE                        κ(A) at Δτ = 1 and 10
+  N = 4, Δτ = 1.0                              E0 = -1.616025, Emax = 0.75  ΔE = 2.366025, κ = 2.183013e+00
+  N = 4, Δτ = 10.0                             E0 = -1.616025, Emax = 0.75  ΔE = 2.366025, κ = 1.283013e+01
+  N = 5, Δτ = 1.0                              E0 = -1.927886, Emax = 1.0  ΔE = 2.927886, κ = 2.463943e+00
+  N = 5, Δτ = 10.0                             E0 = -1.927886, Emax = 1.0  ΔE = 2.927886, κ = 1.563943e+01
+  N = 6, Δτ = 1.0                              E0 = -2.493577, Emax = 1.25  ΔE = 3.743577, κ = 2.871789e+00
+  N = 6, Δτ = 10.0                             E0 = -2.493577, Emax = 1.25  ΔE = 3.743577, κ = 1.971789e+01
+  N = 7, Δτ = 1.0                              E0 = -2.83624, Emax = 1.5  ΔE = 4.33624, κ = 3.168120e+00
+  N = 7, Δτ = 10.0                             E0 = -2.83624, Emax = 1.5  ΔE = 4.33624, κ = 2.268120e+01
+  N = 8, Δτ = 1.0                              E0 = -3.374933, Emax = 1.75  ΔE = 5.124933, κ = 3.562466e+00
+  N = 8, Δτ = 10.0                             E0 = -3.374933, Emax = 1.75  ΔE = 5.124933, κ = 2.662466e+01
+
+## 2. Perturbing b: forward error against the κ bound
+
+Hilbert n = 4, ‖δb‖/‖b‖ = 1e-10                ‖δx‖/‖x‖ = 5.514865e-07   bound κ‖δb‖/‖b‖ = 1.551374e-06
+Hilbert n = 6, ‖δb‖/‖b‖ = 1e-10                ‖δx‖/‖x‖ = 4.752500e-04   bound κ‖δb‖/‖b‖ = 1.495106e-03
+Hilbert n = 8, ‖δb‖/‖b‖ = 1e-10                ‖δx‖/‖x‖ = 4.574266e-01   bound κ‖δb‖/‖b‖ = 1.525758e+00
+
+## 3. Backward error: LU, QR, and the normal equations
+
+LU                                             ‖x - x̂‖/‖x‖ = 2.072651e-04  ‖r‖/‖b‖ = 7.454254e-17, η = 1.072787e-16
+QR                                             ‖x - x̂‖/‖x‖ = 1.581817e-03  ‖r‖/‖b‖ = 3.837312e-16, η = 2.856794e-16
+normal equations                               ‖x - x̂‖/‖x‖ = 8.024158e+00  ‖r‖/‖b‖ = 4.155243e-09, η = 2.146339e-09
+κ(A) ε                                         3.558296e-03              κ(A²) ε = 5.702221e+10
+
+## 4. Attainable accuracy: refinement working, and refinement stalling
+
+SPD, κ = 1e6, x0 perturbed by 1e-2, initial    1.140449e-02              κ ε = 2.220446e-10
+  step 1: true ‖r‖/‖b‖                         5.982532e-03              ‖x - x̂‖/‖x‖ = 1.140449e-02
+  step 2: true ‖r‖/‖b‖                         2.200806e-17              ‖x - x̂‖/‖x‖ = 1.587565e-11
+  step 3: true ‖r‖/‖b‖                         1.082993e-17              ‖x - x̂‖/‖x‖ = 1.588949e-11
+  step 4: true ‖r‖/‖b‖                         1.082993e-17              ‖x - x̂‖/‖x‖ = 1.588949e-11
+  final                                        1.588949e-11              computed ‖r‖/‖b‖ = 3.205835e-16
+Hilbert n = 10, initial                        8.380892e-03              κ ε = 3.558296e-03
+  step 1: true ‖r‖/‖b‖                         1.320224e-03              ‖x - x̂‖/‖x‖ = 8.380892e-03
+  step 2: true ‖r‖/‖b‖                         2.421284e-18              ‖x - x̂‖/‖x‖ = 2.802528e-04
+  step 3: true ‖r‖/‖b‖                         5.204120e-18              ‖x - x̂‖/‖x‖ = 2.798707e-04
+  step 4: true ‖r‖/‖b‖                         1.993266e-17              ‖x - x̂‖/‖x‖ = 2.798707e-04
+  final                                        2.798707e-04              computed ‖r‖/‖b‖ = 1.433854e-16
+
+## 5. Measuring the residual: ‖b - Ax‖ versus the energy form
+
+κ(A)                                           1.000000e+06
+‖b - Ax̂‖ direct                                9.777500e-04
+energy form, Float64                           0.000000e+00              catastrophic cancellation
+energy form, BigFloat                          9.777500e-04
+√ε ‖b‖                                         2.425920e-02              Float64 resolution floor
+‖b‖                                            1.628007e+06
+
+## 6. κ is a property of the matrix, not of the problem: scaling
+
+κ(A), A = [[1,2],[3,4]]                        1.493303e+01
+κ(D A), D = diag(1, 0.1)                       2.621185e+01
+κ(A D)                                         5.098038e+01
+κ(diag(1, 1e-8))                               1.000000e+08              same operator, rescaled
+κ(Q) for orthogonal Q                          1.000000e+00              unitary invariance: κ = 1
+
+## 7. Tunable-gap 2x2 example: exact, QR, and normal equations
+
+δ = 0.0001: κ₂(A) = 4.000200e+04, κ₂(AᵀA) = 1.600160e+09 QR rel.err = 2.150391e-12  normal eqs rel.err = 6.364884e-08
+δ = 1.0e-7: κ₂(A) = 4.000000e+07, κ₂(AᵀA) = 1.600000e+15 QR rel.err = 2.270098e-09  normal eqs rel.err = 2.522279e-02
+δ = 1.0e-8: κ₂(A) = 4.000000e+08, κ₂(AᵀA) = 1.600000e+17 QR rel.err = 1.058751e-08  normal eqs rel.err = 1.500000e+00
+
+## 8. 4-site Heisenberg energy-form vs. direct residual (Δτ = 0.2)
+
+exact solve x̂ = A\b                            direct = 2.775558e-17     Float64 energy = 0.000000e+00, BigFloat energy = 7.239735e-17
+perturbed x̂ = x + 1e-9 ξ                       direct = 1.131741e-09     Float64 energy = 0.000000e+00, BigFloat energy = 1.131741e-09
+4-site Heisenberg √ε‖b‖ floor                  1.490116e-08
+
+## 9. ε-Pseudospectra and non-normal sensitivity
+
+normal D₈ = diag(1..8)                         ‖(zI - A)⁻¹‖₂ at 1+0.2i = 5.000000e+00  corner Δλ = 0.000000e+00, max rand Δλ = 5.604795e-05 (ε = 0.0001)
+Jordan block J₈(1)                             ‖(zI - A)⁻¹‖₂ at 1+0.2i = 4.069010e+05  corner Δλ = 3.162278e-01, max rand Δλ = 2.864994e-01 (ε = 0.0001)
+2x2 shear B₂ = [[1,10],[0,1]]                  ‖(zI - A)⁻¹‖₂ at 1+0.2i = 2.501000e+02  corner Δλ = 3.162278e-02, max rand Δλ = 2.859489e-02 (ε = 0.0001)

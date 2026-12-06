@@ -1,0 +1,92 @@
+# 09-dmrg-linsolve
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- KrylovKit 0.10.4
+- BLAS threads 4; seed 20261029
+
+
+## 1. A twelve-site chain, and the ground state it is shifted by
+
+N = 12, Δτ = 10.0                              E₀ (dmrg) = -5.142091     χ(ψ₀) = 32;  c = 5.0
+right-hand side                                χ(b) = 32                 κ(A) ≈ 1 + cΔE, ΔE ≈ 8.3 for N = 12
+
+## 2. Reference solution (maxdim = 64, cutoff = 1e-14, tol = 1e-14)
+
+reference                                      χ(x_ref) = 40             ‖x_ref‖ = 1.000000e+00
+
+## 3. The (tol, cutoff) map at nsweeps = 10, maxdim = 16
+
+rows: tol                                      cutoff = 1e-6 (√ = 1e-3)  cutoff = 1e-10 (√ = 1e-5)
+tol = 0.0001                                   err = 1.774786e-03        err = 1.439526e-04
+tol = 1.0e-6                                   err = 1.775167e-03        err = 1.441412e-04
+tol = 1.0e-8                                   err = 1.775165e-03        err = 1.441440e-04
+tol = 1.0e-12                                  err = 1.775165e-03        err = 1.441440e-04
+
+## 4. Sweeps at maxdim = 16, cutoff = 1e-10, tol = 1e-12
+
+nsweeps = 1                                    χ(x) = 16                 err = 1.441440e-04
+nsweeps = 2                                    χ(x) = 16                 err = 1.441440e-04
+nsweeps = 3                                    χ(x) = 16                 err = 1.441440e-04
+nsweeps = 5                                    χ(x) = 16                 err = 1.441440e-04
+nsweeps = 8                                    χ(x) = 16                 err = 1.441440e-04
+nsweeps = 12                                   χ(x) = 16                 err = 1.441440e-04
+nsweeps = 20                                   χ(x) = 16                 err = 1.441440e-04
+
+## 5. Truncating the solution: maxdim sweep at tol = 1e-12, cutoff = 0
+
+maxdim = 4                                     χ(x) = 4                  err = 7.652302e-02
+maxdim = 8                                     χ(x) = 8                  err = 4.025083e-03
+maxdim = 16                                    χ(x) = 16                 err = 1.441440e-04
+maxdim = 32                                    χ(x) = 32                 err = 9.811031e-07
+
+## 6. Local Krylov budget and silent non-convergence (N=12 and N=6 Neel)
+
+N=12 krylovdim=1, maxiter=1                    err = 1.447714e-04        relres = 2.234577e-03, maxtruncerr = 1.600537e-08, unconv = 108/220, ops = 454
+N=12 krylovdim=2, maxiter=1                    err = 1.441453e-04        relres = 2.257090e-03, maxtruncerr = 1.601005e-08, unconv = 201/220, ops = 863
+N=12 krylovdim=5, maxiter=1                    err = 1.441443e-04        relres = 2.258855e-03, maxtruncerr = 1.600956e-08, unconv = 143/220, ops = 1196
+N=12 krylovdim=10, maxiter=1                   err = 1.441440e-04        relres = 2.258865e-03, maxtruncerr = 1.600891e-08, unconv = 83/220, ops = 1570
+N=12 krylovdim=30, maxiter=1                   err = 1.441440e-04        relres = 2.258865e-03, maxtruncerr = 1.600888e-08, unconv = 0/220, ops = 2097
+N=12 krylovdim=30, maxiter=3                   err = 1.441440e-04        relres = 2.258865e-03, maxtruncerr = 1.600888e-08, unconv = 0/220, ops = 2097
+N=6 Neel (Δτ=1) krylovdim=1                    err = 1.332337e-04        relres = 1.390525e-04, maxtruncerr = 0.000000e+00, unconv = 20/20, ops = 60
+N=6 Neel (Δτ=1) krylovdim=2                    err = 7.630617e-08        relres = 1.090758e-07, maxtruncerr = 0.000000e+00, unconv = 19/20, ops = 80
+N=6 Neel (Δτ=1) krylovdim=5                    err = 4.298988e-13        relres = 5.683481e-13, maxtruncerr = 0.000000e+00, unconv = 8/20, ops = 100
+N=6 Neel (Δτ=1) krylovdim=10                   err = 1.229579e-12        relres = 1.337945e-12, maxtruncerr = 0.000000e+00, unconv = 1/20, ops = 85
+
+## 7. CG (ishermitian=true, isposdef=true) vs GMRES on HPD trapezoid
+
+KrylovKit linselector dispatch                 CG -> CG{Float64}         GMRES -> GMRES{ModifiedGramSchmidt2, Float64}
+N=6 Δτ=0.1 GMRES (k=5)                         err = 5.415326e-08, relres = 5.727215e-08  ops = 80, unconv = 3/20
+N=6 Δτ=0.1 GMRES (k=10)                        err = 5.415326e-08, relres = 5.727215e-08  ops = 79, unconv = 0/20
+N=6 Δτ=0.1 CG    (k=5)                         err = 5.415326e-08, relres = 5.727215e-08  ops = 66, unconv = 3/20
+N=6 Δτ=0.1 CG    (k=10)                        err = 5.415326e-08, relres = 5.727215e-08  ops = 67, unconv = 0/20
+N=6 Δτ=1.0 GMRES (k=5)                         err = 4.298988e-13, relres = 5.683481e-13  ops = 100, unconv = 8/20
+N=6 Δτ=1.0 GMRES (k=10)                        err = 1.229579e-12, relres = 1.337945e-12  ops = 85, unconv = 1/20
+N=6 Δτ=1.0 CG    (k=5)                         err = 7.016242e-13, relres = 9.819914e-13  ops = 87, unconv = 8/20
+N=6 Δτ=1.0 CG    (k=10)                        err = 7.906435e-13, relres = 1.004771e-12  ops = 75, unconv = 1/20
+N=6 Δτ=10.0 GMRES (k=5)                        err = 1.303481e-06, relres = 7.600980e-07  ops = 123, unconv = 14/20
+N=6 Δτ=10.0 GMRES (k=10)                       err = 2.243771e-13, relres = 6.292201e-14  ops = 112, unconv = 3/20
+N=6 Δτ=10.0 CG    (k=5)                        err = 2.509563e-06, relres = 1.761594e-06  ops = 104, unconv = 14/20
+N=6 Δτ=10.0 CG    (k=10)                       err = 7.947861e-14, relres = 7.324054e-14  ops = 98, unconv = 3/20
+N=12 Δτ=10 GMRES (k=5)                         err = 1.441443e-04, relres = 2.258855e-03  ops = 1196, unconv = 143/220
+N=12 Δτ=10 GMRES (k=10)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 1570, unconv = 83/220
+N=12 Δτ=10 GMRES (k=30)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 2097, unconv = 0/220
+N=12 Δτ=10 CG    (k=5)                         err = 1.441438e-04, relres = 2.258870e-03  ops = 1032, unconv = 143/220
+N=12 Δτ=10 CG    (k=10)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 1485, unconv = 102/220
+N=12 Δτ=10 CG    (k=30)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 1995, unconv = 0/220
+
+## 8. Small-N stage MPS sweep (p=4): init_guess, endpoint, and solver
+
+N=4 maxdim=4 h=4.0 coupled/euler/quadrature    err = 2.953125e-02, stage_res = 4.307853e-02  χ_stage = 4, χ_state = 4
+N=4 maxdim=4 h=4.0 coupled/auto/quadrature     err = 2.953125e-02, stage_res = 4.307853e-02  χ_stage = 4, χ_state = 4
+N=4 maxdim=4 h=4.0 coupled/auto/modal          err = 3.913660e-02, stage_res = 4.307853e-02  χ_stage = 4, χ_state = 4
+N=4 maxdim=4 h=4.0 schur/auto/modal            err = 3.309156e-02, stage_res = 8.233784e-15  χ_stage = 4, χ_state = 4
+N=6 maxdim=6 h=4.0 coupled/euler/quadrature    err = 2.834699e-01, stage_res = 1.557888e-01  χ_stage = 6, χ_state = 6
+N=6 maxdim=6 h=4.0 coupled/auto/quadrature     err = 2.834701e-01, stage_res = 1.557889e-01  χ_stage = 6, χ_state = 6
+N=6 maxdim=6 h=4.0 coupled/auto/modal          err = 6.414655e-02, stage_res = 1.557889e-01  χ_stage = 6, χ_state = 6
+N=6 maxdim=6 h=4.0 schur/auto/modal            err = 5.880926e-02, stage_res = 6.182656e-02  χ_stage = 6, χ_state = 6
+N=6 maxdim=64 h=4.0 coupled/euler/quadrature   err = 9.013937e-03, stage_res = 6.887737e-13  χ_stage = 14, χ_state = 12
+N=6 maxdim=64 h=4.0 coupled/auto/quadrature    err = 9.013937e-03, stage_res = 5.751993e-13  χ_stage = 14, χ_state = 12
+N=6 maxdim=64 h=4.0 coupled/auto/modal         err = 5.739903e-02, stage_res = 5.751993e-13  χ_stage = 14, χ_state = 8
+N=6 maxdim=64 h=4.0 schur/auto/modal           err = 5.739903e-02, stage_res = 2.532590e-12  χ_stage = 8, χ_state = 13

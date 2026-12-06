@@ -1,0 +1,64 @@
+# 08-mps-geometry
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- KrylovKit 0.10.4
+- BLAS threads 4; seed 20261029
+
+
+## 1. The global operator and its spectrum
+
+N = 8                                          E₀ = -3.374933e+00, Emax = 1.750000e+00  ΔE = 5.124933e+00
+A = 1 + (H - E₀)                               κ(A) = 6.124933e+00       predicted 1+ΔE = 6.124933e+00
+
+## 2. Galerkin projection onto the two-site tangent space of an MPS
+
+gauge isometry (N=8, center=4)                 max‖L*L-I‖ = 1.630296e-15  max‖RR*-I‖ = 1.278663e-15
+χ = 2                                          ‖MPS - ψ₀‖ = 4.036078e-01  max link dim = 2
+  bond 1 (dim 8)                               κ_orth = 2.702417e+00, κ_raw = 2.702417e+00  κ_orth/κ(A) = 0.4412;  err(ψ0) = 4.036078e-01;  err(MPS) = 4.620487e-16
+  bond 2 (dim 16)                              κ_orth = 3.040320e+00, κ_raw = 3.213377e+00  κ_orth/κ(A) = 0.4964;  err(ψ0) = 3.460763e-01;  err(MPS) = 5.622850e-16
+  bond 3 (dim 16)                              κ_orth = 3.554883e+00, κ_raw = 4.950586e+01  κ_orth/κ(A) = 0.5804;  err(ψ0) = 4.023656e-01;  err(MPS) = 2.407757e-16
+  bond 4 (dim 16)                              κ_orth = 2.995212e+00, κ_raw = 3.172731e+00  κ_orth/κ(A) = 0.489;  err(ψ0) = 3.391892e-01;  err(MPS) = 2.494401e-16
+  bond 5 (dim 16)                              κ_orth = 3.553589e+00, κ_raw = 4.484166e+01  κ_orth/κ(A) = 0.5802;  err(ψ0) = 4.022915e-01;  err(MPS) = 2.041896e-16
+  bond 6 (dim 16)                              κ_orth = 3.049852e+00, κ_raw = 3.069950e+00  κ_orth/κ(A) = 0.4979;  err(ψ0) = 3.460042e-01;  err(MPS) = 1.921182e-16
+  bond 7 (dim 8)                               κ_orth = 2.698267e+00, κ_raw = 3.500646e+01  κ_orth/κ(A) = 0.4405;  err(ψ0) = 4.034636e-01;  err(MPS) = 3.104694e-16
+χ = 4                                          ‖MPS - ψ₀‖ = 3.496182e-02  max link dim = 4
+  bond 1 (dim 16)                              κ_orth = 3.128057e+00, κ_raw = 3.128057e+00  κ_orth/κ(A) = 0.5107;  err(ψ0) = 3.496182e-02;  err(MPS) = 2.978203e-16
+  bond 2 (dim 32)                              κ_orth = 3.906879e+00, κ_raw = 3.906879e+00  κ_orth/κ(A) = 0.6379;  err(ψ0) = 3.496182e-02;  err(MPS) = 3.778401e-16
+  bond 3 (dim 64)                              κ_orth = 4.553614e+00, κ_raw = 5.527140e+01  κ_orth/κ(A) = 0.7435;  err(ψ0) = 2.536030e-02;  err(MPS) = 2.613227e-16
+  bond 4 (dim 64)                              κ_orth = 4.774793e+00, κ_raw = 5.224877e+02  κ_orth/κ(A) = 0.7796;  err(ψ0) = 3.438743e-02;  err(MPS) = 3.481550e-16
+  bond 5 (dim 64)                              κ_orth = 4.553835e+00, κ_raw = 5.264286e+01  κ_orth/κ(A) = 0.7435;  err(ψ0) = 2.536088e-02;  err(MPS) = 4.934510e-16
+  bond 6 (dim 32)                              κ_orth = 3.907036e+00, κ_raw = 4.503743e+02  κ_orth/κ(A) = 0.6379;  err(ψ0) = 3.496139e-02;  err(MPS) = 2.044425e-16
+  bond 7 (dim 16)                              κ_orth = 3.127863e+00, κ_raw = 3.933634e+01  κ_orth/κ(A) = 0.5107;  err(ψ0) = 3.496173e-02;  err(MPS) = 3.736196e-16
+
+## 3. One-site tangent space at the orthogonality centre
+
+  site 2 (dim 16)                              κ_orth = 3.128057e+00, κ_raw = 3.128057e+00  proj err = 3.496182e-02
+  site 3 (dim 32)                              κ_orth = 3.906879e+00, κ_raw = 4.460006e+01  proj err = 3.496182e-02
+  site 4 (dim 32)                              κ_orth = 3.872537e+00, κ_raw = 4.055183e+02  proj err = 3.496182e-02
+
+## 4. Physical entanglement scaling S_1(N), S_{1/2}(N), and ITE regimes from Neel
+
+N = 4 (gs, cutoff=1e-12)                       S1 = 3.193684e-01, S_{1/2} = 6.931472e-01  (1/6)ln(N) = 2.310491e-01, χ_mid = 4
+N = 6 (gs, cutoff=1e-12)                       S1 = 7.113730e-01, S_{1/2} = 8.298366e-01  (1/6)ln(N) = 2.986266e-01, χ_mid = 8
+N = 8 (gs, cutoff=1e-12)                       S1 = 4.569758e-01, S_{1/2} = 8.465742e-01  (1/6)ln(N) = 3.465736e-01, χ_mid = 16
+N = 10 (gs, cutoff=1e-12)                      S1 = 7.378694e-01, S_{1/2} = 9.214310e-01  (1/6)ln(N) = 3.837642e-01, χ_mid = 28
+N = 12 (gs, cutoff=1e-12)                      S1 = 5.368333e-01, S_{1/2} = 9.368558e-01  (1/6)ln(N) = 4.141511e-01, χ_mid = 29
+N = 16 (gs, cutoff=1e-12)                      S1 = 5.923070e-01, S_{1/2} = 1.001480e+00  (1/6)ln(N) = 4.620981e-01, χ_mid = 43
+N = 20 (gs, cutoff=1e-12)                      S1 = 6.345731e-01, S_{1/2} = 1.051992e+00  (1/6)ln(N) = 4.992887e-01, χ_mid = 52
+ITE N=12, τ = 0.25                             S1 = 6.304704e-02, S_{1/2} = 1.963970e-01  χ_max = 5, 1-|⟨ψ|ψ₀⟩| = 6.142547e-01
+ITE N=12, τ = 0.50                             S1 = 1.451335e-01, S_{1/2} = 3.195341e-01  χ_max = 8, 1-|⟨ψ|ψ₀⟩| = 5.022684e-01
+ITE N=12, τ = 1.00                             S1 = 2.607961e-01, S_{1/2} = 4.691640e-01  χ_max = 10, 1-|⟨ψ|ψ₀⟩| = 3.579630e-01
+ITE N=12, τ = 2.00                             S1 = 3.740585e-01, S_{1/2} = 6.340246e-01  χ_max = 18, 1-|⟨ψ|ψ₀⟩| = 2.120357e-01
+ITE N=12, τ = 4.00                             S1 = 4.616449e-01, S_{1/2} = 8.086172e-01  χ_max = 25, 1-|⟨ψ|ψ₀⟩| = 8.062198e-02
+ITE N=12, τ = 8.00                             S1 = 5.250587e-01, S_{1/2} = 9.199766e-01  χ_max = 31, 1-|⟨ψ|ψ₀⟩| = 9.470085e-03
+ITE N=12, τ = 16.00                            S1 = 5.366811e-01, S_{1/2} = 9.366476e-01  χ_max = 32, 1-|⟨ψ|ψ₀⟩| = 1.072138e-04
+
+## 5. Stage-space entanglement, r_mode collapse, and zero-charge QN() pruning (N=8, p=4)
+
+dense stage dims (N=8, cutoff=0)               [4, 8, 16, 32, 16, 8, 4, 2]  maxχ = 32
+QN()  stage dims (N=8, cutoff=0)               [4, 8, 16, 28, 16, 8, 4, 2]  maxχ = 28
+stage cut: early (Néel, τ=0)                   S_stage = 4.000247e-01, r_mode = 4  σ/σ₁ = [1.00e+00, 3.76e-01, 6.76e-02, 9.19e-03]
+stage cut: mid (τ=1.0)                         S_stage = 9.257191e-02, r_mode = 4  σ/σ₁ = [1.00e+00, 1.36e-01, 1.51e-02, 1.21e-03]
+stage cut: late (τ=16.0)                       S_stage = 2.998215e-06, r_mode = 1  σ/σ₁ = [1.00e+00, 4.26e-04]

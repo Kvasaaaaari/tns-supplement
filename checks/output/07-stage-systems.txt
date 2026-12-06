@@ -1,0 +1,93 @@
+┌ Warning: GMRES linsolve stopped without converging after 1 iterations:
+│ * norm of residual = 9.25e-09
+│ * number of operations = 22
+└ @ KrylovKit ~/.julia/packages/KrylovKit/bEE7W/src/linsolve/gmres.jl:136
+┌ Warning: GMRES linsolve stopped without converging after 1 iterations:
+│ * norm of residual = 1.62e-06
+│ * number of operations = 22
+└ @ KrylovKit ~/.julia/packages/KrylovKit/bEE7W/src/linsolve/gmres.jl:136
+┌ Warning: GMRES linsolve stopped without converging after 1 iterations:
+│ * norm of residual = 8.32e-05
+│ * number of operations = 22
+└ @ KrylovKit ~/.julia/packages/KrylovKit/bEE7W/src/linsolve/gmres.jl:136
+┌ Warning: GMRES linsolve stopped without converging after 1 iterations:
+│ * norm of residual = 1.66e-02
+│ * number of operations = 22
+└ @ KrylovKit ~/.julia/packages/KrylovKit/bEE7W/src/linsolve/gmres.jl:136
+┌ Warning: GMRES linsolve stopped without converging after 1 iterations:
+│ * norm of residual = 1.43e-03
+│ * number of operations = 22
+└ @ KrylovKit ~/.julia/packages/KrylovKit/bEE7W/src/linsolve/gmres.jl:136
+┌ Warning: GMRES linsolve stopped without converging after 1 iterations:
+│ * norm of residual = 1.54e-01
+│ * number of operations = 22
+└ @ KrylovKit ~/.julia/packages/KrylovKit/bEE7W/src/linsolve/gmres.jl:136
+# 07-stage-systems
+
+- Julia 1.13.2
+- KrylovKit 0.10.4
+- BLAS threads 4; seed 20261029
+
+
+## 1. Stage matrices, S_leg = V⁻¹S preconditioning, and B^{1/2} coercivity
+
+p = 4, V                                       κ₂ = 2.935                ‖MMᵀ - MᵀM‖/‖M‖² = 0.487
+p = 4, S                                       κ₂ = 34.613               ‖MMᵀ - MᵀM‖/‖M‖² = 1.351
+p = 4, S_leg = V⁻¹S                            κ₂ = 21.645               ‖MMᵀ - MᵀM‖/‖M‖² = 0.966
+p = 4 algebraic stability ‖BA + AᵀB - bbᵀ‖     1.520528e-15
+p = 8, V                                       κ₂ = 4.608                ‖MMᵀ - MᵀM‖/‖M‖² = 0.437
+p = 8, S                                       κ₂ = 150.251              ‖MMᵀ - MᵀM‖/‖M‖² = 1.349
+p = 8, S_leg = V⁻¹S                            κ₂ = 78.434               ‖MMᵀ - MᵀM‖/‖M‖² = 0.935
+p = 8 algebraic stability ‖BA + AᵀB - bbᵀ‖     1.085459e-15
+mode λ = 0.0 (h=5, p=4)                        κ₂(M) = 2.94, κ₂(M_leg) = 1.0  Re ∈ [-0.67, 0.99], max|Im| = 0.91
+mode λ = 2.0 (h=5, p=4)                        κ₂(M) = 15.16, κ₂(M_leg) = 7.36  Re ∈ [-2.42, 1.38], max|Im| = 2.87
+mode λ = 4.0 (h=5, p=4)                        κ₂(M) = 21.12, κ₂(M_leg) = 11.28  Re ∈ [-4.02, 1.64], max|Im| = 4.63
+N=4, h=5.0, p=4 stage κ₂ comparison            κ(K)=23.23, κ(K_leg)=9.55, κ(K̂)=8.23  κ_trap=6.915
+  Sym parts range                              Sym(K) ∈ [-7.56, 8.33]; Sym(K_leg) min=0.21  Sym(K̂) ∈ [1.0, 6.9151]
+N=4, h=50.0, p=4 stage κ₂ comparison           κ(K)=211.53, κ(K_leg)=85.9, κ(K̂)=75.96  κ_trap=60.151
+  Sym parts range                              Sym(K) ∈ [-74.07, 70.14]; Sym(K_leg) min=-6.87  Sym(K̂) ∈ [1.0, 60.1506]
+N=4, h=5.0, p=8 stage κ₂ comparison            κ(K)=36.05, κ(K_leg)=9.69, κ(K̂)=8.23  κ_trap=6.915
+  Sym parts range                              Sym(K) ∈ [-10.94, 11.94]; Sym(K_leg) min=0.21  Sym(K̂) ∈ [1.0, 6.9151]
+N=4, h=50.0, p=8 stage κ₂ comparison           κ(K)=328.77, κ(K_leg)=85.9, κ(K̂)=75.96  κ_trap=60.151
+  Sym parts range                              Sym(K) ∈ [-104.81, 103.22]; Sym(K_leg) min=-6.87  Sym(K̂) ∈ [1.0, 60.1506]
+
+## 2. Decoupled Option 2 vs. Real Schur (:schur) cancellation
+
+p = 2                                          κ(V)=1.73, κ(U_Q)=3.732051e+00, κ(U_leg)=4.391067e+00  max|U_Q⁻¹1|=2.000000e+00, max|U_leg⁻¹e1|=2.000000e+00, κ(Z)=1.0
+p = 4                                          κ(V)=2.94, κ(U_Q)=4.558494e+01, κ(U_leg)=5.377608e+01  max|U_Q⁻¹1|=2.120133e+01, max|U_leg⁻¹e1|=1.541383e+01, κ(Z)=1.0
+p = 6                                          κ(V)=3.85, κ(U_Q)=6.026539e+02, κ(U_leg)=6.827815e+02  max|U_Q⁻¹1|=2.491026e+02, max|U_leg⁻¹e1|=1.444289e+02, κ(Z)=1.0
+p = 8                                          κ(V)=4.61, κ(U_Q)=8.143572e+03, κ(U_leg)=8.962309e+03  max|U_Q⁻¹1|=3.040093e+03, max|U_leg⁻¹e1|=1.502227e+03, κ(Z)=1.0
+p = 10                                         κ(V)=5.28, κ(U_Q)=1.111007e+05, κ(U_leg)=1.197560e+05  max|U_Q⁻¹1|=3.802790e+04, max|U_leg⁻¹e1|=1.662462e+04, κ(Z)=1.0
+Real Schur block perturbation (p=4, h=5.0)     δ_y2 = 1.000000e-05 -> RHS rel.err = 1.127902e-05  y1 rel.err = 4.501932e-06 (RHS gain 1.13x; cΔE = 5.92)
+Real Schur block perturbation (p=4, h=20.0)    δ_y2 = 1.000000e-05 -> RHS rel.err = 6.291742e-05  y1 rel.err = 3.770470e-05 (RHS gain 6.29x; cΔE = 23.66)
+Real Schur block perturbation (p=4, h=50.0)    δ_y2 = 1.000000e-05 -> RHS rel.err = 4.468556e-05  y1 rel.err = 2.453255e-05 (RHS gain 4.47x; cΔE = 59.15)
+
+## 3. Stage normal equations: GMRES(K_leg) vs. GMRES(K_legᵀ K_leg) (N=4, p=4)
+
+h = 1.0: κ(K_leg) = 2.6, κ(KᵀK) = 6.8          k=20 rel.err: GMRES 3.083126e-13  GMRES(KᵀK) 1.061447e-12
+  k=40 rel.err & orig residual                 GMRES err=3.083126e-13 (res=2.224473e-13)  NE err=1.061447e-12 (orig res=7.223282e-13)
+h = 5.0: κ(K_leg) = 9.55, κ(KᵀK) = 91.1        k=20 rel.err: GMRES 1.543923e-08  GMRES(KᵀK) 2.733791e-06
+  k=40 rel.err & orig residual                 GMRES err=4.705161e-16 (res=4.992602e-16)  NE err=3.365756e-15 (orig res=4.302848e-15)
+h = 20.0: κ(K_leg) = 34.73, κ(KᵀK) = 1205.9    k=20 rel.err: GMRES 1.434524e-04  GMRES(KᵀK) 2.653313e-02
+  k=40 rel.err & orig residual                 GMRES err=4.373307e-15 (res=1.122328e-14)  NE err=4.491119e-14 (orig res=2.012726e-14)
+h = 50.0: κ(K_leg) = 85.9, κ(KᵀK) = 7378.6     k=20 rel.err: GMRES 2.107410e-03  GMRES(KᵀK) 5.084325e-01
+  k=40 rel.err & orig residual                 GMRES err=3.355336e-14 (res=1.654921e-13)  NE err=6.075307e-14 (orig res=5.411618e-14)
+
+## 4. Endpoint conditioning: :quadrature vs. :modal transfer and noise gain
+
+scalar p=2, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.684211e-01 (|err|=5.416115e-04)  R_modal=3.157895e-01 (|err|=5.208997e-02)
+scalar p=2, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=8.869205e-01 (|err|=8.869205e-01)  R_modal=-5.540897e-02 (|err|=5.540897e-02)
+scalar p=4, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.678795e-01 (|err|=1.491088e-08)  R_modal=3.675119e-01 (|err|=3.674970e-04)
+scalar p=4, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=6.704453e-01 (|err|=6.704453e-01)  R_modal=-1.499956e-01 (|err|=1.499956e-01)
+scalar p=6, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.678794e-01 (|err|=6.517009e-14)  R_modal=3.678785e-01 (|err|=9.220983e-07)
+scalar p=6, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=4.321450e-01 (|err|=4.321450e-01)  R_modal=-2.279777e-01 (|err|=2.279777e-01)
+N=4, p=4, h=1.0 (hΔE=2.37)                     noiseless err: quad=1.533039e-05, modal=1.109150e-02  gain ‖δψ_b‖/‖δc‖: quad=2.37 vs modal=1.0
+N=4, p=4, h=10.0 (hΔE=23.66)                   noiseless err: quad=6.789309e-01, modal=1.338503e+00  gain ‖δψ_b‖/‖δc‖: quad=23.66 vs modal=1.0
+N=4, p=4, h=50.0 (hΔE=118.3)                   noiseless err: quad=3.650530e+00, modal=1.115175e+00  gain ‖δψ_b‖/‖δc‖: quad=118.3 vs modal=1.0
+N=4, p=6, h=1.0 (hΔE=2.37)                     noiseless err: quad=1.918770e-09, modal=1.378506e-04  gain ‖δψ_b‖/‖δc‖: quad=2.37 vs modal=1.0
+N=4, p=6, h=10.0 (hΔE=23.66)                   noiseless err: quad=9.633500e-02, modal=6.060878e-01  gain ‖δψ_b‖/‖δc‖: quad=23.66 vs modal=1.0
+N=4, p=6, h=50.0 (hΔE=118.3)                   noiseless err: quad=2.194720e+00, modal=1.453190e+00  gain ‖δψ_b‖/‖δc‖: quad=118.3 vs modal=1.0
+
+---
+
+end of 07-stage-systems.jl

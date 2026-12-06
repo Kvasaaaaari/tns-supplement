@@ -1,0 +1,70 @@
+# 04-hermitian
+
+- Julia 1.13.2
+- BLAS threads 4; seed 20261029
+
+
+## 1. Hermitian spectrum: real, orthonormal, and bracketed
+
+eigenvalues                                    1.0, 1.0, 3.0
+all real                                       true
+|V'V - I|                                      3.197625e-16
+max |Av - λv|                                  5.661049e-16
+lambda_1, lambda_n                             1.0, 3.0
+min sampled Rayleigh quotient                  1.000000e+00
+max sampled Rayleigh quotient                  2.998907e+00
+violations of [λ1, λn]                         0
+max over 2-D S of min RQ                       1.000000e+00              Courant-Fischer λ2 = 1
+min over 2-D S of max RQ                       1.005198e+00              Courant-Fischer λ2 = 1
+fraction with min RQ > 1                       0.000000e+00
+
+## 2. Cauchy interlacing: a principal submatrix
+
+2x2 block [[2,1],[1,2]] eigenvalues            1.0, 3.0
+interlacing chain λ1 ≤ μ1 ≤ λ2 ≤ μ2 ≤ λ3       1.0 ≤ 1.0 ≤ 1.0000000000000004 ≤ 3.0 ≤ 3.0
+other 2x2 block eigenvalues                    1.0, 2.0
+interlacing chain                              1.0 ≤ 1.0 ≤ 1.0000000000000004 ≤ 2.0 ≤ 3.0
+eigvals(A + 0.0001E)                           0.99992929, 1.00007071, 3.0  pair split = √2 t = 0.000141
+eigvals(A + 1.0e-6E)                           0.99999929, 1.00000071, 3.0  pair split = √2 t = 1.41e-6
+
+## 3. Rayleigh-Ritz: subspace accuracy and its a posteriori bound
+
+Ritz values                                    1.0000652817722813, 2.0004920896600704  exact 1, 2
+‖R‖_2                                          3.417294e-02
+max_i dist(θ_i, spectrum)                      4.920897e-04              ≤ ‖R‖ = 3.417294e-02
+sin Θ(V, span{u1,u2})                          1.636576e-02
+bound ‖R‖/δ, δ = 2                             1.708647e-02              gap between {1,2} and {3,4}
+‖x - x_G‖_P                                    6.425064e-01
+min over V of ‖x - y‖_P                        6.425064e-01
+relative difference                            0.000000e+00              Cea: equality
+
+## 4. Non-Hermitian: eigenvectors, Bauer-Fike, Ritz value outside the spectrum
+
+J(ε) with ε = 0.0001: eigenvalues              0.99, 1.01
+eigenvector angle (deg)                        1.145877e+00              2 atan(√ε) = 1.145877e+00
+cond of eigenvector matrix                     1.000000e+02              1/√ε = 100.0
+Bauer-Fike bound κ‖E‖                          1.637890e-06              ‖E‖ = 1.637890e-08; observed max shift 3.100912e-07
+J(ε) with ε = 1.0e-8: eigenvalues              0.9999, 1.0001
+eigenvector angle (deg)                        1.145916e-02              2 atan(√ε) = 1.145916e-02
+cond of eigenvector matrix                     1.000000e+04              1/√ε = 10000.0
+Bauer-Fike bound κ‖E‖                          1.422010e-04              ‖E‖ = 1.422010e-08; observed max shift 1.580274e-05
+RQ of v=(1,0.1) for [[1,100],[0,2]]            1.091089e+01              outside spectrum [1,2]
+relative residual ‖Mv - θv‖/‖M‖                8.908664e-03
+distance from θ to spectrum                    8.910891e+00
+Hermitian E with ‖E‖ = 1e-6: max |Δλ|          5.267585e-07              ≤ ‖E‖ = 1e-6
+
+## 5. Dense N=4 Heisenberg: k-dim interlacing, isometric κ, and shift-and-invert
+
+dense N=4 Heisenberg spectrum                  E0 = -1.616025, E1 = -0.957107, Emax = 0.75
+HPD A4 = I + 5(H4 - E0 I): κ₂(A4)              1.283013e+01              exact 1 + 5 ΔE
+k=6 isometric interlacing λ_i ≤ θ_i ≤ λ_{i+10} violations = 0            θ1 = 5.9063 ∈ [1.0, 11.3657]
+isometric compressed κ₂(V' A4 V)               2.088697e+00              ratio κ(V'A4V)/κ(A4) = 0.1628 ≤ 1
+non-isometric W (κ₂(G) = 1.000000e+06)         naive κ₂(W'A4W) = 1.381290e+06  pencil max |θ_pencil - θ| = 7.105427e-15
+power iteration M = (Emax+1)I - H4             decay ratio μ2/μ1 = 0.80424
+  power step 5                                 R(x) - E0 = 6.160964e-01  sin θ = 9.298756e-01
+  power step 10                                R(x) - E0 = 2.659576e-01  sin θ = 6.340428e-01
+  power step 20                                R(x) - E0 = 5.607930e-03  sin θ = 9.225361e-02
+shift-and-invert (H4 - sI)⁻¹ (s = E0 - 0.1)    decay ratio |(λ1-s)/(λ2-s)| = 0.1318
+  shift-invert step 2                          R(x) - E0 = 1.399939e-02  sin θ = 1.338045e-01
+  shift-invert step 4                          R(x) - E0 = 3.188919e-06  sin θ = 2.188871e-03
+  shift-invert step 6                          R(x) - E0 = 9.444794e-10  sin θ = 3.784751e-05

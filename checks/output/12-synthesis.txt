@@ -1,0 +1,42 @@
+# 12-synthesis
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- KrylovKit 0.10.4
+- BLAS threads 4; seed 20261029
+
+
+## 1. Unified 6-site Heisenberg benchmark (Δτ = 0.1 and 1.0, maxdim = 16, cutoff = 1e-10)
+
+Δτ=0.1 Trapezoid [1/1] GMRES                   err=5.337872e-04, dE=6.487668e-04  res=5.836861e-07, ops=48, χ=6
+Δτ=0.1 Trapezoid [1/1] CG                      err=5.337872e-04, dE=6.487668e-04  res=5.836861e-07, ops=42, χ=6
+Δτ=0.1 Stage p=4 :quadrature                   err=7.914943e-06, dE=4.318176e-08  res=7.583381e-06, ops=232, χ_st=10, χ=9
+Δτ=0.1 Stage p=4 :modal                        err=8.466549e-06, dE=1.519362e-06  res=7.583381e-06, ops=232, χ_st=10, χ=5
+Δτ=0.1 2-site TDVP (rev=true)                  err=1.628966e-05, dE=1.805918e-07  res=n/a, ops=446, χ=4
+Δτ=1.0 Trapezoid [1/1] GMRES                   err=1.149296e-01, dE=2.705258e-03  res=5.032499e-13, ops=47, χ=8
+Δτ=1.0 Trapezoid [1/1] CG                      err=1.149296e-01, dE=2.705258e-03  res=4.699116e-13, ops=43, χ=8
+Δτ=1.0 Stage p=4 :quadrature                   err=5.036345e-05, dE=2.435447e-06  res=6.863455e-07, ops=272, χ_st=13, χ=11
+Δτ=1.0 Stage p=4 :modal                        err=5.490103e-03, dE=9.073100e-04  res=6.863455e-07, ops=272, χ_st=13, χ=8
+Δτ=1.0 2-site TDVP (rev=true)                  err=7.935346e-08, dE=3.489226e-08  res=n/a, ops=426, χ=8
+
+## 2. Three-pillar convergence check (N=6, Stage p=4 at h=1.0 and DMRG eigenstate)
+
+pillar1+2 md=6 cut=1.0e-10 quadrature          χ_st/md=6/6, state_err=3.375320e-02  dE=6.304708e-03, stage_res=2.069726e-02, χ_end=6
+pillar1+2 md=6 cut=1.0e-10 modal               χ_st/md=6/6, state_err=2.518508e-02  dE=3.394517e-03, stage_res=2.069726e-02, χ_end=6
+pillar1+2 md=16 cut=1.0e-10 quadrature         χ_st/md=13/16, state_err=5.036345e-05  dE=2.435447e-06, stage_res=6.863455e-07, χ_end=11
+pillar1+2 md=16 cut=1.0e-14 quadrature         χ_st/md=14/16, state_err=3.862084e-05  dE=2.383568e-06, stage_res=8.298461e-13, χ_end=12
+pillar3 DMRG N=6 (maxdim=16, cut=1e-14)        |E-E0|=3.108624e-15, var=5.329071e-15  √var=7.300048e-08, direct_res=9.705006e-15
+
+## 3. Warmed-up wall times (non-deterministic across runs)
+
+Δτ=0.1 Trapezoid [1/1] GMRES: 8.66 ms
+Δτ=0.1 Trapezoid [1/1] CG:    2.39 ms
+Δτ=0.1 Stage p=4 :quadrature: 25.33 ms
+Δτ=0.1 Stage p=4 :modal:      19.82 ms
+Δτ=0.1 2-site TDVP:           32.56 ms
+Δτ=1.0 Trapezoid [1/1] GMRES: 2.72 ms
+Δτ=1.0 Trapezoid [1/1] CG:    2.17 ms
+Δτ=1.0 Stage p=4 :quadrature: 110.76 ms
+Δτ=1.0 Stage p=4 :modal:      17.95 ms
+Δτ=1.0 2-site TDVP:           33.62 ms

@@ -1,0 +1,40 @@
+# 10-eigensolvers
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- KrylovKit 0.10.4
+- BLAS threads 4; seed 20261029
+
+
+## 1. DMRG ground-state energy against a dense Krylov reference
+
+N = 8                                          exact = -3.3749326        dmrg = -3.3749326;  error = 4.440892e-15
+N = 10                                         exact = -4.25803521       dmrg = -4.25803521;  error = 5.630163e-12
+N = 12                                         exact = -5.14209063       dmrg = -5.14209063;  error = 4.052758e-12
+
+## 2. Local eigensolver budget: krylovdim and maxiter in eigsolve
+
+krylovdim = 3, maxiter = 1                     E = -4.258035207          error = 5.625722e-12
+krylovdim = 3, maxiter = 2                     E = -4.258035207          error = 5.626610e-12
+krylovdim = 6, maxiter = 1                     E = -4.258035207          error = 5.623058e-12
+krylovdim = 10, maxiter = 2                    E = -4.258035207          error = 5.602629e-12
+
+## 3. The variance diagnostic: <H²> - <H>² vs direct residual ||Hψ - Eψ||
+
+N = 8, maxdim = 8, cutoff = 1.0e-6             E = -3.37492983, |ΔE| = 2.765327e-06  var = 1.069541e-05;  √var = 3.270383e-03;  ‖Hψ-Eψ‖ = 3.270383e-03
+N = 8, maxdim = 32, cutoff = 1.0e-10           E = -3.3749326, |ΔE| = 6.217249e-15  var = 1.776357e-15;  √var = 4.214685e-08;  ‖Hψ-Eψ‖ = 2.159797e-08
+N = 8, maxdim = 64, cutoff = 1.0e-14           E = -3.3749326, |ΔE| = 4.440892e-15  var = 0.000000e+00;  √var = 0.000000e+00;  ‖Hψ-Eψ‖ = 3.209055e-11
+N = 10, maxdim = 8, cutoff = 1.0e-6            E = -4.25802039, |ΔE| = 1.481390e-05  var = 5.023267e-05;  √var = 7.087501e-03;  ‖Hψ-Eψ‖ = 7.087501e-03
+N = 10, maxdim = 32, cutoff = 1.0e-10          E = -4.25803521, |ΔE| = 4.775300e-10  var = 2.489848e-09;  √var = 4.989838e-05;  ‖Hψ-Eψ‖ = 4.989872e-05
+N = 10, maxdim = 64, cutoff = 1.0e-14          E = -4.25803521, |ΔE| = 7.993606e-15  var = 4.618528e-14;  √var = 2.149076e-07;  ‖Hψ-Eψ‖ = 4.745056e-11
+
+## 4. Lanczos convergence against the spectral gap
+
+N = 8                                          gap = 0.392692, γ = 13.051  errors (k = 2..64) = 2.1, 0.72, 0.43, 0.39, 0.025, 1.3e-5, 8.7e-13, 3.6e-15, 8.9e-16, 7.1e-15
+N = 10                                         gap = 0.327362, γ = 19.88  errors (k = 2..64) = 2.6, 1.1, 0.59, 0.4, 0.31, 0.007, 2.5e-8, 3.3e-14, 9.8e-15, 8.0e-15
+
+## 5. Second tier: N = 16 and 20 (DMRG maxdim = 64 vs S^z = 0 matrix-free Lanczos)
+
+N = 16 (dim_Sz0 = 12870)                       E_ref = -6.91173715, E_dmrg = -6.91173715  |ΔE0| = 1.689404e-11;  gap = 0.219277;  ΔE = 10.6617;  κ(1,10) = (6.33, 54.31);  χ = 43
+N = 20 (dim_Sz0 = 184756)                      E_ref = -8.68247333, E_dmrg = -8.68247333  |ΔE0| = 3.198686e-11;  gap = 0.180095;  ΔE = 13.4325;  κ(1,10) = (7.72, 68.16);  χ = 52
