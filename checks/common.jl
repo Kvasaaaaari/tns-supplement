@@ -76,3 +76,93 @@ function sep()
     println("\n---")
     return nothing
 end
+
+# ---------------------------------------------------------------------------
+# Typed measurement and operator-class invariants (enforcing Table 2.4 and
+# residual/tolerance measurement rules via Julia's type system).
+# ---------------------------------------------------------------------------
+
+abstract type OperatorClass end
+struct TrapezoidHPD <: OperatorClass end
+struct StageNonNormal <: OperatorClass end
+
+supports_cg(::TrapezoidHPD) = true
+supports_cg(::StageNonNormal) = false
+
+required_krylov(::TrapezoidHPD) = :cg_or_gmres
+required_krylov(::StageNonNormal) = :gmres
+
+"""Validate that `solver` (`:cg`, `:gmres`, `:minres`) is valid for `cls`
+under the pinned KrylovKit 0.10.4 stack (no MINRES)."""
+function assert_solver_compatible(cls::OperatorClass, solver::Symbol)
+    if solver === :minres
+        throw(ArgumentError("KrylovKit 0.10.4 does not provide MINRES; use :gmres (or :cg for TrapezoidHPD)."))
+    elseif solver === :cg && !supports_cg(cls)
+        throw(ArgumentError("CG is invalid for $(typeof(cls)); use :gmres for non-normal stage operators."))
+    elseif solver !== :cg && solver !== :gmres
+        throw(ArgumentError("Unsupported solver :$solver; expected :cg or :gmres."))
+    end
+    return true
+end
+
+"""HPD margin `1 - c*(s - E0)` for the trapezoid operator `I + c*(H - s*I)`."""
+safe_shift_margin(s::Real, E0::Real, c::Real) = 1.0 - float(c) * (float(s) - float(E0))
+is_hpd_shift(s::Real, E0::Real, c::Real) = safe_shift_margin(s, E0, c) > 0.0
+is_dominance_safe_shift(s::Real, E0::Real, dt::Real) =
+    (float(s) >= float(E0)) && (float(s) < float(E0) + 2.0 / float(dt))
+
+abstract type ToleranceSpec end
+struct AbsResidualTol <: ToleranceSpec
+    value::Float64
+    function AbsResidualTol(v::Real)
+        v >= 0 || throw(DomainError(v, "tolerance must be non-negative"))
+        return new(float(v))
+    end
+end
+struct RelResidualTol <: ToleranceSpec
+    value::Float64
+    function RelResidualTol(v::Real)
+        v >= 0 || throw(DomainError(v, "tolerance must be non-negative"))
+        return new(float(v))
+    end
+end
+struct RelDiscardedWeightCutoff <: ToleranceSpec
+    value::Float64
+    function RelDiscardedWeightCutoff(v::Real)
+        v >= 0 || throw(DomainError(v, "cutoff must be non-negative"))
+        return new(float(v))
+    end
+end
+
+"""Convert a relative discarded-weight `cutoff` into its O(sqrt(cutoff)) state-amplitude scale."""
+amplitude_error_scale(c::RelDiscardedWeightCutoff) = sqrt(c.value)
+
+"""Balanced local GMRES residual tolerance `kappa * sqrt(cutoff)`."""
+balanced_gmres_tol(c::RelDiscardedWeightCutoff, kappa::Real) =
+    AbsResidualTol(float(kappa) * amplitude_error_scale(c))
+
+"""Compute residual directly as `norm(b - A * x)` (never the expanded quadratic form)."""
+direct_residual(A::AbstractMatrix, x::AbstractVector, b::AbstractVector) = norm(b - A * x)
+relative_residual(A::AbstractMatrix, x::AbstractVector, b::AbstractVector) =
+    direct_residual(A, x, b) / norm(b)
+direct_eigen_residual(H::AbstractMatrix, psi::AbstractVector, E::Real) = norm(H * psi - E * psi)
+
+"""Paired reported vs. recomputed diagnostic quantity (never conflated)."""
+struct DualQuantity{T<:Real}
+    label::String
+    reported::T
+    recomputed::T
+end
+
+format_dual(q::DualQuantity) =
+    "$(q.label): reported=$(fmt(q.reported)), recomputed=$(fmt(q.recomputed))"
+
+"""Inspect `info.converged` explicitly; throws unless `allow_unconverged=true`."""
+function check_converged!(info; allow_unconverged::Bool = false)
+    conv = getproperty(info, :converged)
+    ok = conv isa Bool ? conv : (conv > 0)
+    if !ok && !allow_unconverged
+        throw(ErrorException("Iterative solver did not converge (info.converged=$(conv))."))
+    end
+    return ok
+end

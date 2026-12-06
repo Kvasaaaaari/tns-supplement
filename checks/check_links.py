@@ -1,46 +1,68 @@
 #!/usr/bin/env python3
-"""Vault invariants, single-source status sync, and consistency gate.
+"""Vault invariants, single-source status sync, and mechanical lint gate.
 
 Run from the vault root:
 
-    python3 checks/check_links.py            # links, math, fences, tags, pointers, YAML/MOC/README parity
-    python3 checks/check_links.py --sync     # sync 000_Index_MOC.md and README.md status tables from chapter YAML
-    python3 checks/check_links.py --ca       # also check Checks-section numbers vs outputs, transcripts & symbols
-    python3 checks/check_links.py --verbose  # per-file tag/block counts
+    python3 checks/check_links.py                 # full lint gate
+    python3 checks/check_links.py --sync          # sync 000_Index_MOC.md and README.md from chapter YAML
+    python3 checks/check_links.py --ca            # include deterministic CA summary report
+    python3 checks/check_links.py --run-julia 03  # run checks/03-*.jl and diff checks/output/03-*.txt
+    python3 checks/check_links.py --root <dir>    # lint an alternate vault root
+    python3 checks/check_links.py --verbose       # per-file tag/block counts
 
-Checks, for every Markdown file outside `.obsidian/`:
-
-1. Wikilinks `[[target]]`, `[[target|label]]`, `[[target#heading]]` resolve to a
-   file in the vault (`target` may omit the `.md` suffix).
-2. Relative Markdown links and image embeds resolve on disk (http(s), mailto
-   and pure `#anchor` targets are skipped).
-3. `$$` display-math delimiters come in pairs.
-4. Fenced code blocks are closed.
-5. `\\tag{n}` numbers appear in order 1..K (K = number of tags in the file).
-6. Cross-chapter pointers (`Chapter N, §k`, `Chapter N, Eq. (m)`, `Algorithm N.m`)
-   in `docs/*.md` resolve to existing sections, equations, or algorithm listings.
-7. Single Source of Truth: each `docs/NN-*.md` frontmatter (`status:` and `sr:`)
-   determines the canonical status in `000_Index_MOC.md` and `README.md`.
-
-Inline code spans and fenced blocks are stripped before link checking, so a
-link inside a code sample is not reported.
+Enforced invariants:
+1. Wikilinks `[[target]]` resolve inside the vault and never point outside (`../`).
+2. Relative Markdown links and image embeds resolve on disk; no orphan figures in `docs/figures/`.
+3. `$$` display-math delimiters come in pairs and fenced code blocks are closed.
+4. `\\tag{n}` numbers in `docs/*.md` (and `PROJECT.md` if present) appear in order 1..K.
+5. Cross-chapter (`Chapter N, §k`, `Chapter N, Eq. (m)`, `Ch. N Eq. (m)`, `Algorithm N.m`)
+   and intra-chapter (`Eq. (m)`) pointers in `docs/*.md` resolve.
+6. YAML frontmatter schema on `docs/NN-*.md` (`title`, `tags`, `source`, `status`, `sr`,
+   `series`, `part`, `chapters`, part/tag alignment, sequential lowercase `NN-slug.md`),
+   MOC/README status parity, and chapter reachability (MOC, README, neighbor chapter).
+7. Language & cleanliness: no CJK characters in `docs/*.md` or non-archive `reviews/*.md`;
+   no draft placeholders (`TODO`/`TBD`/`FIXME`) in `status: final` chapters.
+8. Checks & numeric parity: every `checks/NN-*.jl` has a `checks/output/NN-*.txt`, and every
+   number in a chapter's `## Checks` section matches `checks/output/NN-*.txt` within 5%.
+9. Source-project anchors & Manifest pins: cited `../imaginary_time_evo/<path>` (:line-range)
+   paths resolve when the sibling repo is present; cited package versions match `checks/Manifest.toml`.
+10. Static Julia checks (`checks/NN-*.jl`): must include `common.jl` and call `banner(...)`
+    before RNG calls; forbids expanded quadratic-form residuals unless `# trap-demo:`;
+    forbids `isposdef = true` in non-normal stage scripts unless `# trap-demo:`.
 """
 
+import argparse
+import difflib
 import glob
 import os
 import re
+import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FENCE = re.compile(r"^\s*(```|~~~)")
 WIKI = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 MDLINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)")
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
 TAG = re.compile(r"\\tag\{([0-9]+)\}")
 CH_REF = re.compile(
-    r"Chapter\s+(\d+)(?:,\s*§(\d+(?:\.\d+)?))?(?:,?\s*Eqs?\.\s*\((\d+)\))?"
+    r"(?:Chapter|Ch\.)\s+(\d+)(?:,?\s*§(\d+(?:\.\d+)?))?(?:,?\s*Eqs?\.\s*\((\d+)\))?"
 )
 ALGO_REF = re.compile(r"Algorithm\s+(\d+)\.(\d+)")
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+DRAFT_MARKER_RE = re.compile(r"\b(TODO|TBD|FIXME|XXX)\b")
+CHAPTER_FILE_RE = re.compile(r"^(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
+
+REQUIRED_YAML_KEYS = {
+    "title",
+    "tags",
+    "source",
+    "status",
+    "sr",
+    "series",
+    "part",
+    "chapters",
+}
 VALID_YAML_STATUSES = {"planned", "draft", "review", "final"}
 VALID_SR_STATUSES = {
     "needs-rewrite",
@@ -55,12 +77,18 @@ SR_DISPLAY = {
     "light-polish": "ready (light polish)",
     "pending": "pending SR",
 }
+PART_FOR_CHAPTER = {
+    **{i: ("I", "review/part-i") for i in range(1, 6)},
+    **{i: ("II", "review/part-ii") for i in range(6, 8)},
+    **{i: ("III", "review/part-iii") for i in range(8, 13)},
+}
+WATCHED_PACKAGES = ("ITensors", "ITensorMPS", "KrylovKit")
 
 
-def md_files():
+def md_files(root):
     out = []
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in (".obsidian", ".git")]
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in (".obsidian", ".git"))
         for name in sorted(filenames):
             if name.endswith(".md"):
                 out.append(os.path.join(dirpath, name))
@@ -80,26 +108,28 @@ def strip_code(text):
     return "\n".join(kept)
 
 
-def resolve_wiki(target):
+def resolve_wiki(root, target):
     target = target.strip()
+    if target.startswith(".."):
+        return False
     for cand in (target, target + ".md"):
-        if os.path.isfile(os.path.join(ROOT, cand)):
+        if os.path.isfile(os.path.join(root, cand)):
             return True
     base = os.path.basename(target) + ("" if target.endswith(".md") else ".md")
-    for dirpath, dirnames, filenames in os.walk(ROOT):
+    for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in (".obsidian", ".git")]
         if base in filenames:
             return True
     return False
 
 
-def resolve_path(path, here):
+def resolve_path(root, path, here):
     if path.startswith(("http://", "https://", "mailto:", "#")):
         return True
     path = path.split("#", 1)[0]
     if not path:
         return True
-    for cand in (os.path.join(here, path), os.path.join(ROOT, path)):
+    for cand in (os.path.join(here, path), os.path.join(root, path)):
         if os.path.exists(cand):
             return True
     return False
@@ -108,13 +138,24 @@ def resolve_path(path, here):
 def parse_frontmatter(text):
     m = re.match(r"^---\n(.*?)\n---", text, re.S)
     if not m:
-        return {}
+        return {}, []
     meta = {}
+    tags = []
+    in_tags = False
     for line in m.group(1).splitlines():
-        kv = re.match(r"^([A-Za-z0-9_-]+):\s*(.+?)\s*$", line)
+        if in_tags:
+            item = re.match(r"^\s*-\s+(.+?)\s*$", line)
+            if item:
+                tags.append(item.group(1).strip('"\''))
+                continue
+            in_tags = False
+        kv = re.match(r"^([A-Za-z0-9_-]+):\s*(.*?)\s*$", line)
         if kv:
-            meta[kv.group(1)] = kv.group(2).strip('"\'')
-    return meta
+            k, v = kv.group(1), kv.group(2).strip('"\'')
+            meta[k] = v
+            if k == "tags" and not v:
+                in_tags = True
+    return meta, tags
 
 
 def derive_display_status(meta):
@@ -124,24 +165,26 @@ def derive_display_status(meta):
     return meta.get("status", "draft")
 
 
-def build_chapter_index():
+def build_chapter_index(root):
     chapters = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "docs", "[0-9][0-9]-*.md"))):
-        rel = os.path.relpath(path, ROOT)
-        ch_num = int(os.path.basename(path)[:2])
+    for path in sorted(glob.glob(os.path.join(root, "docs", "[0-9][0-9]-*.md"))):
+        rel = os.path.relpath(path, root)
+        fname = os.path.basename(path)
+        ch_num = int(fname[:2])
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         secs = set(re.findall(r"^#{2,3}\s+(\d+(?:\.\d+)?)\b", text, re.M))
         tags = set(TAG.findall(text))
         algos = set(re.findall(r"^>?\s*\*\*(Algorithm\s+\d+\.\d+)\b", text, re.M))
-        meta = parse_frontmatter(text)
+        meta, ytags = parse_frontmatter(text)
         chapters[ch_num] = {
             "rel": rel,
-            "file": os.path.basename(path),
+            "file": fname,
             "secs": secs,
             "tags": tags,
             "algos": algos,
             "meta": meta,
+            "ytags": ytags,
             "display_status": derive_display_status(meta),
             "text": text,
         }
@@ -150,7 +193,7 @@ def build_chapter_index():
 
 def check_pointer_graph(chapters):
     problems = []
-    for _, info in sorted(chapters.items()):
+    for ch_num, info in sorted(chapters.items()):
         rel = info["rel"]
         body = strip_code(info["text"])
         for line_no, line in enumerate(body.split("\n"), 1):
@@ -177,12 +220,27 @@ def check_pointer_graph(chapters):
                         f"{rel}:{line_no}: broken pointer '{m.group(0)}' "
                         f"(not defined in {chapters[tch]['rel']})"
                     )
+            # Intra-chapter Eq. (m) check (exclude cross-chapter and textbook X.Y refs)
+            scrub = re.sub(
+                r"(?:Chapter|Ch\.)\s+\d+[^.;\n]*?Eqs?\.\s*\(\d+\)(?:\s*[–-]\s*\(\d+\))?",
+                "",
+                line,
+            )
+            scrub = re.sub(r"Lecture\s+\d+[^.;\n]*?Eqs?\.\s*\([^)]+\)", "", scrub)
+            scrub = re.sub(r"Eqs?\.\s*\(\d+\.\d+\)", "", scrub)
+            for eq_m in re.finditer(r"(?<![A-Za-z])Eq\.\s*\((\d+)\)", scrub):
+                eq_id = eq_m.group(1)
+                if eq_id not in info["tags"]:
+                    problems.append(
+                        f"{rel}:{line_no}: broken local pointer 'Eq. ({eq_id})' "
+                        f"(no \\tag{{{eq_id}}} in {rel})"
+                    )
     return problems
 
 
-def parse_index_statuses():
-    moc_path = os.path.join(ROOT, "000_Index_MOC.md")
-    rd_path = os.path.join(ROOT, "README.md")
+def parse_index_statuses(root):
+    moc_path = os.path.join(root, "000_Index_MOC.md")
+    rd_path = os.path.join(root, "README.md")
     moc_map, rd_map = {}, {}
     if os.path.isfile(moc_path):
         with open(moc_path, encoding="utf-8") as fh:
@@ -203,11 +261,11 @@ def parse_index_statuses():
     return moc_map, rd_map
 
 
-def sync_index_statuses(chapters):
+def sync_index_statuses(root, chapters):
     """Update status cells in 000_Index_MOC.md and README.md from chapter YAML."""
     status_by_file = {info["file"]: info["display_status"] for info in chapters.values()}
 
-    moc_path = os.path.join(ROOT, "000_Index_MOC.md")
+    moc_path = os.path.join(root, "000_Index_MOC.md")
     if os.path.isfile(moc_path):
         with open(moc_path, encoding="utf-8") as fh:
             moc_text = fh.read()
@@ -224,7 +282,7 @@ def sync_index_statuses(chapters):
                 fh.write(moc_new)
             print("synced 000_Index_MOC.md from chapter YAML")
 
-    rd_path = os.path.join(ROOT, "README.md")
+    rd_path = os.path.join(root, "README.md")
     if os.path.isfile(rd_path):
         with open(rd_path, encoding="utf-8") as fh:
             rd_text = fh.read()
@@ -242,12 +300,37 @@ def sync_index_statuses(chapters):
             print("synced README.md from chapter YAML")
 
 
-def check_bookkeeping_invariants(chapters):
+def check_bookkeeping_invariants(root, chapters):
     problems = []
-    moc_map, rd_map = parse_index_statuses()
+    moc_map, rd_map = parse_index_statuses(root)
+
+    # Sequential chapter numbering 1..N
+    nums = sorted(chapters.keys())
+    if nums and nums != list(range(1, len(nums) + 1)):
+        problems.append(f"docs/: chapter numbers not sequential 1..{len(nums)}: {nums}")
+
+    # Track incoming links from other chapters for reachability
+    chapter_links = {info["file"]: set() for info in chapters.values()}
+    for _, info in chapters.items():
+        for target in WIKI.findall(strip_code(info["text"])):
+            base = os.path.basename(target.strip())
+            if not base.endswith(".md"):
+                base += ".md"
+            if base in chapter_links and base != info["file"]:
+                chapter_links[base].add(info["file"])
+
     for ch_num, info in sorted(chapters.items()):
         fname = info["file"]
         meta = info["meta"]
+        ytags = info["ytags"]
+
+        if not CHAPTER_FILE_RE.match(fname):
+            problems.append(f"{info['rel']}: filename does not match NN-lowercase-slug.md")
+
+        missing_keys = sorted(REQUIRED_YAML_KEYS - set(meta.keys()))
+        if missing_keys:
+            problems.append(f"{info['rel']}: missing YAML keys {missing_keys}")
+
         if meta.get("chapters") != str(ch_num):
             problems.append(
                 f"{info['rel']}: YAML chapters='{meta.get('chapters')}' != '{ch_num}'"
@@ -264,23 +347,78 @@ def check_bookkeeping_invariants(chapters):
                 f"{info['rel']}: invalid YAML sr='{ysr}' "
                 f"(expected one of {sorted(VALID_SR_STATUSES)})"
             )
+
+        if ch_num in PART_FOR_CHAPTER:
+            exp_part, exp_tag = PART_FOR_CHAPTER[ch_num]
+            if meta.get("part") != exp_part:
+                problems.append(
+                    f"{info['rel']}: YAML part='{meta.get('part')}' != expected '{exp_part}'"
+                )
+            if ytags and exp_tag not in ytags:
+                problems.append(
+                    f"{info['rel']}: YAML tags missing expected '{exp_tag}'"
+                )
+
+        if ystatus == "final":
+            body = strip_code(info["text"])
+            for line_no, line in enumerate(body.split("\n"), 1):
+                dm = DRAFT_MARKER_RE.search(line)
+                if dm:
+                    problems.append(
+                        f"{info['rel']}:{line_no}: draft marker '{dm.group(1)}' in status: final chapter"
+                    )
+
         expected = info["display_status"]
         m_status = moc_map.get(fname)
         r_status = rd_map.get(fname)
-        if m_status != expected:
+        if os.path.isfile(os.path.join(root, "000_Index_MOC.md")) and m_status != expected:
             problems.append(
                 f"status drift for {fname}: YAML='{expected}' vs "
                 f"000_Index_MOC.md='{m_status}' (run --sync)"
             )
-        if r_status != expected:
+        if os.path.isfile(os.path.join(root, "README.md")) and r_status != expected:
             problems.append(
                 f"status drift for {fname}: YAML='{expected}' vs "
                 f"README.md='{r_status}' (run --sync)"
             )
+        if len(chapters) > 1 and not chapter_links[fname]:
+            problems.append(f"{info['rel']}: not linked from any other chapter")
+
     return problems
 
 
-def check_transcript_numbers(ch_num, info):
+def check_orphan_figures(root, chapters):
+    problems = []
+    fig_dir = os.path.join(root, "docs", "figures")
+    if not os.path.isdir(fig_dir):
+        return problems
+    all_docs_text = "\n".join(info["text"] for info in chapters.values())
+    for name in sorted(os.listdir(fig_dir)):
+        if name.startswith("."):
+            continue
+        if name not in all_docs_text:
+            problems.append(f"docs/figures/{name}: orphan figure (not referenced in docs/*.md)")
+    return problems
+
+
+def check_language_purity(root):
+    """Enforce English-only prose in docs/*.md and non-archive reviews/*.md."""
+    problems = []
+    targets = sorted(glob.glob(os.path.join(root, "docs", "*.md"))) + sorted(
+        glob.glob(os.path.join(root, "reviews", "*.md"))
+    )
+    for path in targets:
+        rel = os.path.relpath(path, root)
+        with open(path, encoding="utf-8") as fh:
+            for line_no, line in enumerate(fh, 1):
+                if CJK_RE.search(line):
+                    problems.append(
+                        f"{rel}:{line_no}: non-English CJK text in English-only document"
+                    )
+    return problems
+
+
+def check_transcript_numbers(root, ch_num, info):
     """Compare numbers inside `## Checks` against `checks/output/NN-*.txt`."""
     m = re.search(
         r"^##\s+(?:\d+\.\s+)?Checks\b(.*?)(?=^##\s|\Z)",
@@ -288,12 +426,11 @@ def check_transcript_numbers(ch_num, info):
         re.M | re.S,
     )
     out_files = sorted(
-        glob.glob(os.path.join(ROOT, "checks", "output", f"{ch_num:02d}-*.txt"))
+        glob.glob(os.path.join(root, "checks", "output", f"{ch_num:02d}-*.txt"))
     )
     if not m or not out_files:
         return None
     sec = strip_code(m.group(1))
-    # Strip software version tuples like "1.13.2", "0.9.32", "0.10.4"
     sec = re.sub(r"\b\d+\.\d+\.\d+\b", "", sec)
     with open(out_files[0], encoding="utf-8") as fh:
         out_txt = fh.read()
@@ -313,17 +450,191 @@ def check_transcript_numbers(ch_num, info):
     return len(vals), unmatched
 
 
-def print_ca_report(chapters):
+def check_checks_parity(root, chapters):
+    """Enforce that every checks/NN-*.jl has output and ## Checks numbers match."""
+    problems = []
+    for jl_path in sorted(glob.glob(os.path.join(root, "checks", "[0-9][0-9]-*.jl"))):
+        base = os.path.basename(jl_path)
+        stem = base[:-3]
+        out_path = os.path.join(root, "checks", "output", stem + ".txt")
+        if not os.path.isfile(out_path):
+            problems.append(
+                f"checks/{base}: missing captured output checks/output/{stem}.txt"
+            )
+    for ch_num, info in sorted(chapters.items()):
+        res = check_transcript_numbers(root, ch_num, info)
+        if res is not None:
+            total, unmatched = res
+            if unmatched:
+                problems.append(
+                    f"{info['rel']}: ## Checks numeric drift — {len(unmatched)}/{total} "
+                    f"value(s) unmatched in checks/output/{ch_num:02d}-*.txt: {unmatched[:5]}"
+                )
+    return problems
+
+
+def parse_manifest_versions(root):
+    manifest = os.path.join(root, "checks", "Manifest.toml")
+    if not os.path.isfile(manifest):
+        return {}
+    versions = {}
+    cur = None
+    with open(manifest, encoding="utf-8") as fh:
+        for line in fh:
+            m = re.match(r"^\[\[deps\.([A-Za-z0-9_]+)\]\]", line)
+            if m:
+                cur = m.group(1)
+                continue
+            if cur in WATCHED_PACKAGES:
+                vm = re.match(r'^version\s*=\s*"([^"]+)"', line)
+                if vm:
+                    versions[cur] = vm.group(1)
+                    cur = None
+    return versions
+
+
+def check_manifest_and_source_anchors(root, chapters):
+    problems = []
+    versions = parse_manifest_versions(root)
+    sibling = os.path.normpath(os.path.join(root, "..", "imaginary_time_evo"))
+    has_sibling = os.path.isdir(sibling)
+
+    src_cite_re = re.compile(
+        r"`\.\./imaginary_time_evo/([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)(?::(\d+)(?:-(\d+))?)?`"
+    )
+
+    for _, info in sorted(chapters.items()):
+        rel = info["rel"]
+        for line_no, line in enumerate(info["text"].split("\n"), 1):
+            for pkg, pinned in versions.items():
+                for m in re.finditer(rf"\b{pkg}\s+(\d+\.\d+\.\d+)\b", line):
+                    cited = m.group(1)
+                    if cited != pinned:
+                        # Allow documented legacy ITensorTDVP version-split reference
+                        if pkg == "ITensors" and cited == "0.6.23" and "ITensorTDVP" in line:
+                            continue
+                        problems.append(
+                            f"{rel}:{line_no}: cited {pkg} {cited} != Manifest.toml {pinned}"
+                        )
+            if has_sibling:
+                for m in src_cite_re.finditer(line):
+                    subpath, s_line, e_line = m.group(1), m.group(2), m.group(3)
+                    full = os.path.join(sibling, subpath)
+                    if not os.path.isfile(full):
+                        problems.append(
+                            f"{rel}:{line_no}: missing source-project anchor '../imaginary_time_evo/{subpath}'"
+                        )
+                    elif s_line:
+                        with open(full, encoding="utf-8", errors="ignore") as sfh:
+                            nlines = sum(1 for _ in sfh)
+                        lo = int(s_line)
+                        hi = int(e_line) if e_line else lo
+                        if lo < 1 or hi < lo or hi > nlines:
+                            problems.append(
+                                f"{rel}:{line_no}: out-of-range source citation "
+                                f"'../imaginary_time_evo/{subpath}:{s_line}' (file has {nlines} lines)"
+                            )
+    return problems
+
+
+def check_julia_scripts(root):
+    """Static lint of checks/NN-*.jl scripts for seeding and measurement traps."""
+    problems = []
+    quad_res_re = re.compile(
+        r"(?:dot\([^,\n]+,\s*[^)\n]*'\s*\*\s*\([^)\n]+\)\)\s*-\s*2\s*\*|"
+        r"inner\([^,\n]+,\s*[^,\n]+,\s*[^,\n]+,\s*[^)\n]+\)\s*-\s*2\s*\*)"
+    )
+    rng_re = re.compile(r"\b(?:rand|randn|random_mps|randomMPS)\s*\(")
+
+    for path in sorted(glob.glob(os.path.join(root, "checks", "[0-9][0-9]-*.jl"))):
+        rel = os.path.relpath(path, root)
+        fname = os.path.basename(path)
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.readlines()
+        full = "".join(lines)
+
+        if 'common.jl"' not in full and "common.jl'" not in full:
+            problems.append(f"{rel}: must include common.jl for reproducible banner/seed")
+
+        banner_line = None
+        for idx, line in enumerate(lines, 1):
+            stripped = line.split("#", 1)[0]
+            if banner_line is None and re.search(r"\bbanner\s*\(", stripped):
+                banner_line = idx
+            if rng_re.search(stripped) and banner_line is None:
+                if "MersenneTwister" not in stripped and "Random.seed!" not in full[: sum(len(x) for x in lines[:idx])]:
+                    problems.append(
+                        f"{rel}:{idx}: RNG call before banner() / explicit seed"
+                    )
+            if quad_res_re.search(stripped) and "# trap-demo:" not in line:
+                problems.append(
+                    f"{rel}:{idx}: expanded quadratic-form residual forbidden "
+                    f"(use direct norm(b - A*x) or mark '# trap-demo:')"
+                )
+            if fname.startswith("07-") and re.search(r"\bisposdef\s*=\s*true\b", stripped):
+                if "# trap-demo:" not in line:
+                    problems.append(
+                        f"{rel}:{idx}: isposdef=true invalid on non-normal stage operator"
+                    )
+        if banner_line is None:
+            problems.append(f"{rel}: missing banner(...) call (sets CHECK_SEED)")
+    return problems
+
+
+def run_julia_checks(root, selector):
+    """Run one or all checks/NN-*.jl scripts and diff against checks/output/."""
+    if selector == "all":
+        scripts = sorted(glob.glob(os.path.join(root, "checks", "[0-9][0-9]-*.jl")))
+    else:
+        scripts = sorted(glob.glob(os.path.join(root, "checks", f"{selector}-*.jl")))
+    if not scripts:
+        return [f"--run-julia: no script matching '{selector}' in checks/"]
+    problems = []
+    for script in scripts:
+        stem = os.path.basename(script)[:-3]
+        expected_path = os.path.join(root, "checks", "output", stem + ".txt")
+        proc = subprocess.run(
+            ["julia", f"--project={os.path.join(root, 'checks')}", script],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        if proc.returncode != 0:
+            problems.append(f"checks/{stem}.jl: exited with code {proc.returncode}")
+            continue
+        if not os.path.isfile(expected_path):
+            problems.append(f"checks/{stem}.jl: missing checks/output/{stem}.txt")
+            continue
+        with open(expected_path, encoding="utf-8") as fh:
+            expected = fh.read()
+        if proc.stdout != expected:
+            diff_lines = list(
+                difflib.unified_diff(
+                    expected.splitlines(),
+                    proc.stdout.splitlines(),
+                    fromfile=f"checks/output/{stem}.txt",
+                    tofile=f"live:{stem}.jl",
+                    lineterm="",
+                )
+            )[:20]
+            problems.append(
+                f"checks/{stem}.jl: output drift vs checks/output/{stem}.txt:\n    "
+                + "\n    ".join(diff_lines)
+            )
+    return problems
+
+
+def print_ca_report(root, chapters):
     print("\n--- CA deterministic report ---")
     print("Single-source status (from chapter YAML) & Checks/transcript coverage:")
     for ch_num, info in sorted(chapters.items()):
-        jl = sorted(glob.glob(os.path.join(ROOT, "checks", f"{ch_num:02d}-*.jl")))
+        jl = sorted(glob.glob(os.path.join(root, "checks", f"{ch_num:02d}-*.jl")))
         txt = sorted(
-            glob.glob(os.path.join(ROOT, "checks", "output", f"{ch_num:02d}-*.txt"))
+            glob.glob(os.path.join(root, "checks", "output", f"{ch_num:02d}-*.txt"))
         )
         jl_str = os.path.basename(jl[0]) if jl else "(none)"
         txt_str = os.path.basename(txt[0]) if txt else "(none)"
-        num_res = check_transcript_numbers(ch_num, info)
+        num_res = check_transcript_numbers(root, ch_num, info)
         if num_res is None:
             num_str = "n/a"
         else:
@@ -357,19 +668,15 @@ def print_ca_report(chapters):
         print(f"  {label:20s} -> {', '.join(counts)}")
 
 
-def main():
-    verbose = "--verbose" in sys.argv
-    ca_mode = "--ca" in sys.argv
-    sync_mode = "--sync" in sys.argv
-    chapters = build_chapter_index()
-
+def run_all_checks(root, sync_mode=False, verbose=False, ca_mode=False, run_julia=None):
+    chapters = build_chapter_index(root)
     if sync_mode:
-        sync_index_statuses(chapters)
+        sync_index_statuses(root, chapters)
 
     problems = []
-    files = md_files()
+    files = md_files(root)
     for path in files:
-        rel = os.path.relpath(path, ROOT)
+        rel = os.path.relpath(path, root)
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         here = os.path.dirname(path)
@@ -391,20 +698,51 @@ def main():
 
         for line_no, line in enumerate(body.split("\n"), 1):
             for target in WIKI.findall(line):
-                if not resolve_wiki(target):
+                if target.strip().startswith(".."):
+                    problems.append(
+                        f"{rel}:{line_no}: external wikilink [[{target}]] forbidden (use relative Markdown link)"
+                    )
+                elif not resolve_wiki(root, target):
                     problems.append(f"{rel}:{line_no}: broken wikilink [[{target}]]")
             for target in MDLINK.findall(line):
-                if not resolve_path(target, here):
+                if not resolve_path(root, target, here):
                     problems.append(f"{rel}:{line_no}: broken link {target}")
             for target in IMAGE.findall(line):
-                if not resolve_path(target, here):
+                if not resolve_path(root, target, here):
                     problems.append(f"{rel}:{line_no}: broken image {target}")
 
         if verbose:
             print(f"  {rel}: {len(tags)} tags, {fences // 2} code blocks")
 
     problems.extend(check_pointer_graph(chapters))
-    problems.extend(check_bookkeeping_invariants(chapters))
+    problems.extend(check_bookkeeping_invariants(root, chapters))
+    problems.extend(check_orphan_figures(root, chapters))
+    problems.extend(check_language_purity(root))
+    problems.extend(check_checks_parity(root, chapters))
+    problems.extend(check_manifest_and_source_anchors(root, chapters))
+    problems.extend(check_julia_scripts(root))
+    if run_julia:
+        problems.extend(run_julia_checks(root, run_julia))
+
+    return files, chapters, problems
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Vault invariants and lint gate.")
+    parser.add_argument("--root", default=DEFAULT_ROOT, help="Vault root directory")
+    parser.add_argument("--sync", action="store_true", help="Sync MOC/README status tables")
+    parser.add_argument("--ca", action="store_true", help="Print CA deterministic report")
+    parser.add_argument("--verbose", action="store_true", help="Per-file counts")
+    parser.add_argument("--run-julia", metavar="NN|all", help="Run Julia check(s) and diff output")
+    args = parser.parse_args(argv)
+
+    files, chapters, problems = run_all_checks(
+        args.root,
+        sync_mode=args.sync,
+        verbose=args.verbose,
+        ca_mode=args.ca,
+        run_julia=args.run_julia,
+    )
 
     print(f"files checked: {len(files)}")
     if problems:
@@ -414,8 +752,8 @@ def main():
     else:
         print("problems: 0")
 
-    if ca_mode:
-        print_ca_report(chapters)
+    if args.ca:
+        print_ca_report(args.root, chapters)
 
     return 1 if problems else 0
 

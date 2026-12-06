@@ -18,7 +18,7 @@ chapters: "1"
 *Part I, Chapter 1 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> This review is a standalone study of the linear-solver stack used in the imaginary-time evolution project. Two operator classes organise the whole text (Table 2.4 of [[PROJECT.md]]): a Hermitian positive definite (HPD) implicit trapezoid system and a non-normal Gauss–Legendre collocation stage system. Both are too large to form explicitly in production, where the state is a matrix-product state (MPS) and the solve proceeds by projected, iterative local steps; dense direct solves appear only as small-$N$ references.
+> This review is a standalone study of the linear-solver stack used in the imaginary-time evolution project. Two operator classes organise the whole text (synthesised in Chapter 12, [[docs/12-synthesis.md]]): a Hermitian positive definite (HPD) implicit trapezoid system and a non-normal Gauss–Legendre collocation stage system. Both are too large to form explicitly in production, where the state is a matrix-product state (MPS) and the solve proceeds by projected, iterative local steps; dense direct solves appear only as small-$N$ references.
 >
 > This chapter builds the orthonormal-factorization vocabulary that every later chapter reuses: full and reduced QR, Gram–Schmidt and its orthogonal projector $P_j$ (which becomes the Arnoldi orthogonalisation step in Chapter 5, §1), Householder reflectors, backward stability, and linear least squares versus the normal equations. QR and Householder reflectors share one worked example and one stability argument, so they form one chapter; Section 5 bridges to both operator classes of Part II.
 
@@ -503,7 +503,7 @@ QR costs twice LU and four times Cholesky; it buys unconditional backward stabil
 
 ## 5. Bridge to the rest of the review
 
-The source project generates two linear-system classes of different character (Table 2.4 of [[PROJECT.md]]). The first is the implicit trapezoid step (Chapter 6, §1, Eq. (1)):
+The source project generates two linear-system classes of different character (synthesised in Chapter 12, [[docs/12-synthesis.md]]). The first is the implicit trapezoid step (Chapter 6, §1, Eq. (1)):
 
 $$
 A\,|x\rangle=|b\rangle,

@@ -117,9 +117,9 @@ function residual_forms(n, κtarget)
     x = ones(n); b = A * x
     x̂ = x + 1e-9 * randn(n)
     r_direct = norm(b - A * x̂)
-    r_e64 = sqrt(max(0.0, dot(x̂, A' * (A * x̂)) - 2 * dot(A * x̂, b) + dot(b, b)))
+    r_e64 = sqrt(max(0.0, dot(x̂, A' * (A * x̂)) - 2 * dot(A * x̂, b) + dot(b, b)))  # trap-demo: intentional cancellation
     Ab = BigFloat.(A); xb = BigFloat.(x̂); bb = BigFloat.(b)
-    r_ebf = Float64(sqrt(dot(xb, Ab' * (Ab * xb)) - 2 * dot(Ab * xb, bb) + dot(bb, bb)))
+    r_ebf = Float64(sqrt(dot(xb, Ab' * (Ab * xb)) - 2 * dot(Ab * xb, bb) + dot(bb, bb)))  # trap-demo: BigFloat comparison
     row("κ(A)", fmt(cond(A)))
     row("‖b - Ax̂‖ direct", fmt(r_direct))
     row("energy form, Float64", fmt(r_e64), "catastrophic cancellation")
@@ -175,10 +175,10 @@ x_h4 = A_h4 \ b_h4
 for (lbl, x_cand) in (("exact solve x̂ = A\\b", x_h4),
                       ("perturbed x̂ = x + 1e-9 ξ", x_h4 + 1e-9 * ξ4))
     r_dir = norm(b_h4 - A_h4 * x_cand)
-    r2_raw = dot(x_cand, A_h4' * (A_h4 * x_cand)) - 2 * dot(A_h4 * x_cand, b_h4) + dot(b_h4, b_h4)
+    r2_raw = dot(x_cand, A_h4' * (A_h4 * x_cand)) - 2 * dot(A_h4 * x_cand, b_h4) + dot(b_h4, b_h4)  # trap-demo: intentional cancellation
     r_e64 = sqrt(max(0.0, r2_raw))
     Ab4 = BigFloat.(A_h4); xb4 = BigFloat.(x_cand); bb4 = BigFloat.(b_h4)
-    r_ebf = Float64(sqrt(max(BigFloat(0), dot(xb4, Ab4' * (Ab4 * xb4)) - 2 * dot(Ab4 * xb4, bb4) + dot(bb4, bb4))))
+    r_ebf = Float64(sqrt(max(BigFloat(0), dot(xb4, Ab4' * (Ab4 * xb4)) - 2 * dot(Ab4 * xb4, bb4) + dot(bb4, bb4))))  # trap-demo: BigFloat comparison
     row(lbl, "direct = $(fmt(r_dir))",
         "Float64 energy = $(fmt(r_e64)), BigFloat energy = $(fmt(r_ebf))")
 end

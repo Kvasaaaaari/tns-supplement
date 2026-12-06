@@ -4,7 +4,7 @@
 
 ---
 
-## Part A: Executive Readiness Verdict (全局完成度总评)
+## Part A: Executive Readiness Verdict
 
 ### Overall Manuscript Verdict: **NOT READY TO FREEZE / SHIP**
 
@@ -93,7 +93,7 @@ Three global imbalances define the manuscript's current state:
 
 ---
 
-## Part B: Chapter-by-Chapter Readiness Scorecard (逐章独立定级表)
+## Part B: Chapter-by-Chapter Readiness Scorecard
 
 | Chapter | Independent Rating | Exit Criteria Check | Core Assessment |
 |---|---|---|---|
@@ -232,7 +232,7 @@ Three global imbalances define the manuscript's current state:
 
 ---
 
-## Part C: Actionable Content & Prose Recommendations (具体修改建议)
+## Part C: Actionable Content & Prose Recommendations
 
 ### Chapter 01 (`docs/01-qr-householder.md`) — **[RESOLVED 2026-11-21]**
 

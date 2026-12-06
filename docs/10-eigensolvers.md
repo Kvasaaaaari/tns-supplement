@@ -20,7 +20,7 @@ chapters: "10"
 
 ## 1. The eigenproblem in the stack
 
-The source project computes ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ (Table 2.4 row 1 generator) for three purposes: setting the spectral shift $s = E_0$, normalising imaginary-time trajectories, and generating exact benchmarks (`../imaginary_time_evo/test/fig/compare_exact.jl:63`). It delegates this to `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
+The source project computes ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ (Table 2.4 row 1 generator) for three purposes: setting the spectral shift $s = E_0$, normalising imaginary-time trajectories, and generating exact benchmarks (`../imaginary_time_evo/test/fig/compare_heisenberg.jl:12`). It delegates this to `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
 
 ```
 dmrg(H, ψ0; nsweeps, maxdim, cutoff, eigsolve_tol = 1e-14,
