@@ -4,13 +4,12 @@ A standalone Obsidian review of the linear-solver stack used in [`imaginary_time
 
 The review starts from the numerical-linear-algebra foundations (QR, Householder reflectors, SVD and its perturbation theory, Hermitian eigenproblems and projection, conditioning, Krylov subspaces) and then follows one concrete system through the source project's solver stack. The aim is not a catalogue of algorithms — each workflow is written down once, where it is first needed — but a traceable account of what each solver guarantees, what it costs, and where it can fail.
 
-The organising distinction of the review is that the source stack generates two linear systems of different character: a Hermitian positive definite trapezoid system and a non-normal Gauss–Legendre stage system. The solver guarantees, the applicable Krylov method, and the failure modes differ between them; Table 2.4 of [PROJECT.md](PROJECT.md) is the reference.
+The organising distinction of the review is that the source stack generates two linear systems of different character: a Hermitian positive definite trapezoid system and a non-normal Gauss–Legendre stage system. The solver guarantees, the applicable Krylov method, and the failure modes differ between them; see [Chapter 12](docs/12-synthesis.md) for the consolidated comparison table.
 
 ## Start here
 
-- **[PROJECT.md](PROJECT.md)** — specification: purpose, Table 2.4, chapter briefs, editorial contract, source map, and defaults.
-- **[AGENTS.md](AGENTS.md)** — project runtime instructions, measurement traps, revision workflow, and verification gate.
 - **[000_Index_MOC.md](000_Index_MOC.md)** — the map of contents and note index.
+- **[AGENTS.md](AGENTS.md)** — concise project instructions and verification gate.
 - `Eva1`, `Eva2` (archived; disposition recorded in [CHANGELOG.md](reviews/archive/CHANGELOG.md#disposition-of-the-review-points-eva1--eva2)) — planning reviews.
 
 ## Current contents
@@ -41,6 +40,6 @@ The code under review is at [`/Users/kvasaari/Documents/code_projects/imaginary_
 
 Pinned versions: ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, Julia 1.13.2.
 
-## Conventions & References
+## Conventions & Verification
 
-Runtime rules, measurement traps, and verification commands live in [AGENTS.md](AGENTS.md). Textbook and paper references (Trefethen–Bau, Golub–Van Loan, Higham, Saad, Liesen–Strakoš, Schollwöck, Oseledets, Haegeman et al.) and the full editorial contract live in [PROJECT.md](PROJECT.md) (§5, §11).
+Automated vault lints, typed measurement helpers, and tests live in `checks/` (`bash checks/run_ci.sh`). Textbook and paper citations live directly in each chapter.
