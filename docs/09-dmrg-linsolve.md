@@ -113,7 +113,7 @@ Each doubling of $\chi$ gains one to two digits here due to rapid Schmidt decay 
 
 ### 6.1 Silent non-convergence (`krylovdim = 1, 2`) and direct residuals
 
-Following `PROJECT.md` §5.5, global linear residuals are computed **directly** as $\|b - \hat A x\|_2 / \|b\|_2$ via exact MPO application (`apply(..., alg="naive", truncate=false)`) and `directsum` subtraction orthogonalised before taking the norm — never via the cancelled quadratic form $\langle x|\hat A^2|x\rangle - 2\operatorname{Re}\langle b|\hat A x\rangle + \|b\|^2$. Tracking `info.converged` and `info.numops` via a wrapper around `ITensorMPS.linsolve_updater` alongside `maxtruncerr` (`checks/09-dmrg-linsolve.jl` §6) exposes silent budget exhaustion:
+Following Chapter 3, §5, global linear residuals are computed **directly** as $\|b - \hat A x\|_2 / \|b\|_2$ via exact MPO application (`apply(..., alg="naive", truncate=false)`) and `directsum` subtraction orthogonalised before taking the norm — never via the cancelled quadratic form $\langle x|\hat A^2|x\rangle - 2\operatorname{Re}\langle b|\hat A x\rangle + \|b\|^2$. Tracking `info.converged` and `info.numops` via a wrapper around `ITensorMPS.linsolve_updater` alongside `maxtruncerr` (`checks/09-dmrg-linsolve.jl` §6) exposes silent budget exhaustion:
 
 | test system | `krylovdim, maxiter` | state error | direct $\|b-\hat A x\|_2/\|b\|_2$ | `maxtruncerr` | `unconv` / solves | total matvecs |
 |---|---|---:|---:|---:|---:|---:|

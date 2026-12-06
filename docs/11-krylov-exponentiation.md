@@ -115,7 +115,7 @@ Two complementary mechanisms govern the backward step $e^{+\Delta\tau H_{\mathrm
    \bigl\|e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}\,\delta\psi_{\mathrm{trunc}}\bigr\|_2 \;\le\; e^{+\Delta\tau\lambda_{\max}}\,\|\delta\psi_{\mathrm{trunc}}\|_2.
    \tag{5}
    $$
-   At large $\Delta\tau \lambda_{\max}$, even small SVD truncation errors fed into the backward step can destabilise 2-site imaginary-time TDVP (`PROJECT.md` §8; verified in §4).
+   At large $\Delta\tau \lambda_{\max}$, even small SVD truncation errors fed into the backward step can destabilise 2-site imaginary-time TDVP (verified in §4).
 
 ## 4. Measured: truncation and reverse-step amplification
 

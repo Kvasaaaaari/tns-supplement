@@ -1,7 +1,3 @@
-┌ Warning: CG linsolve stopped without converging after 8 iterations:
-│ * norm of residual = NaN
-│ * number of operations = 9
-└ @ KrylovKit ~/.julia/packages/KrylovKit/bEE7W/src/linsolve/cg.jl:92
 # 05-krylov
 
 - Julia 1.13.2

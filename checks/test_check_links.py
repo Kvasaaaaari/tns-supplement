@@ -206,6 +206,28 @@ class CheckLinksTests(unittest.TestCase):
             _, _, problems = check_links.run_all_checks(tmp)
             self.assertTrue(any("cited KrylovKit 0.9.0 != Manifest.toml 0.10.4" in x for x in problems), problems)
 
+    def test_catches_common_jl_helper_leak_and_meta_leak_in_prose(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            p = root / "docs" / "01-alpha.md"
+            p.write_text(
+                p.read_text(encoding="utf-8")
+                + "\nUsing AbsResidualTol per PROJECT.md §2.4 and AGENTS.md.\n",
+                encoding="utf-8",
+            )
+            _, _, problems = check_links.run_all_checks(tmp)
+            self.assertTrue(any("internal checks/common.jl helper 'AbsResidualTol'" in x for x in problems), problems)
+            self.assertTrue(any("retired spec meta-leak 'PROJECT.md'" in x for x in problems), problems)
+            self.assertTrue(any("local AGENTS.md meta-leak" in x for x in problems), problems)
+
+    def test_catches_warning_spam_in_captured_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            out = root / "checks" / "output" / "02-beta.txt"
+            out.write_text("┌ Warning: GMRES stopped\n" + out.read_text(encoding="utf-8"), encoding="utf-8")
+            _, _, problems = check_links.run_all_checks(tmp)
+            self.assertTrue(any("contains '┌ Warning:' stderr spam" in x for x in problems), problems)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -38,6 +38,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 DEFAULT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FENCE = re.compile(r"^\s*(```|~~~)")
@@ -83,6 +84,12 @@ PART_FOR_CHAPTER = {
     **{i: ("III", "review/part-iii") for i in range(8, 13)},
 }
 WATCHED_PACKAGES = ("ITensors", "ITensorMPS", "KrylovKit")
+INTERNAL_HELPER_RE = re.compile(
+    r"\b(TrapezoidHPD|StageNonNormal|AbsResidualTol|RelResidualTol|"
+    r"RelDiscardedWeightCutoff|DualQuantity|check_converged!|"
+    r"assert_solver_compatible|balanced_stage_tol)\b"
+)
+META_LEAK_RE = re.compile(r"\b(PROJECT\.md)\b")
 
 
 def md_files(root):
@@ -451,7 +458,7 @@ def check_transcript_numbers(root, ch_num, info):
 
 
 def check_checks_parity(root, chapters):
-    """Enforce that every checks/NN-*.jl has output and ## Checks numbers match."""
+    """Enforce that every checks/NN-*.jl has output, no warning spam, and ## Checks numbers match."""
     problems = []
     for jl_path in sorted(glob.glob(os.path.join(root, "checks", "[0-9][0-9]-*.jl"))):
         base = os.path.basename(jl_path)
@@ -461,6 +468,13 @@ def check_checks_parity(root, chapters):
             problems.append(
                 f"checks/{base}: missing captured output checks/output/{stem}.txt"
             )
+        else:
+            with open(out_path, encoding="utf-8", errors="ignore") as ofh:
+                if "┌ Warning:" in ofh.read():
+                    problems.append(
+                        f"checks/output/{stem}.txt: contains '┌ Warning:' stderr spam "
+                        f"(pass verbosity = 0 to KrylovKit calls)"
+                    )
     for ch_num, info in sorted(chapters.items()):
         res = check_transcript_numbers(root, ch_num, info)
         if res is not None:
@@ -469,6 +483,29 @@ def check_checks_parity(root, chapters):
                 problems.append(
                     f"{info['rel']}: ## Checks numeric drift — {len(unmatched)}/{total} "
                     f"value(s) unmatched in checks/output/{ch_num:02d}-*.txt: {unmatched[:5]}"
+                )
+    return problems
+
+
+def check_prose_leaks(chapters):
+    """Forbid internal test-harness helper names and retired spec meta-leaks in docs/*.md."""
+    problems = []
+    for _, info in sorted(chapters.items()):
+        rel = info["rel"]
+        for line_no, line in enumerate(info["text"].split("\n"), 1):
+            hm = INTERNAL_HELPER_RE.search(line)
+            if hm:
+                problems.append(
+                    f"{rel}:{line_no}: internal checks/common.jl helper '{hm.group(1)}' leaked into monograph prose"
+                )
+            mm = META_LEAK_RE.search(line)
+            if mm:
+                problems.append(
+                    f"{rel}:{line_no}: retired spec meta-leak '{mm.group(1)}' in monograph prose"
+                )
+            if "AGENTS.md" in line and "imaginary_time_evo/AGENTS.md" not in line:
+                problems.append(
+                    f"{rel}:{line_no}: local AGENTS.md meta-leak in monograph prose"
                 )
     return problems
 
@@ -593,12 +630,15 @@ def run_julia_checks(root, selector):
     for script in scripts:
         stem = os.path.basename(script)[:-3]
         expected_path = os.path.join(root, "checks", "output", stem + ".txt")
-        proc = subprocess.run(
-            ["julia", f"--project={os.path.join(root, 'checks')}", script],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
+        with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as tf:
+            proc = subprocess.run(
+                ["julia", f"--project={os.path.join(root, 'checks')}", script],
+                stdout=tf,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            tf.seek(0)
+            captured = tf.read()
         if proc.returncode != 0:
             problems.append(f"checks/{stem}.jl: exited with code {proc.returncode}")
             continue
@@ -607,11 +647,11 @@ def run_julia_checks(root, selector):
             continue
         with open(expected_path, encoding="utf-8") as fh:
             expected = fh.read()
-        if proc.stdout != expected:
+        if captured != expected:
             diff_lines = list(
                 difflib.unified_diff(
                     expected.splitlines(),
-                    proc.stdout.splitlines(),
+                    captured.splitlines(),
                     fromfile=f"checks/output/{stem}.txt",
                     tofile=f"live:{stem}.jl",
                     lineterm="",
@@ -719,6 +759,7 @@ def run_all_checks(root, sync_mode=False, verbose=False, ca_mode=False, run_juli
     problems.extend(check_orphan_figures(root, chapters))
     problems.extend(check_language_purity(root))
     problems.extend(check_checks_parity(root, chapters))
+    problems.extend(check_prose_leaks(chapters))
     problems.extend(check_manifest_and_source_anchors(root, chapters))
     problems.extend(check_julia_scripts(root))
     if run_julia:

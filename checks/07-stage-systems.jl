@@ -179,10 +179,10 @@ let r4 = spectral_rule(4)
         N_mat = K_leg' * K_leg
         rhs_n = K_leg' * rhs
         # Force GMRES on N_mat as well (ishermitian = false) so we compare GMRES(A) vs GMRES(AᵀA)
-        x_gm20, _ = KrylovKit.linsolve(K_leg, rhs; ishermitian = false, krylovdim = 20, maxiter = 1, tol = 1e-12)
-        x_ne20, _ = KrylovKit.linsolve(N_mat, rhs_n; ishermitian = false, krylovdim = 20, maxiter = 1, tol = 1e-12)
-        x_gm40, _ = KrylovKit.linsolve(K_leg, rhs; ishermitian = false, krylovdim = 40, maxiter = 1, tol = 1e-12)
-        x_ne40, _ = KrylovKit.linsolve(N_mat, rhs_n; ishermitian = false, krylovdim = 40, maxiter = 1, tol = 1e-12)
+        x_gm20, _ = KrylovKit.linsolve(K_leg, rhs; ishermitian = false, krylovdim = 20, maxiter = 1, tol = 1e-12, verbosity = 0)
+        x_ne20, _ = KrylovKit.linsolve(N_mat, rhs_n; ishermitian = false, krylovdim = 20, maxiter = 1, tol = 1e-12, verbosity = 0)
+        x_gm40, _ = KrylovKit.linsolve(K_leg, rhs; ishermitian = false, krylovdim = 40, maxiter = 1, tol = 1e-12, verbosity = 0)
+        x_ne40, _ = KrylovKit.linsolve(N_mat, rhs_n; ishermitian = false, krylovdim = 40, maxiter = 1, tol = 1e-12, verbosity = 0)
         row("h = $h: κ(K_leg) = $(round(cond(K_leg); digits = 2)), κ(KᵀK) = $(round(cond(N_mat); digits = 1))",
             "k=20 rel.err: GMRES $(fmt(norm(x_gm20 - x_ex)/norm(x_ex)))",
             "GMRES(KᵀK) $(fmt(norm(x_ne20 - x_ex)/norm(x_ex)))")

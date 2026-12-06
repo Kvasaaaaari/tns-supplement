@@ -178,15 +178,15 @@ sec("6. KrylovKit: CG requires positive definiteness, MINRES is absent")
 
 Sind = [1.0 0.0 0.0; 0.0 -2.0 0.0; 0.0 0.0 3.0]
 bind = [1.0, 1.0, 1.0]
-sol_g, info_g = KrylovKit.linsolve(Sind, bind; ishermitian = true, krylovdim = 10, maxiter = 10)
+sol_g, info_g = KrylovKit.linsolve(Sind, bind; ishermitian = true, krylovdim = 10, maxiter = 10, verbosity = 0)
 row("linsolve(ishermitian = true) on indefinite 3x3", fmt(norm(Sind * sol_g - bind)),
     "converged = $(info_g.converged)")
 S2 = [1.0 0.0; 0.0 -1.0]; b2 = [1.0, 1.0]
 sol_c, info_c = KrylovKit.linsolve(S2, b2; ishermitian = true, isposdef = true,
-                                   krylovdim = 4, maxiter = 2)
+                                   krylovdim = 4, maxiter = 2, verbosity = 0)
 row("linsolve(isposdef = true) → CG on diag(1,-1), b = (1,1)",
     fmt(norm(S2 * sol_c - b2)), "converged = $(info_c.converged); p'Ap = 0 at step 1")
-sol_g2, info_g2 = KrylovKit.linsolve(S2, b2; ishermitian = true, krylovdim = 4, maxiter = 2)
+sol_g2, info_g2 = KrylovKit.linsolve(S2, b2; ishermitian = true, krylovdim = 4, maxiter = 2, verbosity = 0)
 row("linsolve(ishermitian = true) → GMRES on the same", fmt(norm(S2 * sol_g2 - b2)),
     "converged = $(info_g2.converged)")
 

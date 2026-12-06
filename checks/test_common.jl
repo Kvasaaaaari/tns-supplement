@@ -41,6 +41,20 @@ end
     @test_throws MethodError (c < t)
     @test_throws DomainError AbsResidualTol(-1e-12)
     @test_throws DomainError RelDiscardedWeightCutoff(-1e-10)
+
+    # Dimensionally consistent stage tolerance: scales linearly with ||b|| and shrinks with kappa & h*DeltaE
+    tq = balanced_stage_tol(c, 17.68, 23.66; b_norm = 1.0, endpoint = :quadrature)
+    tm = balanced_stage_tol(c, 17.68, 23.66; b_norm = 1.0, endpoint = :modal)
+    @test tq.value < tm.value
+    @test isapprox(tm.value / tq.value, 23.66; rtol = 1e-12)
+    # Rescaling K -> alpha*K, b -> alpha*b leaves kappa invariant and scales absolute residual tol by alpha
+    tq_scaled = balanced_stage_tol(c, 17.68, 23.66; b_norm = 7.5, endpoint = :quadrature)
+    @test isapprox(tq_scaled.value, 7.5 * tq.value; rtol = 1e-14)
+    # Small h*DeltaE < 1 must NOT relax below 1
+    @test balanced_stage_tol(c, 10.0, 0.2; endpoint = :quadrature).value ==
+          balanced_stage_tol(c, 10.0, 0.2; endpoint = :modal).value
+    @test_throws DomainError balanced_stage_tol(c, 0.5, 10.0)
+    @test_throws ArgumentError balanced_stage_tol(c, 10.0, 10.0; endpoint = :invalid)
 end
 
 @testset "Direct residual avoids quadratic cancellation" begin

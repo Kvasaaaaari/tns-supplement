@@ -138,7 +138,7 @@ Never certify an imaginary-time MPS run from energy convergence $\Delta E$ alone
 
 ## 8. Evidence-anchored recommendations
 
-In accordance with `PROJECT.md` §10 Decision 11, every recommendation below is strictly conditional on the measured results of Chapters 6–11:
+Every recommendation below is strictly conditional on the measured results of Chapters 6–11:
 
 | setting | current | recommended (conditional) | empirical basis |
 |---|---|---|---|

@@ -137,9 +137,32 @@ end
 """Convert a relative discarded-weight `cutoff` into its O(sqrt(cutoff)) state-amplitude scale."""
 amplitude_error_scale(c::RelDiscardedWeightCutoff) = sqrt(c.value)
 
-"""Balanced local GMRES residual tolerance `kappa * sqrt(cutoff)`."""
+"""Balanced local GMRES residual tolerance `kappa * sqrt(cutoff)` (HPD upper floor)."""
 balanced_gmres_tol(c::RelDiscardedWeightCutoff, kappa::Real) =
     AbsResidualTol(float(kappa) * amplitude_error_scale(c))
+
+"""Dimensionally consistent absolute GMRES tolerance bound for the stage system:
+`||b||_2 * sqrt(cutoff) / (kappa_2(K_leg) * gamma_end)` where `gamma_end = max(1, h*DeltaE)`
+for `:quadrature` endpoint reconstruction and `1.0` for `:modal`.
+Scales linearly with `b_norm` and is invariant under `K -> alpha*K, b -> alpha*b` (when `b_norm` scales as `alpha`)."""
+function balanced_stage_tol(
+    c::RelDiscardedWeightCutoff,
+    kappa::Real,
+    h_DeltaE::Real;
+    b_norm::Real = 1.0,
+    endpoint::Symbol = :quadrature,
+)
+    kappa >= 1.0 || throw(DomainError(kappa, "condition number kappa must be >= 1"))
+    b_norm > 0.0 || throw(DomainError(b_norm, "b_norm must be positive"))
+    gamma_end = if endpoint === :quadrature
+        max(1.0, float(h_DeltaE))
+    elseif endpoint === :modal
+        1.0
+    else
+        throw(ArgumentError("endpoint must be :quadrature or :modal, got :$endpoint"))
+    end
+    return AbsResidualTol(float(b_norm) * amplitude_error_scale(c) / (float(kappa) * gamma_end))
+end
 
 """Compute residual directly as `norm(b - A * x)` (never the expanded quadratic form)."""
 direct_residual(A::AbstractMatrix, x::AbstractVector, b::AbstractVector) = norm(b - A * x)

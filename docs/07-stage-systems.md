@@ -19,7 +19,7 @@ chapters: "7"
 *Part II, Chapter 7 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> Chapter 6 established both discrete imaginary-time propagators: the $[1/1]$ Padé trapezoid rule (Hermitian positive definite for safe shifts $s < E_0 + 2/\Delta\tau$) and the $[p/p]$ Padé Gauss–Legendre collocation scheme. This chapter analyses the second operator class of Table 2.4 (`PROJECT.md` §2.4): why the stage operator is non-normal with complex spectrum, how Legendre mode-basis preconditioning ($\tilde S = V^{-1}S$) removes mixed-basis stagnation, why stage normal equations (`GMRES(A^*A)`), eigen-diagonalisation (Option 2), and Real Schur (`:schur`) all fail, and how `:modal` vs. `:quadrature` endpoint reconstruction governs truncation amplification.
+> Chapter 6 established both discrete imaginary-time propagators: the $[1/1]$ Padé trapezoid rule (Hermitian positive definite for safe shifts $s < E_0 + 2/\Delta\tau$) and the $[p/p]$ Padé Gauss–Legendre collocation scheme. This chapter analyses the second operator class of the two-class split (synthesised in Chapter 12): why the stage operator is non-normal with complex spectrum, how Legendre mode-basis preconditioning ($\tilde S = V^{-1}S$) removes mixed-basis stagnation, why stage normal equations (`GMRES(A^*A)`), eigen-diagonalisation (Option 2), and Real Schur (`:schur`) all fail, and how `:modal` vs. `:quadrature` endpoint reconstruction governs truncation amplification.
 
 ## 1. The stage system: non-normality, modal preconditioning, and $B^{1/2}$ coercivity
 
@@ -158,7 +158,7 @@ By contrast, `solver = :coupled` keeps all $\hat H_s$ couplings *implicit* insid
 
 ## 3. Solver choice and why stage normal equations fail
 
-Comparing the two operator classes of Table 2.4 (`PROJECT.md` §2.4):
+Comparing the two operator classes (synthesised in Chapter 12):
 
 | property | trapezoid (Chapter 6, Eq. (1)) | stage (Chapter 7, Eq. (4)) |
 |---|---|---|

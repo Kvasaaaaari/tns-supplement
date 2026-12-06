@@ -85,7 +85,7 @@ $$
 \tag{3}
 $$
 
-with $E[\psi] = \langle\psi|\hat H|\psi\rangle$ ($\|\psi\|_2 = 1$). In exact arithmetic $\sigma_H^2 \ge 0$ vanishes only on eigenstates. In IEEE 754 floating-point arithmetic, however, evaluating $\langle\hat H^2\rangle - \langle\hat H\rangle^2$ subtracts two numbers of size $\|\hat H\psi\|_2^2$, hitting the catastrophic cancellation floor (`PROJECT.md` §5.5; Chapter 3, §5):
+with $E[\psi] = \langle\psi|\hat H|\psi\rangle$ ($\|\psi\|_2 = 1$). In exact arithmetic $\sigma_H^2 \ge 0$ vanishes only on eigenstates. In IEEE 754 floating-point arithmetic, however, evaluating $\langle\hat H^2\rangle - \langle\hat H\rangle^2$ subtracts two numbers of size $\|\hat H\psi\|_2^2$, hitting the catastrophic cancellation floor (Chapter 3, §5):
 
 $$
 \sigma_{H,\mathrm{floor}}^2 \approx \varepsilon_{\mathrm{mach}}\,\|\hat H\psi\|_2^2,
