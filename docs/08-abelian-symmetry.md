@@ -133,4 +133,4 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 
 ---
 
-**Links:** [[docs/06-mps-geometry.md]] · [[docs/07-mpo-compression.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/02-svd.md]] · [[docs/04-hermitian.md]]
+**Links:** [[docs/06-mps-geometry.md]] · [[docs/07-mpo-compression.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/02-svd.md]] · [[docs/04-hermitian.md]] · [[docs/12-nonabelian-symmetry.md]]

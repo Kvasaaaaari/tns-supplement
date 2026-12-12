@@ -2,7 +2,7 @@
 
 > **Scope.** This vault is a standalone review of the numerical linear algebra behind tensor-network sweep algorithms, in two layers: a project-agnostic **core** (Chapters 1–13, four parts) and **case modules** (Chapters A1–A3 for Case A, the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md)). Case chapters cite the core; the core does not cite cases. It also contains [[README.md]], executable checks/tests in `checks/`, the restructure plan [[reviews/restructure-plan.md]], and historical records in `reviews/archive/`.
 >
-> **Restructure in progress.** Steps 1–2 are complete: core Chapters 1–11 are written against the local-problem classes of Chapter 1, §5 and no longer cite Case A. Chapters 12 (non-Abelian symmetry) and 13 (generic synthesis) are planned. The former Telum appendices were returned to the source project (its `ref/telum_symmetry_comparison.md`, `docs/telum_migration.md`, and `ref/opsum_mpo_design.md` already contain their content).
+> **Restructure in progress.** Steps 1–2 are complete: core Chapters 1–11 are written against the local-problem classes of Chapter 1, §5 and no longer cite Case A. Chapters 12 (non-Abelian symmetry) and 13 (generic synthesis) are drafts; the Chapter 12 check script is pending a Julia run. The former Telum appendices were returned to the source project (its `ref/telum_symmetry_comparison.md`, `docs/telum_migration.md`, and `ref/opsum_mpo_design.md` already contain their content).
 >
 > **Status.** Canonical chapter state (`status` and `sr`) lives in each `docs/NN-*.md` / `docs/Xn-*.md` YAML frontmatter and is synced automatically into the tables below via `python3 checks/check_links.py --sync --ca`.
 
@@ -23,6 +23,8 @@
 - [[docs/09-eigensolvers.md]] — Chapter 9: DMRG as alternating Rayleigh–Ritz, 3-vector local Lanczos, variance floor vs. direct residual, and the $S^z=0$ sparse Lanczos reference tier ($N=16, 20$).
 - [[docs/10-dmrg-linsolve.md]] — Chapter 10: two-site DMRG `linsolve` for classes L+, L± and L~, silent-failure points of the call chain, `krylovdim`/`nsweeps` sizing theory, CG vs. GMRES on class L+, `krylovdim=2` silent stalls, and hybrid 2-site/1-site polishing.
 - [[docs/11-krylov-exponentiation.md]] — Chapter 11: Krylov exponentials, `applyexp` / `normcutoff`, separated 1-site (QR) vs. 2-site (SVD) TDVP, reverse-step amplification, and tangent-space splitting stiffness.
+- [[docs/12-nonabelian-symmetry.md]] — Chapter 12 (draft): Schur and Wigner–Eckart reduced blocks, the $d_q$-weighted metric and the non-Hermitian local operator in stored coordinates, multiplet truncation, non-Abelian MPO channels, environments, and what changes in eig/linsolve/TDVP.
+- [[docs/13-synthesis.md]] — Chapter 13 (draft): five principles, class-to-solver table, tolerance order, error-budget template, eleven silent failure modes, certification, and the case-module interface card.
 
 **Case A — implicit imaginary-time evolution**
 
@@ -63,13 +65,13 @@ Part III runs the three sweep solvers in increasing generality: the variational 
 | 9. Eigensolvers | [[docs/09-eigensolvers.md]] | final | How do Lanczos and DMRG find ground states, and how do they compare against sparse $S^z=0$ references? |
 | 10. Two-site DMRG `linsolve` | [[docs/10-dmrg-linsolve.md]] | final | How do sweeps, `krylovdim`/`nsweeps` sizing, local CG vs. GMRES, and hybrid 1-site polishing behave on each linear-system class? |
 | 11. Krylov exponentiation and TDVP | [[docs/11-krylov-exponentiation.md]] | final | How do `applyexp`, 1-site (QR) vs. 2-site (SVD) TDVP, reverse-step amplification, and tangent-splitting stiffness work without forming a global matrix? |
-| 12. Non-Abelian symmetry: lifting the sweep stack | planned | planned | What changes in storage, metric, truncation, MPO construction, environments, and eig/linsolve/TDVP when Abelian QN blocks become Wigner–Eckart reduced tensors? |
+| 12. Non-Abelian symmetry: lifting the sweep stack | [[docs/12-nonabelian-symmetry.md]] | pending SR | What changes in storage, metric, truncation, MPO construction, environments, and eig/linsolve/TDVP when Abelian QN blocks become Wigner–Eckart reduced tensors? |
 
 ## 5. Part IV — Synthesis
 
 | Chapter | Note | Status | What it answers |
 |---|---|---|---|
-| 13. Generic synthesis | planned | planned | Which solver fits which local-problem class, with what tolerance hierarchy, error-budget template, and generic failure modes? |
+| 13. Synthesis: local-problem classes, tolerances, and failure modes | [[docs/13-synthesis.md]] | pending SR | Which solver fits which local-problem class, with what tolerance hierarchy, error-budget template, and generic failure modes? |
 
 ## 6. Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)
 

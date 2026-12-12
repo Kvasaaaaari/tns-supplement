@@ -191,4 +191,4 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 
 ---
 
-**Links:** [[docs/06-mps-geometry.md]] · [[docs/09-eigensolvers.md]] · [[docs/05-krylov.md]]
+**Links:** [[docs/06-mps-geometry.md]] · [[docs/09-eigensolvers.md]] · [[docs/05-krylov.md]] · [[docs/12-nonabelian-symmetry.md]] · [[docs/13-synthesis.md]]

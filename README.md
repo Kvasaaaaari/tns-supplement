@@ -4,7 +4,7 @@ A standalone Obsidian review of the numerical linear algebra behind tensor-netwo
 
 The review has two layers. The **core** (Chapters 1–13) is project-agnostic and is organised by generic local-problem classes: Hermitian eigenproblems, HPD and indefinite shifted systems, auxiliary-leg Kronecker-sum systems, and matrix exponentials. **Case modules** apply the core to one client project each; Case A (Chapters A1–A3) is the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md). Case chapters cite the core; the core does not cite cases. The aim is not a catalogue of algorithms but a traceable account of what each solver guarantees, what it costs, and where it can fail.
 
-A restructure into this layout is in progress; see [reviews/restructure-plan.md](reviews/restructure-plan.md). Steps 1–2 are complete (core Chapters 1–11 no longer cite Case A); Chapters 12–13 are planned.
+A restructure into this layout is in progress; see [reviews/restructure-plan.md](reviews/restructure-plan.md). Steps 1–2 are complete (core Chapters 1–11 no longer cite Case A); Chapters 12–13 are drafts.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A restructure into this layout is in progress; see [reviews/restructure-plan.md]
 
 ### Reading paths
 
-- **Core:** Part I (Chapters 1–5, matrix foundations) → Part II (Chapters 6–8, tensor-network structure) → Part III (Chapters 9–11, sweep solvers; Chapter 12 planned) → Part IV (Chapter 13, planned).
+- **Core:** Part I (Chapters 1–5, matrix foundations) → Part II (Chapters 6–8, tensor-network structure) → Part III (Chapters 9–12, sweep solvers and non-Abelian symmetry) → Part IV (Chapter 13, synthesis).
 - **Case A:** [Chapter A1](docs/A1-time-stepping.md) (implicit stepping and the safe shift) → [Chapter A2](docs/A2-stage-systems.md) (stage systems and endpoints) → [Chapter A3](docs/A3-synthesis.md) (three-path synthesis), pulling in core chapters as they are cited. (For a compact problem-first walkthrough, see [`../imaginary_time_evo/ref/algorithm_tutorial.md`](../imaginary_time_evo/ref/algorithm_tutorial.md).)
 
 ## Current contents
@@ -32,6 +32,8 @@ A restructure into this layout is in progress; see [reviews/restructure-plan.md]
 | [docs/09-eigensolvers.md](docs/09-eigensolvers.md) | Lanczos, DMRG eigensolver, $S^z=0$ sparse reference tier, Davidson contrasted (Chapter 9) | final |
 | [docs/10-dmrg-linsolve.md](docs/10-dmrg-linsolve.md) | Two-site sweeps by class, `krylovdim`/`nsweeps` sizing, local CG vs. GMRES, hybrid 1-site polish (Chapter 10) | final |
 | [docs/11-krylov-exponentiation.md](docs/11-krylov-exponentiation.md) | `applyexp`, Lanczos exponentiation, 1-site vs. 2-site TDVP, reverse-step amplification & tangent-splitting stiffness (Chapter 11) | final |
+| [docs/12-nonabelian-symmetry.md](docs/12-nonabelian-symmetry.md) | Wigner–Eckart reduced blocks, weighted metric, multiplet truncation, non-Abelian MPOs, lifting eig/linsolve/TDVP (Chapter 12) | pending SR |
+| [docs/13-synthesis.md](docs/13-synthesis.md) | Principles, class-to-solver table, tolerance order, error budget, silent failures, case-module interface (Chapter 13) | pending SR |
 | [docs/A1-time-stepping.md](docs/A1-time-stepping.md) | Sliding low-pass filter, log-grid panels, explicit RK wall, `[1/1]` & `[p/p]` Padé stability, safe-shift window (Chapter A1) | final |
 | [docs/A2-stage-systems.md](docs/A2-stage-systems.md) | Non-normal stage operator, tridiagonal $\tilde S$, $W$-metric vs. Euclidean coercivity, `:schur` / Multi-MPS sweeps, `:hw` / `:modal` / Radau IIA (Chapter A2) | final |
 | [docs/A3-synthesis.md](docs/A3-synthesis.md) | Three-path decision table, fourteen-mode failure matrix, corrected cost models, five-part error budget, convergence protocol (Chapter A3) | final |

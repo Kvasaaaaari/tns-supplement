@@ -21,6 +21,13 @@ chapters: "A1"
 
 Part I established conditioning and attainable accuracy (Chapter 3), variational projection and its non-Hermitian limits (Chapter 4), and Krylov approximations to $f(A)b$ (Chapter 5). Case A applies those tools to the linear systems generated at each step of imaginary-time evolution, $\partial_\tau|\psi\rangle = -(\hat H - s)|\psi\rangle$.
 
+> [!note] Case A interface card (Chapter 13, §7)
+> **Project.** `imaginary_time_evo`: implicit imaginary-time evolution of MPS on logarithmic time grids, for ground states and thermal (METTS) runs.
+> **Local-problem classes** (Chapter 1, §5). L+: trapezoid step with $s$ inside the safe window (§2–§3). L±: the same step once an adaptive shift leaves it (§3). L~: Gauss–Legendre or Radau IIA stage system, an auxiliary-leg Kronecker sum (Chapter A2). X: two-site TDVP (Chapter A3). E: ground energy for the shift (Chapter 9).
+> **Where truncation enters.** In the trapezoid right-hand side before the solve (§3.1; Chapter A2, §4.2), in every sweep retraction (Chapter 6, §5), in stage endpoint reconstruction after the solve (Chapter A2, §4.1, §4.4), and in the TDVP backward step (Chapter 11, §4).
+> **Right-hand sides and initial guesses.** Trapezoid: $|b\rangle=[\hat I-c(\hat H-s)]|\psi\rangle$, an MPO–MPS product compressed before the solve. Stage: $\mathbf e_1\otimes|\psi\rangle$, rank 1 on the auxiliary bond. Initial guesses follow the `:auto` policy of Chapter A2, §4.1.
+> **Symmetry.** Abelian $U(1)$ $S^z$ with `ITensors` QN blocks (Chapter 8); a non-Abelian port is specified in the source project's own documents (Chapter 12 gives the library-agnostic theory).
+
 ## 1. What a step has to solve
 
 **Imaginary-time evolution as a sliding low-pass filter and logarithmic panel grids.** On the shifted spectrum $\lambda = E - E_0 \in [0, \Lambda]$ ($\Lambda = E_{\max} - E_0$, $s = E_0$), expanding $|\psi_0\rangle = \sum_n \alpha_n |E_n\rangle$ yields the exact trajectory $|\psi(\tau)\rangle = \alpha_0|E_0\rangle + \sum_{n\ge 1}\alpha_n e^{-\tau\lambda_n}|E_n\rangle$. At elapsed imaginary time $\tau > 0$, the propagator $e^{-\tau\lambda}$ acts as a smooth low-pass spectral filter with instantaneous active bandwidth $\lambda_{\mathrm{act}}(\tau) \sim 1/\tau$: ultraviolet modes ($\lambda \sim \Lambda$) evolve on scales $\delta\tau \sim \Lambda^{-1}$ near $\tau = 0$ and decay below machine precision once $\tau \gg \Lambda^{-1}$, whereas infrared modes govern late-time relaxation. For a $q$-th order one-step integrator on panel $j = [\tau_{j-1}, \tau_j]$ of width $h_j = \tau_j - \tau_{j-1}$, the leading local truncation error on eigenmode $\lambda$ scales as
