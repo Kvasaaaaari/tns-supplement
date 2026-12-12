@@ -1,6 +1,20 @@
 # Restructure plan: project-agnostic core + pluggable case modules
 
-Status: approved 2026-12-12. Steps 0–1 done on branch `restructure/core-cases` (4316d5b snapshot, 95aef93 whole-chapter split). Next: step 2.
+Status: approved 2026-12-12. Work on branch `restructure/core-cases`.
+
+## 0. Progress log
+
+| Commit | Content |
+|---|---|
+| 4316d5b | Snapshot of the pre-restructure working tree |
+| 95aef93 | Step 1: whole-chapter split into core + Case A; lint supports `Xn-` chapters |
+| 6101ab8 | Telum appendices returned (ITE docs already contain them); stale ITE anchors fixed |
+| 47fcfa4 | Step 2a: ITE sections moved (Ch. 6 §5.1 -> A2 §1.2; Ch. 8 §5.1–5.2 -> A2 §1.2, A1 §3.1; Ch. 10 §4.1, §8, §9 -> A2 §4.3, §4.4, A3 §8.1) |
+| a7a4d31 | Step 2b part 1: Ch. 2, 7, 8, 9 free of ITE anchors |
+
+Remaining in step 2b: Ch. 1, 3, 4, 5, 6, 10, 11 (ITE running examples and anchors; core still cites Case A). Ch. 10 §2.1 (white-box reference solver, ITE `ref/custom_linsolver`) and the Padé comparison paragraph of Ch. 11 §6 move to A3.
+
+Deferred until a Julia run is available: split `checks/` scripts along the new chapter boundaries (`06-mps-geometry.jl` §5, `08-abelian-symmetry.jl` §4–5, `10-dmrg-linsolve.jl` §8–9 measure Case A material). Prose already cites those transcripts by file and section.
 
 ## 1. Revised structural audit (summary)
 
@@ -46,7 +60,7 @@ Findings that drive the plan:
 | A2 | Stage systems, endpoint reconstruction, stage-MPO topology | old 7 + old 8 §5.1 + old 11 §4.1, §8 |
 | A3 | ITE synthesis: three paths, production pitfalls, recommendations | old 14 + old 13 §6 + old 8 §5 + old 9 §5.1–5.2 |
 
-Exported to the ITE repository: old Appendix A (Telum symmetry audit and porting spec), old Appendix B (non-Abelian OpSum porting tiers). Merge into `ref/telum_symmetry_comparison.md`, `docs/telum_migration.md`, `ref/opsum_mpo_design.md` after a diff.
+Returned to the ITE repository: old Appendix A (Telum symmetry audit and porting spec) and old Appendix B (non-Abelian OpSum porting tiers). A diff showed `ref/telum_symmetry_comparison.md`, `docs/telum_migration.md` and `ref/opsum_mpo_design.md` already contain their content; the appendix's multiplet compression ratio (2.5–4, 15–60x) is one the ITE docs deliberately removed as unmeasured, so Ch. 12 must not quote it without a measurement.
 
 ### Generic local-problem classes used by the core
 
