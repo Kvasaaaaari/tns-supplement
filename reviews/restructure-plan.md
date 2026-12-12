@@ -1,6 +1,6 @@
 # Restructure plan: project-agnostic core + pluggable case modules
 
-Status: approved 2026-12-12. Step 0–1 in progress on branch `restructure/core-cases`.
+Status: approved 2026-12-12. Steps 0–1 done on branch `restructure/core-cases` (4316d5b snapshot, 95aef93 whole-chapter split). Next: step 2.
 
 ## 1. Revised structural audit (summary)
 
