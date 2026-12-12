@@ -80,6 +80,24 @@ for p in (4, 8)
     B_rk = Diagonal(b_rk)
     row("p = $p algebraic stability ‖BA + AᵀB - bbᵀ‖",
         fmt(norm(B_rk * A_rk + A_rk' * B_rk - b_rk * b_rk')))
+    # Check exact rational tridiagonal form of S_leg, W-metric identity, and orthonormal basis
+    S_tri = zeros(p, p)
+    S_tri[1, 1] = 1.0
+    for μ in 1:(p - 1)
+        S_tri[μ + 1, μ] = 1.0 / (2μ - 1)
+        S_tri[μ, μ + 1] = -1.0 / (2μ + 1)
+    end
+    W_leg = Diagonal([2.0 / (2μ + 1) for μ in 0:(p - 1)])
+    Whalf = Diagonal(sqrt.(diag(W_leg)))
+    Winv = Diagonal(1.0 ./ sqrt.(diag(W_leg)))
+    S_ortho = Whalf * r.S_leg * Winv
+    e1e1 = zeros(p, p); e1e1[1, 1] = 1.0
+    row("p = $p tridiag & W-metric",
+        "‖S_leg - S_tri‖=$(fmt(norm(r.S_leg - S_tri))), ‖Vᵀ(2B)V - W‖=$(fmt(norm(r.V' * (2.0 * B_rk) * r.V - W_leg)))",
+        "‖W S_leg + (W S_leg)ᵀ - 4e1e1ᵀ‖=$(fmt(norm(W_leg * r.S_leg + (W_leg * r.S_leg)' - 4.0 * e1e1))), λ_min(Sym S_leg)=$(round(eigmin(Symmetric((r.S_leg + r.S_leg') / 2)); digits = 4))")
+    row("p = $p orthonormal Legendre S_ortho",
+        "‖S_ortho + S_orthoᵀ - 2e1e1ᵀ‖=$(fmt(norm(S_ortho + S_ortho' - 2.0 * e1e1)))",
+        "κ₂(S_ortho)=$(round(cond(S_ortho); digits = 3))")
 end
 
 H4 = heisenberg(4)
@@ -110,15 +128,19 @@ for p in (4, 8)
         Bhalf = Diagonal(sqrt.(b_rk))
         Binv = Diagonal(1.0 ./ sqrt.(b_rk))
         K_hat = kron(Matrix(1.0I, p, p), Id16) + h * kron(Bhalf * A_rk * Binv, H4s)
+        W_leg = Diagonal([2.0 / (2μ + 1) for μ in 0:(p - 1)])
+        S_ortho = Diagonal(sqrt.(diag(W_leg))) * r.S_leg * Diagonal(1.0 ./ sqrt.(diag(W_leg)))
+        K_ortho = kron(Matrix(1.0I, p, p), Id16) + (h / 2) * kron(S_ortho, H4s)
         sym_mix = eigvals(Symmetric((K_mix + K_mix') / 2))
         sym_leg = eigvals(Symmetric((K_leg + K_leg') / 2))
         sym_hat = eigvals(Symmetric((K_hat + K_hat') / 2))
+        sym_ortho = eigvals(Symmetric((K_ortho + K_ortho') / 2))
         row("N=4, h=$h, p=$p stage κ₂ comparison",
-            "κ(K)=$(round(cond(K_mix); digits=2)), κ(K_leg)=$(round(cond(K_leg); digits=2)), κ(K̂)=$(round(cond(K_hat); digits=2))",
+            "κ(K)=$(round(cond(K_mix); digits=2)), κ(K_leg)=$(round(cond(K_leg); digits=2)), κ(K̂)=$(round(cond(K_hat); digits=2)), κ(K_ortho)=$(round(cond(K_ortho); digits=2))",
             "κ_trap=$(round(cond(Id16 + (h/2)*H4s); digits=3))")
         row("  Sym parts range",
             "Sym(K) ∈ [$(round(sym_mix[1]; digits=2)), $(round(sym_mix[end]; digits=2))]; Sym(K_leg) min=$(round(sym_leg[1]; digits=2))",
-            "Sym(K̂) ∈ [$(round(sym_hat[1]; digits=4)), $(round(sym_hat[end]; digits=4))]")
+            "Sym(K̂) ∈ [$(round(sym_hat[1]; digits=4)), $(round(sym_hat[end]; digits=4))]; Sym(K_ortho) min=$(round(sym_ortho[1]; digits=4))")
     end
 end
 
@@ -192,46 +214,106 @@ let r4 = spectral_rule(4)
     end
 end
 
-# ------------------------- §4 :quadrature vs :modal endpoint & transfer function
-sec("4. Endpoint conditioning: :quadrature vs. :modal transfer and noise gain")
+# ------------------------- §4 :quadrature vs :hw vs :modal vs Radau IIA endpoint
+sec("4. Endpoint conditioning: :quadrature vs. :hw vs. :modal vs. Radau IIA")
+
+hw_weights(p::Int) = [((m - 1) % 2 == (p - 1) % 2 ? 2.0 : 0.0) for m in 1:p]
+
+function radau_S_leg(S_gl::AbstractMatrix)
+    p = size(S_gl, 1)
+    S_rad = copy(S_gl)
+    S_rad[p, p] += 1.0 / (2p - 1)
+    return S_rad
+end
 
 for p in (2, 4, 6)
     r = spectral_rule(p)
+    S_rad = radau_S_leg(r.S_leg)
     e1 = [1.0; zeros(p - 1)]
+    w_hw = hw_weights(p)
     for z in (1.0, 100.0)
         M = I(p) + (z / 2) * r.S_leg
         c_s = M \ e1
         R_quad = 1.0 - z * c_s[1]
+        R_hw = (-1)^p + dot(w_hw, c_s)
         R_mod = sum(c_s)
+        c_rad = (I(p) + (z / 2) * S_rad) \ e1
+        R_rad = sum(c_rad)
         row("scalar p=$p, z=$z (exact e^{-z}=$(fmt(exp(-z))))",
-            "R_quad=$(fmt(R_quad)) (|err|=$(fmt(abs(R_quad - exp(-z)))))",
-            "R_modal=$(fmt(R_mod)) (|err|=$(fmt(abs(R_mod - exp(-z)))))")
+            "R_quad=$(fmt(R_quad)) (|err|=$(fmt(abs(R_quad - exp(-z)))), |hw-quad|=$(fmt(abs(R_hw - R_quad))))",
+            "R_modal=$(fmt(R_mod)) (|err|=$(fmt(abs(R_mod - exp(-z))))), R_radau=$(fmt(R_rad)) (|err|=$(fmt(abs(R_rad - exp(-z)))))")
     end
 end
 
 ψa_end = normalize(randn(16))
 for p in (4, 6)
     r = spectral_rule(p)
+    S_rad = radau_S_leg(r.S_leg)
     e1 = [1.0; zeros(p - 1)]
+    w_hw = hw_weights(p)
     for h in (1.0, 10.0, 50.0)
         K_leg = kron(Matrix(1.0I, p, p), Id16) + (h / 2) * kron(r.S_leg, H4s)
+        K_rad = kron(Matrix(1.0I, p, p), Id16) + (h / 2) * kron(S_rad, H4s)
         rhs = kron(e1, ψa_end)
         c_vec = K_leg \ rhs
+        c_rad = K_rad \ rhs
         c0_ex = c_vec[1:16]
         ψ_quad = ψa_end - h * (H4s * c0_ex)
+        ψ_hw = (-1)^p .* ψa_end .+ sum(w_hw[m] .* c_vec[(16*(m-1)+1):(16*m)] for m in 1:p)
         ψ_modal = sum(c_vec[(16*(m-1)+1):(16*m)] for m in 1:p)
+        ψ_rad = sum(c_rad[(16*(m-1)+1):(16*m)] for m in 1:p)
         ψ_exact = exp(-h * H4s) * ψa_end
-        # Inject worst-case high-energy mode perturbation δ in c0 (norm 1e-5 * ‖c_vec‖)
+        # Inject worst-case high-energy mode perturbation δ in c0 (norm 1e-5 * ‖c_vec‖),
+        # plus worst-case odd-mode perturbation δ_odd for :hw bound
         δamp = 1e-5 * norm(c_vec)
         δc = zeros(16 * p)
         δc[1:16] .= δamp .* U4[:, end]
+        δc_odd = zeros(16 * p)
+        δc_odd[17:32] .= δamp .* U4[:, end]
         ψ_quad_p = ψa_end - h * (H4s * (c0_ex + δc[1:16]))
+        ψ_hw_p0 = (-1)^p .* ψa_end .+ sum(w_hw[m] .* (c_vec + δc)[(16*(m-1)+1):(16*m)] for m in 1:p)
+        ψ_hw_p1 = (-1)^p .* ψa_end .+ sum(w_hw[m] .* (c_vec + δc_odd)[(16*(m-1)+1):(16*m)] for m in 1:p)
         ψ_modal_p = sum((c_vec + δc)[(16*(m-1)+1):(16*m)] for m in 1:p)
+        ψ_rad_p = sum((c_rad + δc)[(16*(m-1)+1):(16*m)] for m in 1:p)
         gain_quad = norm(ψ_quad_p - ψ_quad) / norm(δc)
+        gain_hw0 = norm(ψ_hw_p0 - ψ_hw) / norm(δc)
+        gain_hw1 = norm(ψ_hw_p1 - ψ_hw) / norm(δc_odd)
         gain_modal = norm(ψ_modal_p - ψ_modal) / norm(δc)
+        gain_rad = norm(ψ_rad_p - ψ_rad) / norm(δc)
         row("N=4, p=$p, h=$h (hΔE=$(round(h*(ev4[end]-ev4[1]); digits=2)))",
-            "noiseless err: quad=$(fmt(norm(ψ_quad - ψ_exact)/norm(ψ_exact))), modal=$(fmt(norm(ψ_modal - ψ_exact)/norm(ψ_exact)))",
-            "gain ‖δψ_b‖/‖δc‖: quad=$(round(gain_quad; digits=2)) vs modal=$(round(gain_modal; digits=2))")
+            "noiseless err: quad=$(fmt(norm(ψ_quad - ψ_exact)/norm(ψ_exact))), hw_diff=$(fmt(norm(ψ_hw - ψ_quad)/norm(ψ_exact))), modal=$(fmt(norm(ψ_modal - ψ_exact)/norm(ψ_exact))), radau=$(fmt(norm(ψ_rad - ψ_exact)/norm(ψ_exact)))",
+            "gain ‖δψ_b‖/‖δc‖: quad=$(round(gain_quad; digits=2)) vs hw(c0/c1)=$(round(gain_hw0; digits=2))/$(round(gain_hw1; digits=2)) vs modal=$(round(gain_modal; digits=2)) vs radau=$(round(gain_rad; digits=2))")
+    end
+end
+
+# ---------------------- §5 Multi-MPS decoupled Block-Jacobi / Block-Gauss-Seidel
+sec("5. Multi-MPS decoupled stage sweeps: Block-Jacobi / Block-Gauss-Seidel spectral radii (p=4, N=4)")
+
+let r4 = spectral_rule(4)
+    S = r4.S_leg
+    # Scalar mode decomposition: for each eigenmode z = h * λ_s, the 4x4 stage block is M(z) = I + (z/2)*S.
+    # Point-block (1x1 per stage) splitting: D = diag(M), L = tril(M, -1), U = triu(M, 1).
+    # 2x2-block splitting: D2 = blockdiag(M[1:2,1:2], M[3:4,3:4]).
+    ΔE4 = ev4[end] - ev4[1]
+    for h in (0.5, 1.0, 2.0, 5.0, 20.0)
+        z = h * ΔE4
+        M = Matrix(1.0I, 4, 4) + (z / 2) * S
+        D1 = Diagonal(diag(M))
+        L1 = tril(M, -1)
+        U1 = triu(M, 1)
+        ρ_bj1  = maximum(abs, eigvals(-D1 \ (L1 + U1)))
+        ρ_bgs1 = maximum(abs, eigvals(-(D1 + L1) \ U1))
+        # 2x2 block splitting
+        D2 = zeros(4, 4)
+        D2[1:2, 1:2] .= M[1:2, 1:2]
+        D2[3:4, 3:4] .= M[3:4, 3:4]
+        L2 = zeros(4, 4); L2[3:4, 1:2] .= M[3:4, 1:2]
+        U2 = zeros(4, 4); U2[1:2, 3:4] .= M[1:2, 3:4]
+        ρ_bj2  = maximum(abs, eigvals(-D2 \ (L2 + U2)))
+        ρ_bgs2 = maximum(abs, eigvals(-(D2 + L2) \ U2))
+        row("h = $h (z_max = hΔE = $(round(z; digits=2)))",
+            "1x1 blk: ρ(BJ)=$(fmt(ρ_bj1)), ρ(BGS)=$(fmt(ρ_bgs1))",
+            "2x2 blk: ρ(BJ)=$(fmt(ρ_bj2)), ρ(BGS)=$(fmt(ρ_bgs2))")
     end
 end
 

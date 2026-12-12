@@ -19,11 +19,11 @@ chapters: "7"
 *Part II, Chapter 7 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> Chapter 6 established both discrete imaginary-time propagators: the $[1/1]$ Padé trapezoid rule (Hermitian positive definite for safe shifts $s < E_0 + 2/\Delta\tau$) and the $[p/p]$ Padé Gauss–Legendre collocation scheme. This chapter analyses the second operator class of the two-class split (synthesised in Chapter 12): why the stage operator is non-normal with complex spectrum, how Legendre mode-basis preconditioning ($\tilde S = V^{-1}S$) removes mixed-basis stagnation, why stage normal equations (`GMRES(A^*A)`), eigen-diagonalisation (Option 2), and Real Schur (`:schur`) all fail, and how `:modal` vs. `:quadrature` endpoint reconstruction governs truncation amplification.
+> Chapter 6 established the implicit imaginary-time propagators: the $[1/1]$ Padé trapezoid rule (Hermitian positive definite for $s < E_0 + 2/\Delta\tau$) and the $[p/p]$ Padé Gauss–Legendre collocation scheme (plus the $L$-stable Radau IIA variant). This chapter analyses the non-normal collocation stage operator (synthesised alongside the HPD trapezoid and TDVP paths in Chapter 14, §1): its complex spectrum, exact tridiagonal Legendre modal form $\tilde S = V^{-1}S$ and $W$-metric vs. Euclidean coercivity, why complex eigendecomposition, Real Schur (`:schur`), and stage normal equations fail, and how `:quadrature`, Hairer–Wanner (`:hw`), `:modal`, and Radau IIA endpoint completions separate $h\Delta E$ post-solve amplification from asymptotic $L$-damping.
 
 ## 1. The stage system: non-normality, modal preconditioning, and $B^{1/2}$ coercivity
 
-The unpreconditioned collocation matrix of Chapter 6, Eq. (2) on a panel of width $h$ (with $c=h/2$ and shift $s$) is the Kronecker sum
+Unlike the Hermitian trapezoid step of Chapter 6 Eq. (1), the $p$-stage Gauss–Legendre collocation step couples all $p$ stages across a stiff panel ($h\Delta E \gg 1$) through a non-normal matrix, ruling out every solver that relies on real spectra. The unpreconditioned collocation matrix of Chapter 6, Eq. (2) on a panel of width $h$ (with $c=h/2$ and shift $s$) is the Kronecker sum
 
 $$
 K=V\otimes\hat I+\frac h2\,S\otimes(\hat H-s\hat I).
@@ -64,7 +64,7 @@ Non-normality is inherited directly from the Gauss Runge–Kutta matrix $A=\frac
 
 For every $\lambda\ne s$, complex conjugate eigenvalue pairs sit in both half-planes; at $\lambda=s$, $M(s)=V$ and $\tilde M(s)=I_p$, independent of $h$. No solver built on real spectra (CG, MINRES, Chebyshev polynomials) applies here.
 
-**Basis-dependent indefiniteness vs. $B^{1/2}$ coercivity.** Let $B=\operatorname{diag}(b_1,\dots,b_p)$ hold the Gauss quadrature weights $b_j=w_j/2$ (Chapter 6, Eq. (4)), and let $K_{\mathrm{node}}=(V^{-1}\otimes\hat I)$ applied nodally represent the same operator on node states $\boldsymbol\psi=(V\otimes\hat I)\mathbf c$. Scaling the nodal stage leg by $B^{1/2}$ produces
+**Basis-dependent indefiniteness vs. $B^{1/2}$ coercivity.** To separate intrinsic collocation stability from coordinate artefacts, let $B=\operatorname{diag}(b_1,\dots,b_p)$ hold the Gauss quadrature weights $b_j=w_j/2$ (Chapter 6, Eq. (4)), and write the nodal operator on $\boldsymbol\psi=(V\otimes\hat I)\mathbf c$ as $K_{\mathrm{node}} = K(V^{-1}\otimes\hat I) = I_p\otimes\hat I + \frac{h}{2}Q\otimes(\hat H-s\hat I)$. Scaling the nodal stage leg by $B^{1/2}$ produces
 
 > [!important] Diagonal $B^{1/2}$-weighted coercivity of Gauss collocation
 > Writing $\hat K=(B^{1/2}\otimes\hat I)\,K_{\mathrm{node}}\,(B^{-1/2}\otimes\hat I)$ with $\hat c=B^{-1/2}b$ ($\|\hat c\|_2^2=\sum_j b_j=1$), the Gauss–Legendre algebraic-stability identity $BA+A^{\mathsf T}B=bb^{\mathsf T}$ (verified to $1.52\times 10^{-15}$ at $p=4$ and $1.09\times 10^{-15}$ at $p=8$) yields
@@ -72,13 +72,13 @@ For every $\lambda\ne s$, complex conjugate eigenvalue pairs sit in both half-pl
 > \operatorname{Sym}\hat K=\hat I+\frac h2\,\hat c\,\hat c^{\mathsf T}\otimes(\hat H-s\hat I),
 > \tag{3}
 > $$
-> whose eigenvalues span $[1,\,1+\frac h2(\lambda_{\max}-s)]$ whenever $s\le E_0$ — identically matching the trapezoid operator at $c=h/2$.
+> whose eigenvalues span $[1,\,1+\frac h2(\lambda_{\max}-s)]$ whenever $s\le E_0$, matching the trapezoid operator at $c=h/2$.
 
-Consequently, the stage indefiniteness belongs to the *coordinate basis*, not to the collocation method itself: in $\hat K$ the field of values $W(\hat K)$ excludes $0$ (guaranteeing convergence of restarted GMRES at any restart length by Chapter 5, Eq. (11)). However, adopting $\hat K$ would reweight the stage index by $\sqrt{b_j}$ and change the unweighted SVD truncation metric in MPS sweeps, so production `src/spectral.jl` does not use the $B^{1/2}$ basis.
+Indefiniteness therefore belongs to the unweighted coordinate basis rather than the collocation method itself: in $\hat K$, the field of values $W(\hat K)$ excludes $0$, guaranteeing convergence of restarted GMRES at any restart length (Chapter 5, Eq. (11)). Production `src/spectral.jl` does not adopt $\hat K$ because reweighting the stage leg by $\sqrt{b_j}$ distorts the unweighted SVD truncation metric in MPS sweeps; instead it resolves the mixed-basis defect by aligning both legs in the Legendre basis.
 
-### 1.1 Legendre mode-basis preconditioning ($\tilde S=V^{-1}S$)
+### 1.1 Legendre mode-basis preconditioning ($\tilde S=V^{-1}S$), exact tridiagonal structure, and inner-product coercivity
 
-In (1), the ket stage vector $\mathbf c$ stores **Legendre mode coefficients** $\mu\in\{0,\dots,p-1\}$, whereas the bra equations enforce collocation at **Gauss nodes** $x_i$ ($i=1,\dots,p$). When a compressed MPS solver truncates the `(Stage, Site 1)` bond to rank $r<p$, one-sided orthogonal projection mixes nodal rows with modal columns and stalls $p\ge 6$ at a rank-1 fixed point (`docs/spectral.md`, §4.3). Current production code (`src/spectral.jl:61-68,150-164,543-549`) left-multiplies (1) by $V^{-1}\otimes\hat I$ (using `S_leg = V \ S` and $V^{-1}\mathbf 1 = e_1$):
+In (1), the ket vector $\mathbf c$ stores **Legendre mode coefficients** $\mu\in\{0,\dots,p-1\}$, whereas the bra rows enforce collocation at **Gauss nodes** $x_i$ ($i=1,\dots,p$). When a compressed MPS solver truncates the `(Stage, Site 1)` bond to rank $r<p$ with left singular vectors $U^{[0]}\in\mathbb R^{p\times r}$ spanning low-degree Legendre modes, one-sided orthogonal projection forms $(U^{[0]})^{\mathsf T} V U^{[0]}$—applying a modal projector onto nodal Gauss rows. This inconsistent Petrov–Galerkin basis mismatch corrupts the reduced stage matrix and stalls $p\ge 6$ at a rank-1 fixed point (`docs/spectral.md`, §4.3). Production `src/spectral.jl:67,169,199` eliminates this mismatch by left-multiplying (1) by $V^{-1}\otimes\hat I$ (`S_leg = V \ S` and $V^{-1}\mathbf 1 = e_1$):
 
 $$
 K_{\mathrm{leg}}=(V^{-1}\otimes\hat I)K
@@ -89,20 +89,41 @@ K_{\mathrm{leg}}\mathbf c = e_1\otimes|\psi_a\rangle ,
 \tag{4}
 $$
 
-Now both ket and bra stage indices share the ordered Legendre basis: high modes ($\mu\gg 1$) stay cleanly decoupled at small residual norm under SVD truncation and allow late-time collapse back to $\mu=0$ rank $1$. On the dense $N=4$ Heisenberg chain (`H_s = H - E_0 I`, `checks/output/07-stage-systems.txt`, §1):
+Because $P_p(x_i) = 0$ vanishes at every Gauss–Legendre node, $S_{i,p-1} = -V_{i,p-2}/(2p-1)$ has zero degree-$p$ spillover, so $\tilde S = V^{-1}S$ collapses from a dense matrix into an **exact rational tridiagonal spectral integration matrix** (verified to $1.58\times 10^{-15}$ at $p=4$ and $1.38\times 10^{-15}$ at $p=8$):
 
-| $p$, $h$ | $\kappa_2(K)$ (mixed) | $\kappa_2(K_{\mathrm{leg}})$ (modal) | $\kappa_2(\hat K)$ ($B^{1/2}$) | $\kappa_2(I+\frac{h}{2}\hat H_s)$ | $\min\lambda(\operatorname{Sym}K)$ vs. $\operatorname{Sym}K_{\mathrm{leg}}$ vs. $\operatorname{Sym}\hat K$ |
+$$
+\tilde S = V^{-1}S =
+\begin{pmatrix}
+1 & -\tfrac{1}{3} & 0 & \cdots & 0 \\
+1 & 0 & -\tfrac{1}{5} & \ddots & \vdots \\
+0 & \tfrac{1}{3} & 0 & \ddots & 0 \\
+\vdots & \ddots & \ddots & \ddots & -\tfrac{1}{2p-1} \\
+0 & \cdots & 0 & \tfrac{1}{2p-3} & 0
+\end{pmatrix}_{p\times p}.
+$$
+
+With both ket and bra legs aligned in the Legendre basis, projecting onto the first $r$ modes simply extracts the principal $r\times r$ leading submatrix of $\tilde S$—exact for degree-$(r-1)$ polynomials and permitting late-time collapse back to $\mu=0$ rank $1$.
+
+**$W$-metric coercivity vs. unweighted Euclidean indefiniteness.** Let $W = \operatorname{diag}(2, \frac{2}{3}, \frac{2}{5}, \dots, \frac{2}{2p-1})$ be the Legendre $L^2$-norm diagonal matrix. By exactness of $p$-point Gauss–Legendre quadrature up to degree $2p-1$, $V^{\mathsf T}(2B)V = W$ (verified to $7.14\times 10^{-15}$ at $p=4$ and $1.18\times 10^{-14}$ at $p=8$), and all off-diagonal entries of $W\tilde S$ become skew-symmetric:
+
+$$
+W\tilde S + (W\tilde S)^{\mathsf T} = \operatorname{diag}(4, 0, \dots, 0) = 4\,e_1 e_1^{\mathsf T} \succeq 0,
+$$
+
+verified to $1.38\times 10^{-15}$ ($p=4$) and $6.31\times 10^{-16}$ ($p=8$). This is the exact Legendre-modal image of the nodal algebraic-stability identity $BA + A^{\mathsf T}B = bb^{\mathsf T}$ behind (3): it proves all eigenvalues of $I_p + \frac{z}{2}\tilde S$ lie in $\operatorname{Re}\mu > 0$ for every $z \ge 0$. **Crucially, however, $W$-metric coercivity does not imply Euclidean positive definiteness.** In the unweighted Euclidean inner product used by `KrylovKit` GMRES and unweighted MPS SVD, $\lambda_{\min}(\operatorname{Sym}\tilde S) = -0.1331 < 0$ for $p \ge 4$, so $\operatorname{Sym}K_{\mathrm{leg}}$ crosses zero at large $h$. Rescaling to **orthonormal** Legendre polynomials $\hat P_\mu(x) = \sqrt{(2\mu+1)/2}\,P_\mu(x)$ applies $\tilde S_{\mathrm{ortho}} = W^{1/2}\tilde S W^{-1/2}$, which satisfies $\tilde S_{\mathrm{ortho}} + \tilde S_{\mathrm{ortho}}^{\mathsf T} = 2\,e_1 e_1^{\mathsf T}$ directly in the Euclidean inner product; because $Q_W = (2B)^{1/2} V W^{-1/2}$ is orthogonal ($Q_W^{\mathsf T} Q_W = I_p$), $K_{\mathrm{ortho}} = I_p\otimes\hat I + \frac{h}{2}\tilde S_{\mathrm{ortho}}\otimes\hat H_s$ is **orthogonally similar** to $\hat K$ of (3) and attains identical Euclidean $\kappa_2$ and coercivity $\operatorname{Sym}K_{\mathrm{ortho}} \succeq I$. On the dense $N=4$ Heisenberg chain (`H_s = H - E_0 I`, `checks/output/07-stage-systems.txt`, §1):
+
+| $p$, $h$ | $\kappa_2(K)$ (mixed) | $\kappa_2(K_{\mathrm{leg}})$ (modal) | $\kappa_2(\hat K) = \kappa_2(K_{\mathrm{ortho}})$ | $\kappa_2(I+\frac{h}{2}\hat H_s)$ | $\min\lambda(\operatorname{Sym}K)$ vs. $\operatorname{Sym}K_{\mathrm{leg}}$ vs. $\operatorname{Sym}K_{\mathrm{ortho}}$ |
 |---|---:|---:|---:|---:|---|
 | $p=4$, $h=5$ | $23.23$ | $9.55$ | $8.23$ | $6.915$ | $-7.56$ vs. $+0.21$ vs. $1.00$ |
 | $p=4$, $h=50$ | $211.53$ | $85.90$ | $75.96$ | $60.151$ | $-74.07$ vs. $-6.87$ vs. $1.00$ |
 | $p=8$, $h=5$ | $36.05$ | $9.69$ | $8.23$ | $6.915$ | $-10.94$ vs. $+0.21$ vs. $1.00$ |
 | $p=8$, $h=50$ | $328.77$ | $85.90$ | $75.96$ | $60.151$ | $-104.81$ vs. $-6.87$ vs. $1.00$ |
 
-Modal preconditioning eliminates the $p$-dependent growth of $\kappa_2(V)$ ($328.77 \to 85.90$ at $p=8, h=50$), cutting conditioning nearly fourfold; at high stiffness ($h=50$), $\operatorname{Sym}K_{\mathrm{leg}}$ still crosses zero ($\min=-6.87$), whereas $\operatorname{Sym}\hat K$ remains strictly $\ge 1$.
+Modal preconditioning removes the $p$-dependent growth of $\kappa_2(V)$, reducing $\kappa_2$ by $3.8\times$ at $p=8, h=50$ ($328.77 \to 85.90$). Although $K_{\mathrm{ortho}}$ restores strict Euclidean coercivity ($\min\lambda(\operatorname{Sym}K_{\mathrm{ortho}}) = 1.0000$ vs. $-6.87$ for $K_{\mathrm{leg}}$), rescaling higher modes by $1/\sqrt{2\mu+1}$ causes earlier unweighted MPS SVD truncation of those modes and degrades trajectory peak error by $2.6$–$3.5\times$ (`../imaginary_time_evo/ref/radau_iia_bench.jl`), so production `src/spectral.jl` retains unnormalized $\tilde S$.
 
-## 2. Why the decoupled variants fail: Option 2 and Real Schur (`:schur`)
+## 2. Why decoupled stage solves fail: complex eigendecomposition and Real Schur (`:schur`)
 
-Because $V$ is invertible, each mode block factors into either nodal $Q=SV^{-1}$ (Chapter 6, Eq. (4)) or modal $\tilde S=V^{-1}S=V^{-1}QV$:
+Solving (4) as one coupled $(L+1)$-site MPS expands physical bond dimensions by up to $r_{\mathrm{mode}} \le p$ (Chapter 8, §5.1). A natural attempt to avoid that stage-bond inflation is to decouple the $p\times p$ stage matrix into scalar or $2\times 2$ blocks. Because $V$ is invertible, each mode block factors into nodal $Q=SV^{-1}$ (Chapter 6, Eq. (4)) or modal $\tilde S=V^{-1}S=V^{-1}QV$:
 
 $$
 M(\lambda)=V\Bigl(I_p+\frac h2(\lambda-s)\tilde S\Bigr),
@@ -110,7 +131,7 @@ M(\lambda)=V\Bigl(I_p+\frac h2(\lambda-s)\tilde S\Bigr),
 \tag{5}
 $$
 
-**Option 2: complex eigen-diagonalisation.** Diagonalising $\tilde S=U_{\mathrm{leg}}\Lambda_{\mathrm{leg}} U_{\mathrm{leg}}^{-1}$ (or nodal $Q=U_Q\Lambda_{\mathrm{leg}} U_Q^{-1}$) decouples the stage solve into $p$ scalar complex-shifted systems:
+**Complex eigendecomposition.** Diagonalising $\tilde S=U_{\mathrm{leg}}\Lambda_{\mathrm{leg}} U_{\mathrm{leg}}^{-1}$ (or nodal $Q=U_Q\Lambda_{\mathrm{leg}} U_Q^{-1}$) decouples the stage solve into $p$ scalar complex-shifted systems:
 
 $$
 \mathbf c = U_{\mathrm{leg}}\Bigl(I_p+\frac h2(\hat H-s\hat I)\otimes\Lambda_{\mathrm{leg}}\Bigr)^{-1}(U_{\mathrm{leg}}^{-1}e_1\otimes|\psi_a\rangle) .
@@ -127,11 +148,11 @@ Measured across $p=2,\dots,10$ (`checks/output/07-stage-systems.txt`, §2):
 | $8$ | $4.61$ | $78.43$ | $8.14\times 10^{3}$ | $3.04\times 10^{3}$ | $8.96\times 10^{3}$ | $1.50\times 10^{3}$ | $1.00$ |
 | $10$ | $5.28$ | $119.91$ | $1.11\times 10^{5}$ | $3.80\times 10^{4}$ | $1.20\times 10^{5}$ | $1.66\times 10^{4}$ | $1.00$ |
 
-Option 2 fails on two counts: (i) the eigenvalues of $\tilde S$ occur in complex conjugate pairs ($p=2$: $0.5\pm 0.289i$), forcing complex arithmetic even for real $\hat H$ and doubling matvec work ($2p$ real MPO applies vs. $p$ in `spectral_step`); and (ii) $\kappa_2(U)$ grows exponentially as $\approx e^{1.3p}$ ($\times 13$ per two stages, $\times 178$ from $p=4$ to $p=8$, passing $10^5$ at $p=10$), amplifying MPS truncation errors before reconstruction.
+Complex eigendecomposition breaks down for two reasons. First, the eigenvalues of $\tilde S$ occur in complex conjugate pairs ($0.5\pm 0.289i$ at $p=2$), forcing complex arithmetic on real Hamiltonians and doubling real MPO matvec work ($2p$ vs. $p$ in `spectral_step`). Second, $\kappa_2(U)$ grows exponentially as $\approx e^{1.3p}$, jumping $13\times$ per two stages ($178\times$ from $p=4$ to $p=8$, exceeding $10^5$ by $p=10$) and amplifying MPS truncation errors before reconstruction.
 
 ### 2.1 Real Schur decoupling (`solver = :schur`)
 
-A natural fix for $\kappa_2(U)$ is to replace $U_{\mathrm{leg}}$ with an orthogonal **Real Schur** factorisation (Chapter 4, Eq. (16)):
+Replacing $U_{\mathrm{leg}}$ with an orthogonal **Real Schur** factorisation (Chapter 4, Eq. (16)) eliminates eigenvector ill-conditioning:
 
 $$
 \tilde S = Z T Z^{\mathsf T},
@@ -140,9 +161,9 @@ Z^{\mathsf T}Z=I_p\ \ (\kappa_2(Z)=1),
 \tag{7}
 $$
 
-where $T$ is real quasi-upper-triangular with $1\times 1$ and $2\times 2$ diagonal blocks (`src/spectral.jl:566-626`). Setting $\mathbf y=(Z^{\mathsf T}\otimes\hat I)\mathbf c$ keeps all solves real with a unitary stage transform ($\kappa_2(Z)=1$), and sweeps backward from block $p$ down to block $1$.
+where $T$ is real quasi-upper-triangular with $1\times 1$ and $2\times 2$ diagonal blocks (`src/spectral.jl:815-895`). Setting $\mathbf y=(Z^{\mathsf T}\otimes\hat I)\mathbf c$ keeps all solves real under an orthogonal stage transform and sweeps backward from block $p$ down to block $1$.
 
-Yet `solver = :schur` is **falsified in compressed MPS production** (`docs/benchmarks_paper_L100.md` §2.4: `err = 6.80e-2` at $\tau=1$, `χ_state = 200`, `558.5 s`). Back-substituting an upper block requires explicitly forming the coupled right-hand side of block $b$:
+Under compressed MPS evolution, however, `solver = :schur` degrades severely (`../imaginary_time_evo/reports/paper-L100-phase1-ablations-2026-12-04.md`: error `6.80e-2` at $\tau=1$, `χ_state = 200`, `558.5 s`). Back-substituting an upper block requires forming its coupled right-hand side explicitly:
 
 $$
 \mathbf r_{\mathrm{blk}}
@@ -150,15 +171,29 @@ $$
 -\frac h2\sum_{k>b}\bigl(T_{\mathrm{blk},k}\otimes(\hat H-s\hat I)\bigr)|y_k\rangle
 $$
 
-via `apply(H, y_blocks[k])` and compressed MPS addition (`src/spectral.jl:585-599`). Because each block solution $|y_k\rangle$ already carries $\sim\sqrt{\texttt{cutoff}}$ truncation noise, subtracting $\frac h2(T_{\mathrm{blk},k}\otimes\hat H_s)|y_k\rangle$ injects an explicit $O(c\Delta E)$ perturbation directly into $\mathbf r_{\mathrm{blk}}$ *before* truncation:
-
-- **Dense $N=4$ verification (`checks/output/07-stage-systems.txt`, §2):** partitioning $p=4$ Real Schur into two $2\times 2$ blocks and injecting a $\delta_{y_2}=10^{-5}$ high-energy perturbation into the trailing block amplifies the relative RHS error in block 1 by $1.13\times$ ($1.13\times 10^{-5}$) at $h=5$ ($c\Delta E=5.92$), by **$6.29\times$** ($6.29\times 10^{-5}$, solution error $3.77\times 10^{-5}$) at $h=20$ ($c\Delta E=23.66$), and by $4.47\times$ ($4.47\times 10^{-5}$) at $h=50$. In an MPS with `densitymatrix` addition, cancelling $O(c\Delta E)$ norms also inflates truncation weights, explaining why `:schur` saturates bond dimension and fails early.
+via `apply(H, y_blocks[k])` and compressed MPS addition (`src/spectral.jl:838-852`). Because each trailing block $|y_k\rangle$ carries $\sim\sqrt{\texttt{cutoff}}$ truncation noise, multiplying by $\frac{h}{2}(T_{\mathrm{blk},k}\otimes\hat H_s)$ injects an explicit $O(c\Delta E)$ perturbation into $\mathbf r_{\mathrm{blk}}$ before truncation. On the dense $N=4$ chain with $p=4$ partitioned into two $2\times 2$ blocks (`checks/output/07-stage-systems.txt`, §2), injecting a $\delta_{y_2}=10^{-5}$ high-energy perturbation into the trailing block amplifies the relative right-hand-side error in block 1 by $1.13\times$ at $h=5$ ($c\Delta E=5.92$), **$6.29\times$** at $h=20$ ($c\Delta E=23.66$, yielding solution error $3.77\times 10^{-5}$), and $4.47\times$ at $h=50$. In an MPS with `densitymatrix` addition, subtracting $O(c\Delta E)$-scaled terms also inflates discarded weights and saturates bond dimension.
 
 By contrast, `solver = :coupled` keeps all $\hat H_s$ couplings *implicit* inside the combined MPO inverse without explicitly multiplying trailing block solutions by $\hat H_s$.
 
+### 2.2 Multi-MPS decoupled stage sweeps (Block-Jacobi and Block-Gauss–Seidel)
+
+A third architectural route avoids the $(r_{\mathrm{mode}}\chi_{\mathrm{state}})^3$ cubic stage-bond inflation of the coupled $(L+1)$-site MPS by storing the $p$ Legendre coefficient states $|c_0\rangle,\dots,|c_{p-1}\rangle$ as **$p$ separate length-$L$ MPSs** (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §2.3), reducing bulk contraction work from $(r_{\mathrm{mode}}\chi_{\mathrm{state}})^3$ to linear $p\,\chi_{\mathrm{state}}^3$ while solving each stage via outer block-Jacobi or block-Gauss–Seidel sweeps against off-diagonal couplings $-\frac{h}{2}\sum_{\nu\ne\mu}\tilde S_{\mu\nu}\hat H_s|c_\nu\rangle$.
+
+Because the exact tridiagonal matrix $\tilde S = V^{-1}S$ of §1.1 has **zero diagonal entries** $\tilde S_{\mu\mu} = 0$ for all $\mu \ge 2$, a scalar $1\times 1$ stage-by-stage splitting leaves diagonal blocks $I + \frac{h}{2}\tilde S_{\mu\mu}\hat H_s = I$ completely unpreconditioned against $O(h\Lambda)$ off-diagonal couplings. Partitioning the $p=4$ mode block $M(z) = I_4 + \frac{z}{2}\tilde S$ on $N=4$ shifted Heisenberg ($\Delta E = 2.366$) into $1\times 1$ stage blocks versus $2\times 2$ paired blocks (`checks/output/07-stage-systems.txt`, §5) quantifies both regimes:
+
+| $h$ | $z_{\max} = h\Delta E$ | $1\times 1$ $\rho(\mathrm{BJ})$ | $1\times 1$ $\rho(\mathrm{BGS})$ | $2\times 2$ $\rho(\mathrm{BJ})$ | $2\times 2$ $\rho(\mathrm{BGS})$ |
+|---:|---:|---:|---:|---:|---:|
+| $0.5$ | $1.18$ | $0.315$ | $0.0992$ | $0.147$ | $0.0215$ |
+| $1.0$ | $2.37$ | $0.566$ | $0.320$ | $0.272$ | $0.0739$ |
+| $2.0$ | $4.73$ | $0.999$ | $0.999$ | $0.455$ | $0.207$ |
+| $5.0$ | $11.83$ | **$2.16$** | **$4.66$** | $0.659$ | $0.434$ |
+| $20.0$ | $47.32$ | **$7.67$** | **$58.82$** | $0.506$ | $0.256$ |
+
+Two obstructions rule out naive Multi-MPS decoupling on stiff logarithmic panels. First, $1\times 1$ stage-by-stage Block-Jacobi and Block-Gauss–Seidel diverge unconditionally as soon as $h\Delta E \gtrsim 4.7$ ($\rho(\mathrm{BGS}) = 58.82$ at $h=20$). Second, although $2\times 2$ paired blocks remain contractive ($\rho(\mathrm{BGS}) \le 0.434$), every outer iteration must still form explicit off-diagonal couplings $-\frac{h}{2}\tilde S_{23}\hat H_s|c_3\rangle$ via `apply(H, ...)` and compressed MPS addition—re-entering the same $O(c\Delta E)$ cancellation trap that falsified `:schur` in §2.1.
+
 ## 3. Solver choice and why stage normal equations fail
 
-Comparing the two operator classes (synthesised in Chapter 12):
+The structural differences between the HPD trapezoid operator and the non-normal stage operator dictate Krylov solver eligibility (synthesised in Chapter 14, §1):
 
 | property | trapezoid (Chapter 6, Eq. (1)) | stage (Chapter 7, Eq. (4)) |
 |---|---|---|
@@ -166,25 +201,26 @@ Comparing the two operator classes (synthesised in Chapter 12):
 | positive definite | yes iff $s<E_0+2/\Delta\tau$ | no: indefinite in mixed/`K_leg` at large $h$, coercive after (3) |
 | spectrum | real, in $[1,\,1+\frac{\Delta\tau}{2}\Delta E]$ | complex, straddling $0$ for $\lambda\ne s$ |
 | natural Krylov solver | CG (MINRES if indefinite) | GMRES only |
-| production call (`maxiter=1`) | GMRES, `nsweeps=1, krylovdim=10, gmres_tol=1e-12` (`src/trapezoid.jl:187-200`) | GMRES, `nsweeps=4, krylovdim=20, gmres_tol=1e-12` (`src/spectral.jl:499-516`) |
+| production call (`maxiter=1`) | GMRES, `nsweeps=1, krylovdim=10, gmres_tol=1e-12` (`src/trapezoid.jl:257-269`) | GMRES, `nsweeps=4, krylovdim=20, gmres_tol=1e-12` (`src/spectral.jl:585-615,700-720`) |
 
-BiCGStab exists in KrylovKit (`KrylovKit/src/linsolve/bicgstab.jl:1`), but lacks monotone residual reduction and fails to give a reliable stopping test under sweep truncation (Chapter 9). MINRES is absent from `KrylovKit 0.10.4` (Chapter 5, §6), and does not apply to non-normal $K_{\mathrm{leg}}$.
+BiCGStab exists in KrylovKit (`KrylovKit/src/linsolve/bicgstab.jl:1`), but lacks monotone residual reduction and fails to give a reliable stopping test under sweep truncation (Chapter 11). MINRES is absent from `KrylovKit 0.10.4` (Chapter 5, §6) and does not apply to non-normal $K_{\mathrm{leg}}$.
 
 ### 3.1 `GMRES(A)` versus the stage normal equations `GMRES(A^*A)`
 
-Could non-normality be eliminated by solving the symmetric positive definite normal equations for $K_{\mathrm{leg}}$ instead:
+An alternative way to remove non-normality is to solve the symmetric positive definite normal equations for $K_{\mathrm{leg}}$:
 
 $$
 (K_{\mathrm{leg}}^{\mathsf T}K_{\mathrm{leg}})\,\mathbf c = K_{\mathrm{leg}}^{\mathsf T}\mathbf r_{\mathrm{leg}},
 \qquad
-\kappa_2(K_{\mathrm{leg}}^{\mathsf T}K_{\mathrm{leg}})=\kappa_2(K_{\mathrm{leg}})^2 \ ?
+\kappa_2(K_{\mathrm{leg}}^{\mathsf T}K_{\mathrm{leg}})=\kappa_2(K_{\mathrm{leg}})^2 .
 \tag{8}
 $$
 
-This route fails on three fronts simultaneously:
-1. It squares the spectral condition number ($\kappa\to\kappa^2$, Chapter 3, §1), slowing polynomial Krylov convergence from $O(\kappa)$ / $W(A)$-governed degrees toward $O(\kappa^2)$ and compressing attainable accuracy down to $\kappa^2\varepsilon_{\mathrm{mach}}$ (Chapter 3, §4).
-2. Each step applies $K_{\mathrm{leg}}^{\mathsf T}(K_{\mathrm{leg}}\mathbf v)$, doubling MPO–MPS contractions per Krylov vector and doubling inner truncation work if formed as an MPO.
-3. With `KrylovKit` called via `ishermitian = false` (`GMRES` on $A$ vs. `GMRES` on $A^{\mathsf T}A$ at production `krylovdim = 20, maxiter = 1`, `checks/output/07-stage-systems.txt`, §3, $N=4, p=4$):
+This approach loses on both conditioning and operator cost:
+1. Squaring the condition number ($\kappa\to\kappa^2$, Chapter 3, §1) raises SPD Krylov iteration counts from $O(\sqrt{\kappa})$ to $O(\kappa)$ (slower than direct GMRES governed by $W(K_{\mathrm{leg}})$) and degrades attainable accuracy to $\kappa^2\varepsilon_{\mathrm{mach}}$ (Chapter 3, §4).
+2. Applying $K_{\mathrm{leg}}^{\mathsf T}(K_{\mathrm{leg}}\mathbf v)$ doubles MPO–MPS contractions per Krylov vector and doubles inner truncation work if formed as an MPO.
+
+Measured on $N=4, p=4$ with `KrylovKit` (`ishermitian = false`, production `krylovdim = 20, maxiter = 1`, `checks/output/07-stage-systems.txt`, §3):
 
 | $h$ | $\kappa_2(K_{\mathrm{leg}})$ | $\kappa_2(K_{\mathrm{leg}}^{\mathsf T}K_{\mathrm{leg}})$ | `GMRES(K_leg)` rel. err ($k=20$) | `GMRES(KᵀK)` rel. err ($k=20$) | ratio NE / GMRES |
 |---:|---:|---:|---:|---:|---:|
@@ -193,59 +229,60 @@ This route fails on three fronts simultaneously:
 | $20.0$ | $34.73$ | $1205.9$ | $1.43\times 10^{-4}$ | $2.65\times 10^{-2}$ | $185\times$ |
 | $50.0$ | $85.90$ | $7378.6$ | $2.11\times 10^{-3}$ | $5.08\times 10^{-1}$ | $241\times$ |
 
-At $h=50$ ($h\Delta E=118.3$, still gentler than $L=100$ logarithmic panels), twenty iterations of normal-equation GMRES leave a **$50.8\%$ solution error** while direct `GMRES(K_leg)` reaches $2.11\times 10^{-3}$ (and reaches $3.36\times 10^{-14}$ by $k=40$). Thus direct GMRES on the modal-preconditioned system (4) is the sole viable solver path.
+At $h=50$ ($h\Delta E=118.3$, still milder than $L=100$ logarithmic panels), twenty iterations of normal-equation GMRES leave a **$50.8\%$ solution error**, while direct `GMRES(K_leg)` reaches $2.11\times 10^{-3}$ (and $3.36\times 10^{-14}$ by $k=40$). Among the evaluated Krylov and decoupling candidates, direct coupled GMRES on (4) is the only viable path.
 
 ## 4. Endpoint reconstruction, stiff initial guesses, and truncation boundaries
 
-### 4.1 `:quadrature` versus `:modal` endpoints and `init_guess` policy
+### 4.1 Endpoint completions (`:quadrature`, `:hw`, `:modal`), Radau IIA, and `init_guess` policy
 
-Once (4) yields $\mathbf c=(|c_0\rangle,\dots,|c_{p-1}\rangle)^{\mathsf T}$, the source stack provides two ways to extract the panel right endpoint $|\psi_b\rangle$:
+Because all $p$ Gauss–Legendre collocation nodes lie strictly inside $(-1, 1)$, solving (4) produces interior polynomial coefficients $\mathbf c = (|c_0\rangle, \dots, |c_{p-1}\rangle)^{\mathsf T}$ rather than the right panel boundary $|\psi_b\rangle = |\psi(\tau_b)\rangle$ needed to start the next panel. The source stack implements three completions for Gauss–Legendre (`src/spectral.jl:419-493`) plus the stiffly accurate Radau IIA node option (`src/spectral.jl:135-146,181-204`), cleanly separating *post-solve $h\hat H_s$ amplification* from *asymptotic $L$-stability*:
 
 $$
-
 \text{quadrature (\_quadrature\_endpoint):}\qquad
-
 |\psi_b^{\mathrm{quad}}\rangle = |\psi_a\rangle + hs|c_0\rangle - h\hat H|c_0\rangle ,
-
 \tag{9}
-
 $$
 
 $$
-
 \text{modal (\_modal\_endpoint):}\qquad
-
-|\psi_b^{\mathrm{modal}}\rangle = \sum_{m=0}^{p-1} P_m(+1)|c_m\rangle = \sum_{m=0}^{p-1} |c_m\rangle .
-
+|\psi_b^{\mathrm{modal}}\rangle = \sum_{m=0}^{p-1} P_m(+1)|c_m\rangle = \sum_{m=0}^{p-1} |c_m\rangle ,
 \tag{10}
-
 $$
 
-Their mathematical trade-off (`src/spectral.jl:303-340,368-376`, `docs/spectral.md` §4.1) is sharp:
+$$
+\text{Hairer–Wanner (\_hw\_endpoint):}\qquad
+|\psi_b^{\mathrm{HW}}\rangle = (-1)^p|\psi_a\rangle + 2\sum_{\substack{0\le m\le p-1 \\ m\equiv p-1\pmod 2}} |c_m\rangle
+= (-1)^p|\psi_a\rangle + |\psi(+1)\rangle - (-1)^p|\psi(-1)\rangle .
+\tag{11}
+$$
 
-- **`:quadrature` (9)** integrates the collocation residual over $[-1,1]$, giving the $[p/p]$ diagonal Padé propagator $R_p(z)=P_p(-z)/P_p(z)$ of **classical order $2p$** (exact to $6.52\times 10^{-14}$ at $p=6, z=1$). However, on stiff truncated MPS panels (`c0` carrying error $\delta\sim\sqrt{\texttt{cutoff}}=10^{-5}$), evaluating $-h\hat H|c_0\rangle$ multiplies high-energy error in $|c_0\rangle$ by up to $h\Delta E$, forcing $\delta < \sqrt{\texttt{cutoff}}/(h\Delta E)$ ($\approx 1.4\times 10^{-8}$ at $L=100, h=10$) and failing to $L$-damp stiff modes ($R_p(z)\to (-1)^p$: $R_4(100)=+0.670$, $R_6(100)=+0.432$).
-- **`:modal` (10)** evaluates the internal degree-$(p-1)$ Legendre expansion at $x=+1$ directly, without multiplying by $h$ or applying $\hat H$, so its scalar transfer function is $R_p^{\mathrm{modal}}(z)=\mathbf 1^{\mathsf T}(I_p+\frac{z}{2}\tilde S)^{-1}e_1 = O(1/z)$. Noise in $\mathbf c$ transfers at **$O(1)$ gain** ($\le\sqrt{p}$; $1.0$ along a high-energy mode in $|c_0\rangle$) and stiff modes are $L$-damped ($R_4^{\mathrm{modal}}(100)=-0.150$, $R_6^{\mathrm{modal}}(100)=-0.228$), at the price of **classical order reduction $2p\to p-1$** (so $p=1$ is inconsistent and $p=2$ loses $A$-stability on the imaginary axis; high accuracy requires $p\ge 4$–$6$).
+Their algebraic and numerical properties decouple the two mechanisms (`docs/spectral.md` §4.1):
 
-Measured in `checks/output/07-stage-systems.txt` (§4) on scalar $z\in\{1,100\}$ and dense $N=4$ Heisenberg ($\Delta E=2.366$, injecting high-energy error $10^{-5}\|\mathbf c\|_2$ in $|c_0\rangle$):
+- **`:quadrature` (9)** integrates the collocation residual over $[-1,1]$ and recovers the $[p/p]$ diagonal Padé propagator $R_p(z)=P_p(-z)/P_p(z)$ of **classical order $2p$** ($6.52\times 10^{-14}$ error at $p=6, z=1$). On stiff truncated MPS panels, however, evaluating $-h\hat H|c_0\rangle$ multiplies high-energy error in $|c_0\rangle$ by up to $h\Delta E$, requiring $\delta < \sqrt{\texttt{cutoff}}/(h\Delta E)$ ($\approx 1.4\times 10^{-8}$ at $L=100, h=10$), and inherits diagonal Padé's lack of $L$-damping ($R_4(100)=+0.670$, $R_6(100)=+0.432$).
+- **`:hw` (11)** eliminates $h\hat H_s|c_0\rangle$ algebraically by inverting (4) via $\tilde S^{-1}$ (Hairer & Wanner 1996, Eq. IV.8.2b in the Legendre modal basis). In exact arithmetic it is **identical to `:quadrature`** to machine precision ($5.34\times 10^{-16}$ at $p=6, h=1$; $8.38\times 10^{-14}$ at $p=6, h=50$), retaining full order $2p$ and $|R_p(\infty)| = 1$, while removing the post-solve $\hat H$ application and holding truncation noise gain at **$O(1)$** ($0.00$ for $|c_0\rangle$ perturbations at even $p$ because $|c_0\rangle$ is skipped; $2.00$ worst-case on odd modes, independent of $h\Delta E$).
+- **`:modal` (10)** evaluates the internal degree-$(p-1)$ Legendre expansion at $x=+1$ without multiplying by $\hat H$ or $h$. Its transfer function $R_p^{\mathrm{modal}}(z)=\mathbf 1^{\mathsf T}(I_p+\frac{z}{2}\tilde S)^{-1}e_1 = O(1/z)$ holds noise gain at **$1.00$** (worst-case $\le\sqrt{p}$) and adds $L$-damping ($R_4^{\mathrm{modal}}(100)=-0.150$, $R_6^{\mathrm{modal}}(100)=-0.228$), at the price of **order reduction $2p\to p-1$** (making $p=1$ inconsistent and breaking imaginary-axis $A$-stability at $p=2$).
+- **Stiffly accurate Radau IIA (`collocation = :radau_iia`):** Pinning the rightmost collocation node to $x_p = +1$ modifies $\tilde S$ only by a rank-$1$ bottom-right update, $\tilde S_{\mathrm{Radau}} = \tilde S + \frac{1}{2p-1}e_p e_p^{\mathsf T}$ (`src/spectral.jl:132,184-199`). Because $x_p = +1$ is a node, `:modal` (10) becomes **algebraically identical to `:quadrature`**, restoring **order $2p-1$** ($1.56\times 10^{-12}$ at $p=6, z=1$) alongside $(p+1)\times$ stronger $L$-damping ($R_6^{\mathrm{Radau}}(100) = -2.94\times 10^{-2}$) and $1.00$ noise gain.
 
-| $N=4$ panel ($p$, $h$, $h\Delta E$) | noiseless err (`:quad`) | noiseless err (`:modal`) | noise gain $\|\delta\psi_b\|/\|\delta\mathbf c\|$ (`:quad` vs. `:modal`) |
-|---|---:|---:|---:|
-| $p=4$, $h=1.0$ ($h\Delta E=2.37$) | $1.53\times 10^{-5}$ | $1.11\times 10^{-2}$ | $2.37$ vs. $1.00$ |
-| $p=4$, $h=10.0$ ($h\Delta E=23.66$) | $6.79\times 10^{-1}$ | $1.34$ | $23.66$ vs. $1.00$ |
-| $p=6$, $h=1.0$ ($h\Delta E=2.37$) | $1.92\times 10^{-9}$ | $1.38\times 10^{-4}$ | $2.37$ vs. $1.00$ |
-| $p=6$, $h=50.0$ ($h\Delta E=118.3$) | $2.19$ | $1.45$ | $118.30$ vs. $1.00$ |
+Measured in `checks/output/07-stage-systems.txt` (§4) on scalar $z\in\{1,100\}$ and dense $N=4$ Heisenberg ($\Delta E=2.366$, injecting $10^{-5}\|\mathbf c\|_2$ high-energy error in $|c_0\rangle$ and, for `:hw`'s worst-case bound, in $|c_1\rangle$):
 
-This explains the exact production policies in `src/spectral.jl`:
-- **`:auto` endpoint (`_use_modal_endpoint`, `src/spectral.jl:368-376`):** selects `:modal` when `(p >= 6 && c*abs(shift) > 1.0)`, `chi_stage >= maxdim`, or `c*abs(shift) > 100.0`, retaining order-$2p$ `:quadrature` on un-truncated low-$p$ panels while switching to `:modal` once stiffness or bond saturation triggers the $h\Delta E$ cancellation hump.
-- **Stiffness-guarded `init_guess` (`_resolve_init_mode`, `src/spectral.jl:344-360`):** `:auto` uses Legendre–Euler when $c|s|\le 1$, uncontaminated `copy(rhs)` ($e_1\otimes|\psi_a\rangle$) on evolved stiff states ($\chi_{\mathrm{in}}>1$), and damped Euler ($c_{\mathrm{eff}}=c/(1+c|s|)$) on stiff rank-1 product states ($\chi_{\mathrm{in}}=1$) to avoid both $O(c\Delta E)$ initial contamination and rank-1 sweep stagnation.
+| $N=4$ panel ($p$, $h$, $h\Delta E$) | err (`:quad` / `:hw`) | err (`:modal`) | err (`Radau IIA`) | noise gain (`:quad` vs. `:hw` $c_0/c_1$ vs. `:modal` / `Radau`) |
+|---|---:|---:|---:|---|
+| $p=4$, $h=1.0$ ($h\Delta E=2.37$) | $1.53\times 10^{-5}$ | $1.11\times 10^{-2}$ | $9.10\times 10^{-5}$ | $2.37$ vs. $0.00/2.00$ vs. $1.00$ |
+| $p=4$, $h=10.0$ ($h\Delta E=23.66$) | $6.79\times 10^{-1}$ | $1.34$ | $2.09\times 10^{-1}$ | $23.66$ vs. $0.00/2.00$ vs. $1.00$ |
+| $p=6$, $h=1.0$ ($h\Delta E=2.37$) | $1.92\times 10^{-9}$ | $1.38\times 10^{-4}$ | $1.76\times 10^{-8}$ | $2.37$ vs. $0.00/2.00$ vs. $1.00$ |
+| $p=6$, $h=50.0$ ($h\Delta E=118.3$) | $2.19$ | $1.45$ | $1.79\times 10^{-1}$ | $118.30$ vs. $0.00/2.00$ vs. $1.00$ |
+
+Production `src/spectral.jl` encodes this hierarchy in two automatic selectors:
+- **Adaptive endpoint (`_resolve_endpoint_kind`, `src/spectral.jl:520-544`):** `:auto` switches from `:quadrature` to `:modal` when `(p >= 6 && c*stiff_scale > 1.0)`, `chi_stage >= maxdim`, or `c*stiff_scale > 100.0`; `:hw_auto` runs stiffness-free order-$2p$ `:hw` across early-to-mid panels and switches to $L$-damped `:modal` only once `chi_stage >= maxdim` or `c*stiff_scale > 100.0` (avoiding `:modal`'s early-panel defect while damping late stiff truncation tails; see Chapter 11, §8).
+- **Stiffness-guarded `init_guess` (`_resolve_init_mode`, `src/spectral.jl:495-518`):** `:auto` uses Legendre–Euler when $c\,\Lambda_{\mathrm{eff}}\le 1$, uncontaminated `copy(rhs)` ($e_1\otimes|\psi_a\rangle$) on evolved stiff states ($\chi_{\mathrm{in}}>1$), and damped Euler ($c_{\mathrm{eff}}=c/(1+c\,\Lambda_{\mathrm{eff}})$) on stiff rank-1 product states ($\chi_{\mathrm{in}}=1$) to avoid both $O(c\Delta E)$ initial contamination and rank-1 sweep stagnation.
 
 ### 4.2 Pre-solve vs. post-solve truncation and call-site defaults
 
-The two Table 2.4 paths also trigger MPO–MPS SVD truncation at opposite ends of the step (`src/trapezoid.jl:54-144` vs. `src/spectral.jl:455-637`):
+The trapezoid and stage paths also trigger MPO–MPS SVD truncation at opposite ends of the step (`src/trapezoid.jl:55-144` vs. `src/spectral.jl:573-615,700-810`):
 
-- **Trapezoid right-hand side (`_trapezoid_rhs_with_norm`, `src/trapezoid.jl:93-131`):** applies $\hat H|\psi\rangle$ (`alg="densitymatrix"`), adds $(1+cs)|\psi\rangle$ (using `directsum` + `truncate` for dense states, or adaptive `add_cutoff = cutoff / max(1, trace_scale)` in QN `densitymatrix` addition when `shift != 0` to prevent $\operatorname{Tr}(\rho_1+\rho_2)$ inflation), and truncates $|b\rangle$ *before* `linsolve`. Thus `maxdim` and `cutoff=1e-10` inject a $\le 10^{-5}$ pre-solve amplitude error into the input $|b\rangle$, whereas `nsweeps=1`, `krylovdim=10`, `gmres_maxiter=1`, and `gmres_tol=1e-12` govern only the subsequent solve.
-- **Stage right-hand side and endpoint (`spectral_step`, `src/spectral.jl:499-637`):** $e_1\otimes|\psi_a\rangle$ (`_stage_mps`) preserves the physical bond dimension with **zero pre-solve truncation error**; the extra $\hat H$ apply and truncation occur *after* the solve only if `:quadrature` (9) is active (`:modal` avoids $\hat H$ completely).
-- **Snapshot vs. current defaults:** early campaign runs used `nsweeps = 10, krylovdim = 30`, whereas current `src/spectral.jl:505-513` defaults to `nsweeps = 4, nsweeps_1site = 0, krylovdim = 20, gmres_maxiter = 1, gmres_tol = 1e-12` (with optional loose first-sweep `tol_sweep1`); Chapter 9 shows why tightening `gmres_tol` below the `cutoff` floor yields zero accuracy gain, and Chapter 8 analyses the stage bond growth ($r_{\mathrm{mode}}$ modes) and `QN()` pruning inside MPS geometry.
+- **Trapezoid right-hand side (`_trapezoid_rhs_with_norm`, `src/trapezoid.jl:55-142`):** applies $\hat H|\psi\rangle$ via `alg="densitymatrix"`, adds $(1+cs)|\psi\rangle$ (using `directsum` plus `truncate` for dense states, or adaptive `add_cutoff = cutoff / max(1, trace_scale)` in QN `densitymatrix` addition when `shift != 0` on an unshifted MPO; pre-distributing $-E_0/L$ into $\hat H_s$ eliminates $\operatorname{Tr}(\rho_1+\rho_2)$ inflation altogether, Chapter 8 §5.1), and truncates $|b\rangle$ *before* `linsolve`. At `cutoff = 1e-10`, each bond truncation contributes up to $10^{-5}$ local amplitude error (accumulating across bonds by Oseledets' bound, Chapter 8 Eq. (9)) into $|b\rangle$, while `nsweeps = 1, krylovdim = 10, gmres_maxiter = 1, gmres_tol = 1e-12` govern only the subsequent solve.
+- **Stage right-hand side and endpoint (`spectral_step`, `src/spectral.jl:700-810`):** `_stage_mps` forms $e_1\otimes|\psi_a\rangle$ at the input physical bond dimension with zero pre-solve truncation error. Extra $\hat H$ application occurs *after* the solve only when `:quadrature` (9) is selected; `:hw` (11), `:modal` (10), and `:radau_iia` avoid post-solve $\hat H$ multiplication completely.
+- **Stage solver defaults (`src/spectral.jl:573-615,700-720`):** production defaults use `collocation = :gauss_legendre, nsweeps = 4, nsweeps_1site = 0, krylovdim = 20, gmres_maxiter = 1, gmres_tol = 1e-12` (with optional looser first-sweep `tol_sweep1` and trailing 1-site polish sweeps `nsweeps_1site`). Chapter 11 shows why tightening `gmres_tol` below the `cutoff` floor gives no accuracy gain and benchmarks 2-site + 1-site hybrid polishing; Chapter 8 analyses stage bond growth ($r_{\mathrm{mode}}$ modes) and `QN()` pruning inside MPS geometry.
 
 ## 5. Checks
 
@@ -260,23 +297,25 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029 (shared $p=2\dots 
 | claim | check |
 |---|---|
 | algebraic stability $\|BA+A^{\mathsf T}B-bb^{\mathsf T}\|_F$ | $1.52\times 10^{-15}$ ($p=4$), $1.09\times 10^{-15}$ ($p=8$) (§1) |
-| $\kappa_2(K)$ vs. $\kappa_2(K_{\mathrm{leg}})$ vs. $\kappa_2(\hat K)$ ($N=4, h=5, p=4$) | $23.23$ vs. $9.55$ vs. $8.23$ ($\operatorname{Sym}\hat K\in[1.0000,6.9151]$) (§1) |
-| Option 2 $\kappa_2(U_Q)$ growth ($p=2,4,6,8,10$) | $3.73$, $45.58$, $602.65$, $8.14\times 10^{3}$, $1.11\times 10^{5}$ (§2) |
+| tridiagonal $\tilde S$ & $W$-metric $\|W\tilde S+(W\tilde S)^{\mathsf T}-4e_1e_1^{\mathsf T}\|_F$ | $1.58\times 10^{-15}$ & $1.38\times 10^{-15}$ ($p=4$); $\lambda_{\min}(\operatorname{Sym}\tilde S)=-0.1331$ (§1) |
+| $\kappa_2(K)$ vs. $\kappa_2(K_{\mathrm{leg}})$ vs. $\kappa_2(\hat K)=\kappa_2(K_{\mathrm{ortho}})$ ($N=4, h=50, p=8$) | $328.77$ vs. $85.90$ vs. $75.96$ ($\operatorname{Sym}K_{\mathrm{leg}}$ min $-6.87$ vs. $\operatorname{Sym}K_{\mathrm{ortho}}$ min $1.0000$) (§1) |
+| Complex eigendecomposition $\kappa_2(U_Q)$ growth ($p=2,4,6,8,10$) | $3.73$, $45.58$, $602.65$, $8.14\times 10^{3}$, $1.11\times 10^{5}$ (§2) |
 | Real Schur $\delta_{y_2}=10^{-5}$ RHS gain at $h=20$ ($c\Delta E=23.66$) | RHS rel. err $6.29\times 10^{-5}$ ($6.29\times$), $y_1$ err $3.77\times 10^{-5}$ (§2) |
 | `GMRES(K_leg)` vs. `GMRES(KᵀK)` at $k=20$, $h=50$ | $2.11\times 10^{-3}$ vs. $5.08\times 10^{-1}$ ($\kappa=85.90$ vs. $7378.6$) (§3) |
-| `:quadrature` vs. `:modal` scalar $z=100$ ($p=6$, $e^{-100}=3.72\times 10^{-44}$) | $+0.432$ vs. $-0.228$ ($L$-damped) (§4) |
-| $N=4$ endpoint gain $\|\delta\psi_b\|/\|\delta\mathbf c\|$ at $p=6, h=50$ | $118.30$ (`:quad`) vs. $1.00$ (`:modal`) (§4) |
+| scalar $z=100$ ($p=6$, $e^{-100}=3.72\times 10^{-44}$): `:quad`/`:hw` vs. `:modal` vs. `Radau IIA` | $+0.432$ vs. $-0.228$ vs. $-2.94\times 10^{-2}$ (`hw_diff` $= 5.34\times 10^{-16}$ at $h=1$) (§4) |
+| $N=4$ endpoint gain $\|\delta\psi_b\|/\|\delta\mathbf c\|$ at $p=6, h=50$ | $118.30$ (`:quad`) vs. $0.00/2.00$ (`:hw` $c_0/c_1$) vs. $1.00$ (`:modal`/`Radau`) (§4) |
+| Multi-MPS $p=4$ Block-Gauss–Seidel spectral radius ($h=20, z_{\max}=47.32$) | $1\times 1$ $\rho = 58.82$ (divergent) vs. $2\times 2$ $\rho = 0.256$ (§5) |
 
 ## 6. Summary
 
-- The stage operator (1) is non-normal with complex mode spectra and mixed nodal–modal coordinates; $B^{1/2}$ weighting (3) proves coercivity on weighted node coordinates, while left-multiplying by $V^{-1}\otimes\hat I$ (4) aligns modal bra/ket spaces cleanly (`κ(K): 36.05 -> 9.69` at $p=8, h=5$).
-- Option 2 (`κ(U) ≈ e^{1.3p}`, complex solves) fails by exponential eigenvector ill-conditioning, and Real Schur (`:schur`, (7)) fails under compressed MPS by explicitly evaluating $c(T_{\mathrm{blk},k}\otimes\hat H_s)|y_k\rangle$ inside coupled block RHSs.
-- Solving normal equations (`GMRES(A^*A)`, (8)) squares $\kappa$ and degrades 20-step accuracy by up to $241\times$ while doubling operator cost, leaving direct coupled `GMRES(K_leg)` as the only viable path.
-- `:quadrature` reconstruction (9) attains $2p$ order at small $h\Delta E$ but amplifies $|c_0\rangle$ truncation noise by $h\Delta E$; `:modal` reconstruction (10) holds noise gain at $1.0$ and $L$-damps stiff modes at classical order $p-1$.
+- The stage operator (1) is non-normal with complex mode spectra and mixed nodal–modal coordinates; left-multiplying by $V^{-1}\otimes\hat I$ (4) collapses $\tilde S = V^{-1}S$ to an exact rational tridiagonal matrix and cuts $\kappa_2$ nearly fourfold ($328.77 \to 85.90$ at $p=8, h=50$).
+- $W\tilde S + (W\tilde S)^{\mathsf T} = 4 e_1 e_1^{\mathsf T}$ is the modal image of $B^{1/2}$ algebraic stability (3), proving coercivity in the $W$-weighted norm (and Euclidean coercivity in the orthonormal Legendre basis $K_{\mathrm{ortho}}$), whereas unweighted $\operatorname{Sym}K_{\mathrm{leg}}$ remains indefinite at large $h$ ($\min = -6.87$).
+- Complex eigendecomposition (`κ(U) ≈ e^{1.3p}`, complex solves) fails by exponential eigenvector ill-conditioning, Real Schur (`:schur`, (7)) degrades under compressed MPS by explicitly evaluating $c(T_{\mathrm{blk},k}\otimes\hat H_s)|y_k\rangle$, and normal equations (`GMRES(A^*A)`, (8)) square $\kappa$ and degrade 20-step accuracy up to $241\times$, leaving direct coupled `GMRES(K_leg)` as the viable solver path.
+- Endpoint selection separates two effects cleanly: `:hw` (11) removes `:quadrature`'s (9) $h\Delta E$ post-solve amplification while keeping exact order $2p$ ($|R_p(\infty)|=1$); `:modal` (10) adds $O(1/z)$ $L$-damping at order $p-1$; and Radau IIA ($\tilde S + \frac{1}{2p-1}e_p e_p^{\mathsf T}$) merges `:modal` and `:quadrature` at order $2p-1$ with strong $L$-damping.
 
 Part III opens in [[docs/08-mps-geometry.md]] with the MPS/MPO geometry, canonical gauge, tangent vs. two-site subspaces, and entanglement scaling that realise both operator classes without forming global matrices.
 
 ---
 
 **Links:** [[docs/06-time-stepping.md]] · [[docs/05-krylov.md]] ·
-[[docs/03-conditioning.md]] · [[docs/08-mps-geometry.md]] · [[docs/09-dmrg-linsolve.md]]
+[[docs/03-conditioning.md]] · [[docs/08-mps-geometry.md]] · [[docs/11-dmrg-linsolve.md]]

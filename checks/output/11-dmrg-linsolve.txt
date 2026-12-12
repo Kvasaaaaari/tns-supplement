@@ -1,4 +1,4 @@
-# 09-dmrg-linsolve
+# 11-dmrg-linsolve
 
 - Julia 1.13.2
 - ITensors 0.9.32
@@ -80,13 +80,35 @@ N=12 Δτ=10 CG    (k=30)                        err = 1.441440e-04, relres = 2.
 
 N=4 maxdim=4 h=4.0 coupled/euler/quadrature    err = 2.953125e-02, stage_res = 4.307853e-02  χ_stage = 4, χ_state = 4
 N=4 maxdim=4 h=4.0 coupled/auto/quadrature     err = 2.953125e-02, stage_res = 4.307853e-02  χ_stage = 4, χ_state = 4
+N=4 maxdim=4 h=4.0 coupled/auto/hw             err = 2.384543e-02, stage_res = 4.307853e-02  χ_stage = 4, χ_state = 4
 N=4 maxdim=4 h=4.0 coupled/auto/modal          err = 3.913660e-02, stage_res = 4.307853e-02  χ_stage = 4, χ_state = 4
+N=4 maxdim=4 h=4.0 radau/auto/modal            err = 2.152262e-02, stage_res = 4.121009e-02  χ_stage = 4, χ_state = 4
+N=4 maxdim=4 h=4.0 coupled/auto/hw(2+2)        err = 1.266787e-02, stage_res = 5.115928e-02  χ_stage = 4, χ_state = 4
 N=4 maxdim=4 h=4.0 schur/auto/modal            err = 3.309156e-02, stage_res = 8.233784e-15  χ_stage = 4, χ_state = 4
 N=6 maxdim=6 h=4.0 coupled/euler/quadrature    err = 2.834699e-01, stage_res = 1.557888e-01  χ_stage = 6, χ_state = 6
 N=6 maxdim=6 h=4.0 coupled/auto/quadrature     err = 2.834701e-01, stage_res = 1.557889e-01  χ_stage = 6, χ_state = 6
+N=6 maxdim=6 h=4.0 coupled/auto/hw             err = 3.465521e-02, stage_res = 1.557889e-01  χ_stage = 6, χ_state = 6
 N=6 maxdim=6 h=4.0 coupled/auto/modal          err = 6.414655e-02, stage_res = 1.557889e-01  χ_stage = 6, χ_state = 6
+N=6 maxdim=6 h=4.0 radau/auto/modal            err = 3.723003e-02, stage_res = 1.439594e-01  χ_stage = 6, χ_state = 6
+N=6 maxdim=6 h=4.0 coupled/auto/hw(2+2)        err = 4.725373e-02, stage_res = 8.712362e-02  χ_stage = 6, χ_state = 6
 N=6 maxdim=6 h=4.0 schur/auto/modal            err = 5.880926e-02, stage_res = 6.182656e-02  χ_stage = 6, χ_state = 6
 N=6 maxdim=64 h=4.0 coupled/euler/quadrature   err = 9.013937e-03, stage_res = 6.887737e-13  χ_stage = 14, χ_state = 12
 N=6 maxdim=64 h=4.0 coupled/auto/quadrature    err = 9.013937e-03, stage_res = 5.751993e-13  χ_stage = 14, χ_state = 12
+N=6 maxdim=64 h=4.0 coupled/auto/hw            err = 9.013937e-03, stage_res = 5.751993e-13  χ_stage = 14, χ_state = 8
 N=6 maxdim=64 h=4.0 coupled/auto/modal         err = 5.739903e-02, stage_res = 5.751993e-13  χ_stage = 14, χ_state = 8
+N=6 maxdim=64 h=4.0 radau/auto/modal           err = 5.966313e-03, stage_res = 7.605657e-13  χ_stage = 14, χ_state = 8
+N=6 maxdim=64 h=4.0 coupled/auto/hw(2+2)       err = 9.013937e-03, stage_res = 5.718750e-13  χ_stage = 14, χ_state = 8
 N=6 maxdim=64 h=4.0 schur/auto/modal           err = 5.739903e-02, stage_res = 2.532590e-12  χ_stage = 8, χ_state = 13
+
+## 9. Stage sweep-count propagation (N=6, p=6, h=4.0 from Neel) and hybrid 2s/1s threshold
+
+N=6 p=6 h=4.0 (:rhs/:hw) 1x2s + 0x1s           err = 8.057080e-02, stage_res = 5.582256e-02  χ_stage = 10, χ_state = 8
+N=6 p=6 h=4.0 (:rhs/:hw) 2x2s + 0x1s           err = 2.827792e-03, stage_res = 6.735514e-09  χ_stage = 14, χ_state = 8
+N=6 p=6 h=4.0 (:rhs/:hw) 3x2s + 0x1s           err = 2.827792e-03, stage_res = 6.735481e-09  χ_stage = 14, χ_state = 8
+N=6 p=6 h=4.0 (:rhs/:hw) 4x2s + 0x1s           err = 2.827792e-03, stage_res = 6.735485e-09  χ_stage = 14, χ_state = 8
+N=6 p=6 h=4.0 (:rhs/:hw) 1x2s + 2x1s (premature lock) err = 7.295658e-02, stage_res = 2.925373e-02  χ_stage = 10, χ_state = 8
+N=6 p=6 h=4.0 (:rhs/:hw) 2x2s + 1x1s (hybrid polish) err = 2.827792e-03, stage_res = 6.735514e-09  χ_stage = 14, χ_state = 8
+
+---
+
+end of 11-dmrg-linsolve.jl

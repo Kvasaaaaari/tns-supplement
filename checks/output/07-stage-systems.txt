@@ -11,21 +11,25 @@ p = 4, V                                       κ₂ = 2.935                ‖M
 p = 4, S                                       κ₂ = 34.613               ‖MMᵀ - MᵀM‖/‖M‖² = 1.351
 p = 4, S_leg = V⁻¹S                            κ₂ = 21.645               ‖MMᵀ - MᵀM‖/‖M‖² = 0.966
 p = 4 algebraic stability ‖BA + AᵀB - bbᵀ‖     1.520528e-15
+p = 4 tridiag & W-metric                       ‖S_leg - S_tri‖=1.581049e-15, ‖Vᵀ(2B)V - W‖=7.140262e-15  ‖W S_leg + (W S_leg)ᵀ - 4e1e1ᵀ‖=1.379895e-15, λ_min(Sym S_leg)=-0.1331
+p = 4 orthonormal Legendre S_ortho             ‖S_ortho + S_orthoᵀ - 2e1e1ᵀ‖=3.172898e-15  κ₂(S_ortho)=16.324
 p = 8, V                                       κ₂ = 4.608                ‖MMᵀ - MᵀM‖/‖M‖² = 0.437
 p = 8, S                                       κ₂ = 150.251              ‖MMᵀ - MᵀM‖/‖M‖² = 1.349
 p = 8, S_leg = V⁻¹S                            κ₂ = 78.434               ‖MMᵀ - MᵀM‖/‖M‖² = 0.935
 p = 8 algebraic stability ‖BA + AᵀB - bbᵀ‖     1.085459e-15
+p = 8 tridiag & W-metric                       ‖S_leg - S_tri‖=1.383721e-15, ‖Vᵀ(2B)V - W‖=1.181196e-14  ‖W S_leg + (W S_leg)ᵀ - 4e1e1ᵀ‖=6.310295e-16, λ_min(Sym S_leg)=-0.1331
+p = 8 orthonormal Legendre S_ortho             ‖S_ortho + S_orthoᵀ - 2e1e1ᵀ‖=2.420233e-15  κ₂(S_ortho)=58.514
 mode λ = 0.0 (h=5, p=4)                        κ₂(M) = 2.94, κ₂(M_leg) = 1.0  Re ∈ [-0.67, 0.99], max|Im| = 0.91
 mode λ = 2.0 (h=5, p=4)                        κ₂(M) = 15.16, κ₂(M_leg) = 7.36  Re ∈ [-2.42, 1.38], max|Im| = 2.87
 mode λ = 4.0 (h=5, p=4)                        κ₂(M) = 21.12, κ₂(M_leg) = 11.28  Re ∈ [-4.02, 1.64], max|Im| = 4.63
-N=4, h=5.0, p=4 stage κ₂ comparison            κ(K)=23.23, κ(K_leg)=9.55, κ(K̂)=8.23  κ_trap=6.915
-  Sym parts range                              Sym(K) ∈ [-7.56, 8.33]; Sym(K_leg) min=0.21  Sym(K̂) ∈ [1.0, 6.9151]
-N=4, h=50.0, p=4 stage κ₂ comparison           κ(K)=211.53, κ(K_leg)=85.9, κ(K̂)=75.96  κ_trap=60.151
-  Sym parts range                              Sym(K) ∈ [-74.07, 70.14]; Sym(K_leg) min=-6.87  Sym(K̂) ∈ [1.0, 60.1506]
-N=4, h=5.0, p=8 stage κ₂ comparison            κ(K)=36.05, κ(K_leg)=9.69, κ(K̂)=8.23  κ_trap=6.915
-  Sym parts range                              Sym(K) ∈ [-10.94, 11.94]; Sym(K_leg) min=0.21  Sym(K̂) ∈ [1.0, 6.9151]
-N=4, h=50.0, p=8 stage κ₂ comparison           κ(K)=328.77, κ(K_leg)=85.9, κ(K̂)=75.96  κ_trap=60.151
-  Sym parts range                              Sym(K) ∈ [-104.81, 103.22]; Sym(K_leg) min=-6.87  Sym(K̂) ∈ [1.0, 60.1506]
+N=4, h=5.0, p=4 stage κ₂ comparison            κ(K)=23.23, κ(K_leg)=9.55, κ(K̂)=8.23, κ(K_ortho)=8.23  κ_trap=6.915
+  Sym parts range                              Sym(K) ∈ [-7.56, 8.33]; Sym(K_leg) min=0.21  Sym(K̂) ∈ [1.0, 6.9151]; Sym(K_ortho) min=1.0
+N=4, h=50.0, p=4 stage κ₂ comparison           κ(K)=211.53, κ(K_leg)=85.9, κ(K̂)=75.96, κ(K_ortho)=75.96  κ_trap=60.151
+  Sym parts range                              Sym(K) ∈ [-74.07, 70.14]; Sym(K_leg) min=-6.87  Sym(K̂) ∈ [1.0, 60.1506]; Sym(K_ortho) min=1.0
+N=4, h=5.0, p=8 stage κ₂ comparison            κ(K)=36.05, κ(K_leg)=9.69, κ(K̂)=8.23, κ(K_ortho)=8.23  κ_trap=6.915
+  Sym parts range                              Sym(K) ∈ [-10.94, 11.94]; Sym(K_leg) min=0.21  Sym(K̂) ∈ [1.0, 6.9151]; Sym(K_ortho) min=1.0
+N=4, h=50.0, p=8 stage κ₂ comparison           κ(K)=328.77, κ(K_leg)=85.9, κ(K̂)=75.96, κ(K_ortho)=75.96  κ_trap=60.151
+  Sym parts range                              Sym(K) ∈ [-104.81, 103.22]; Sym(K_leg) min=-6.87  Sym(K̂) ∈ [1.0, 60.1506]; Sym(K_ortho) min=1.0
 
 ## 2. Decoupled Option 2 vs. Real Schur (:schur) cancellation
 
@@ -49,20 +53,28 @@ h = 20.0: κ(K_leg) = 34.73, κ(KᵀK) = 1205.9    k=20 rel.err: GMRES 1.434524e
 h = 50.0: κ(K_leg) = 85.9, κ(KᵀK) = 7378.6     k=20 rel.err: GMRES 2.107410e-03  GMRES(KᵀK) 5.084325e-01
   k=40 rel.err & orig residual                 GMRES err=3.355336e-14 (res=1.654921e-13)  NE err=6.075307e-14 (orig res=5.411618e-14)
 
-## 4. Endpoint conditioning: :quadrature vs. :modal transfer and noise gain
+## 4. Endpoint conditioning: :quadrature vs. :hw vs. :modal vs. Radau IIA
 
-scalar p=2, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.684211e-01 (|err|=5.416115e-04)  R_modal=3.157895e-01 (|err|=5.208997e-02)
-scalar p=2, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=8.869205e-01 (|err|=8.869205e-01)  R_modal=-5.540897e-02 (|err|=5.540897e-02)
-scalar p=4, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.678795e-01 (|err|=1.491088e-08)  R_modal=3.675119e-01 (|err|=3.674970e-04)
-scalar p=4, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=6.704453e-01 (|err|=6.704453e-01)  R_modal=-1.499956e-01 (|err|=1.499956e-01)
-scalar p=6, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.678794e-01 (|err|=6.517009e-14)  R_modal=3.678785e-01 (|err|=9.220983e-07)
-scalar p=6, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=4.321450e-01 (|err|=4.321450e-01)  R_modal=-2.279777e-01 (|err|=2.279777e-01)
-N=4, p=4, h=1.0 (hΔE=2.37)                     noiseless err: quad=1.533039e-05, modal=1.109150e-02  gain ‖δψ_b‖/‖δc‖: quad=2.37 vs modal=1.0
-N=4, p=4, h=10.0 (hΔE=23.66)                   noiseless err: quad=6.789309e-01, modal=1.338503e+00  gain ‖δψ_b‖/‖δc‖: quad=23.66 vs modal=1.0
-N=4, p=4, h=50.0 (hΔE=118.3)                   noiseless err: quad=3.650530e+00, modal=1.115175e+00  gain ‖δψ_b‖/‖δc‖: quad=118.3 vs modal=1.0
-N=4, p=6, h=1.0 (hΔE=2.37)                     noiseless err: quad=1.918770e-09, modal=1.378506e-04  gain ‖δψ_b‖/‖δc‖: quad=2.37 vs modal=1.0
-N=4, p=6, h=10.0 (hΔE=23.66)                   noiseless err: quad=9.633500e-02, modal=6.060878e-01  gain ‖δψ_b‖/‖δc‖: quad=23.66 vs modal=1.0
-N=4, p=6, h=50.0 (hΔE=118.3)                   noiseless err: quad=2.194720e+00, modal=1.453190e+00  gain ‖δψ_b‖/‖δc‖: quad=118.3 vs modal=1.0
+scalar p=2, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.684211e-01 (|err|=5.416115e-04, |hw-quad|=2.220446e-16)  R_modal=3.157895e-01 (|err|=5.208997e-02), R_radau=3.636364e-01 (|err|=4.243078e-03)
+scalar p=2, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=8.869205e-01 (|err|=8.869205e-01, |hw-quad|=1.110223e-16)  R_modal=-5.540897e-02 (|err|=5.540897e-02), R_radau=-1.864309e-02 (|err|=1.864309e-02)
+scalar p=4, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.678795e-01 (|err|=1.491088e-08, |hw-quad|=3.330669e-16)  R_modal=3.675119e-01 (|err|=3.674970e-04), R_radau=3.678792e-01 (|err|=2.373279e-07)
+scalar p=4, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=6.704453e-01 (|err|=6.704453e-01, |hw-quad|=1.942890e-14)  R_modal=-1.499956e-01 (|err|=1.499956e-01), R_radau=-2.929803e-02 (|err|=2.929803e-02)
+scalar p=6, z=1.0 (exact e^{-z}=3.678794e-01)  R_quad=3.678794e-01 (|err|=6.517009e-14, |hw-quad|=1.110223e-16)  R_modal=3.678785e-01 (|err|=9.220983e-07), R_radau=3.678794e-01 (|err|=1.561640e-12)
+scalar p=6, z=100.0 (exact e^{-z}=3.720076e-44) R_quad=4.321450e-01 (|err|=4.321450e-01, |hw-quad|=1.521006e-14)  R_modal=-2.279777e-01 (|err|=2.279777e-01), R_radau=-2.941730e-02 (|err|=2.941730e-02)
+N=4, p=4, h=1.0 (hΔE=2.37)                     noiseless err: quad=1.533039e-05, hw_diff=1.207324e-15, modal=1.109150e-02, radau=9.100541e-05  gain ‖δψ_b‖/‖δc‖: quad=2.37 vs hw(c0/c1)=0.0/2.0 vs modal=1.0 vs radau=1.0
+N=4, p=4, h=10.0 (hΔE=23.66)                   noiseless err: quad=6.789309e-01, hw_diff=4.844470e-14, modal=1.338503e+00, radau=2.091526e-01  gain ‖δψ_b‖/‖δc‖: quad=23.66 vs hw(c0/c1)=0.0/2.0 vs modal=1.0 vs radau=1.0
+N=4, p=4, h=50.0 (hΔE=118.3)                   noiseless err: quad=3.650530e+00, hw_diff=1.097761e-13, modal=1.115175e+00, radau=2.135511e-01  gain ‖δψ_b‖/‖δc‖: quad=118.3 vs hw(c0/c1)=0.0/2.0 vs modal=1.0 vs radau=1.0
+N=4, p=6, h=1.0 (hΔE=2.37)                     noiseless err: quad=1.918770e-09, hw_diff=5.339192e-16, modal=1.378506e-04, radau=1.763939e-08  gain ‖δψ_b‖/‖δc‖: quad=2.37 vs hw(c0/c1)=0.0/2.0 vs modal=1.0 vs radau=1.0
+N=4, p=6, h=10.0 (hΔE=23.66)                   noiseless err: quad=9.633500e-02, hw_diff=1.776284e-14, modal=6.060878e-01, radau=4.283284e-02  gain ‖δψ_b‖/‖δc‖: quad=23.66 vs hw(c0/c1)=0.0/2.0 vs modal=1.0 vs radau=1.0
+N=4, p=6, h=50.0 (hΔE=118.3)                   noiseless err: quad=2.194720e+00, hw_diff=8.380550e-14, modal=1.453190e+00, radau=1.790171e-01  gain ‖δψ_b‖/‖δc‖: quad=118.3 vs hw(c0/c1)=0.0/2.0 vs modal=1.0 vs radau=1.0
+
+## 5. Multi-MPS decoupled stage sweeps: Block-Jacobi / Block-Gauss-Seidel spectral radii (p=4, N=4)
+
+h = 0.5 (z_max = hΔE = 1.18)                   1x1 blk: ρ(BJ)=3.149910e-01, ρ(BGS)=9.921933e-02  2x2 blk: ρ(BJ)=1.466889e-01, ρ(BGS)=2.151763e-02
+h = 1.0 (z_max = hΔE = 2.37)                   1x1 blk: ρ(BJ)=5.659581e-01, ρ(BGS)=3.203085e-01  2x2 blk: ρ(BJ)=2.718783e-01, ρ(BGS)=7.391782e-02
+h = 2.0 (z_max = hΔE = 4.73)                   1x1 blk: ρ(BJ)=9.993698e-01, ρ(BGS)=9.987400e-01  2x2 blk: ρ(BJ)=4.549648e-01, ρ(BGS)=2.069930e-01
+h = 5.0 (z_max = hΔE = 11.83)                  1x1 blk: ρ(BJ)=2.157937e+00, ρ(BGS)=4.656692e+00  2x2 blk: ρ(BJ)=6.589280e-01, ρ(BGS)=4.341861e-01
+h = 20.0 (z_max = hΔE = 47.32)                 1x1 blk: ρ(BJ)=7.669712e+00, ρ(BGS)=5.882448e+01  2x2 blk: ρ(BJ)=5.062987e-01, ρ(BGS)=2.563384e-01
 
 ---
 

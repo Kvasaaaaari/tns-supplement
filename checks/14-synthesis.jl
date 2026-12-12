@@ -1,13 +1,13 @@
-# 12-synthesis.jl — checks for Chapter 12 (unified 6-site three-path benchmark and three-pillar convergence).
+# 14-synthesis.jl — checks for Chapter 14 (unified 6-site three-path benchmark and three-pillar convergence).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/12-synthesis.jl > checks/output/12-synthesis.txt 2>&1
+#     julia --project=checks checks/14-synthesis.jl > checks/output/14-synthesis.txt 2>&1
 
 include(joinpath(@__DIR__, "common.jl"))
 using ITensors, ITensorMPS, KrylovKit, LinearAlgebra, Random, Printf
 
-banner("12-synthesis")
+banner("14-synthesis")
 
 function heisenberg_mpo(sites, N; shift = 0.0)
     os = OpSum()
@@ -173,12 +173,16 @@ end
 function run_stage(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real;
                    p::Int = 4, maxdim::Int = 16, cutoff::Real = 1e-10,
                    nsweeps::Int = 4, krylovdim::Int = 20, tol::Real = 1e-12,
-                   endpoint::Symbol = :quadrature)
+                   endpoint::Symbol = :quadrature, collocation::Symbol = :gauss_legendre)
     rule = spectral_rule(p)
+    S_leg = copy(rule.S_leg)
+    if collocation === :radau_iia
+        S_leg[p, p] += 1.0 / (2p - 1)
+    end
     c = h / 2
     eff_init = (c * stiff_scale > 1.0) ? (maxlinkdim(ψ) == 1 ? :damped : :rhs) : :euler
-    A_m = Matrix{Float64}(I, p, p) - c * shift * rule.S_leg
-    B_m = c * rule.S_leg
+    A_m = Matrix{Float64}(I, p, p) - c * shift * S_leg
+    B_m = c * S_leg
     t = Index(p, "Stage")
     M = combined_mpo(H, t, A_m, B_m)
     e1 = zeros(p); e1[1] = 1.0
@@ -188,7 +192,7 @@ function run_stage(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real;
     else
         Hψ = apply(H, ψ; alg = "densitymatrix", maxdim, cutoff)
         c_eff = eff_init === :damped ? c / (1.0 + c * stiff_scale) : Float64(c)
-        tg = rule.S_leg[:, 1]
+        tg = S_leg[:, 1]
         +(stage_mps(t, ψ, e1 .+ (c_eff * shift) .* tg),
           stage_mps(t, Hψ, (-c_eff) .* tg); alg = "densitymatrix", maxdim, cutoff)
     end
@@ -203,6 +207,15 @@ function run_stage(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real;
         first = (Ψ[1] * ones_t) * Ψ[2]
         ψb = MPS(vcat(ITensor[first], [Ψ[j] for j in 3:length(Ψ)]))
         truncate!(ψb; maxdim, cutoff)
+    elseif endpoint === :hw
+        alpha = ITensor(0.0, dag(t))
+        for m in 1:p
+            ((m - 1) % 2 == (p - 1) % 2) && (alpha[dag(t) => m] = 2.0)
+        end
+        first = (Ψ[1] * alpha) * Ψ[2]
+        delta_ψ = MPS(vcat(ITensor[first], [Ψ[j] for j in 3:length(Ψ)]))
+        sgn = iseven(p) ? 1.0 : -1.0
+        ψb = +(sgn * ψ, delta_ψ; alg = "densitymatrix", maxdim, cutoff)
     else
         c0 = MPS(vcat(ITensor[(Ψ[1] * onehot(dag(t) => 1)) * Ψ[2]], [Ψ[j] for j in 3:length(Ψ)]))
         Hc0 = apply(H, c0; alg = "densitymatrix", maxdim, cutoff)
@@ -247,7 +260,9 @@ let
     tracked_linsolve(A_w, b_w, copy(b_w); nsweeps = 1, maxdim = 16, cutoff = 1e-10,
                      updater_kwargs = (; ishermitian = true, isposdef = true, krylovdim = 10, maxiter = 1, tol = 1e-12, verbosity = 0))
     run_stage(Hmpo, psi_in, 0.1, E0, dE; maxdim = 16, cutoff = 1e-10, endpoint = :quadrature)
+    run_stage(Hmpo, psi_in, 0.1, E0, dE; maxdim = 16, cutoff = 1e-10, endpoint = :hw)
     run_stage(Hmpo, psi_in, 0.1, E0, dE; maxdim = 16, cutoff = 1e-10, endpoint = :modal)
+    run_stage(Hmpo, psi_in, 0.1, E0, dE; maxdim = 16, cutoff = 1e-10, endpoint = :modal, collocation = :radau_iia)
     tracked_tdvp(Hs_mpo, 0.1, psi_in; maxdim = 16, cutoff = 1e-10)
 end
 
@@ -302,7 +317,17 @@ for dτ in (0.1, 1.0)
         "res=$(fmt(rq)), ops=$ops_q, χ_st=$χsq, χ=$χq")
     push!(wall_records, @sprintf("Δτ=%.1f Stage p=4 :quadrature: %.2f ms", dτ, t_q))
 
-    # 2b. Stage p=4 :modal
+    # 2b. Stage p=4 :hw
+    t0 = time_ns()
+    ψh, χsh, χh, rh, ops_h = run_stage(Hmpo, psi_in, dτ, E0, dE; maxdim = 16, cutoff = 1e-10, endpoint = :hw)
+    t_h = (time_ns() - t0) / 1e6
+    se_h, ee_h = eval_metrics(ψh, v_ex, E_ex)
+    row("Δτ=$dτ Stage p=4 :hw",
+        "err=$(fmt(se_h)), dE=$(fmt(ee_h))",
+        "res=$(fmt(rh)), ops=$ops_h, χ_st=$χsh, χ=$χh")
+    push!(wall_records, @sprintf("Δτ=%.1f Stage p=4 :hw:         %.2f ms", dτ, t_h))
+
+    # 2c. Stage p=4 :modal
     t0 = time_ns()
     ψm, χsm, χm, rm, ops_m = run_stage(Hmpo, psi_in, dτ, E0, dE; maxdim = 16, cutoff = 1e-10, endpoint = :modal)
     t_m = (time_ns() - t0) / 1e6
@@ -311,6 +336,16 @@ for dτ in (0.1, 1.0)
         "err=$(fmt(se_m)), dE=$(fmt(ee_m))",
         "res=$(fmt(rm)), ops=$ops_m, χ_st=$χsm, χ=$χm")
     push!(wall_records, @sprintf("Δτ=%.1f Stage p=4 :modal:      %.2f ms", dτ, t_m))
+
+    # 2d. Stage p=4 Radau IIA (:modal)
+    t0 = time_ns()
+    ψr, χsr, χr, rr, ops_r = run_stage(Hmpo, psi_in, dτ, E0, dE; maxdim = 16, cutoff = 1e-10, endpoint = :modal, collocation = :radau_iia)
+    t_r = (time_ns() - t0) / 1e6
+    se_r, ee_r = eval_metrics(ψr, v_ex, E_ex)
+    row("Δτ=$dτ Stage p=4 Radau IIA",
+        "err=$(fmt(se_r)), dE=$(fmt(ee_r))",
+        "res=$(fmt(rr)), ops=$ops_r, χ_st=$χsr, χ=$χr")
+    push!(wall_records, @sprintf("Δτ=%.1f Stage p=4 Radau IIA:   %.2f ms", dτ, t_r))
 
     # 3. 2-site TDVP (reverse_step=true)
     t0 = time_ns()

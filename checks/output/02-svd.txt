@@ -132,6 +132,20 @@ heavy-tail counterexample (ε² = 0.01, α = 1/2)
   D = 10000, η = 0.05429                       S₁ = 0.7109, S_{1/2} = 6.379  χ_exact = 8159, ln χ = 9.007 ≤ bound 10.98
   D = 1000000, η = 0.03619                     S₁ = 0.6556, S_{1/2} = 10.51  χ_exact = 723691, ln χ = 13.49 ≤ bound 15.11
 
+## 8. Multiplet slicing at degenerate singular values and ITensors.factorize dispatch
+
+multiplet slicing (σ_deg = 1e-5, ‖E‖ ~ 1e-16)
+  sliced inside triplet (k = 2) ‖A₁-A₂‖_F      1.186294e-05              O(σ_deg) = O(√cutoff) amplification
+  kept below triplet    (k = 1) ‖A₁-A₂‖_F      5.879951e-16              separated gap δ ≈ 1
+  kept full triplet     (k = 4) ‖A₁-A₂‖_F      7.237828e-16              no slicing
+factorize(κ = 1e6) default dispatch
+  cutoff = 1e-11 (>1e-12, eigen route) kept rank 3                         recon err = 1.000000e-06
+  cutoff = 1e-13 (≤1e-12, svd route)   kept rank 4                         recon err = 3.551359e-16
+  untruncated (qr route)               recon err 1.941108e-16
+  which_decomp="eigen" rel.err σ_min (κ=1e6)   6.232498e-06
+  which_decomp="svd"   rel.err σ_min (κ=1e6)   3.266943e-11
+  QN block-sparse untruncated factorize (qr) err 0.000000e+00
+
 ---
 
 end of 02-svd.jl

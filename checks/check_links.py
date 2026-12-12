@@ -81,7 +81,8 @@ SR_DISPLAY = {
 PART_FOR_CHAPTER = {
     **{i: ("I", "review/part-i") for i in range(1, 6)},
     **{i: ("II", "review/part-ii") for i in range(6, 8)},
-    **{i: ("III", "review/part-iii") for i in range(8, 13)},
+    **{i: ("III", "review/part-iii") for i in range(8, 11)},
+    **{i: ("IV", "review/part-iv") for i in range(11, 15)},
 }
 WATCHED_PACKAGES = ("ITensors", "ITensorMPS", "KrylovKit")
 INTERNAL_HELPER_RE = re.compile(

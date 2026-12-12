@@ -5,22 +5,22 @@ tags:
   - method/tdvp
   - concept/projector-splitting
   - concept/truncation
-  - review/part-iii
+  - review/part-iv
 source: "imaginary_time_evo: test/fig/compare_tdvp.jl, test/fig/compare_heisenberg.jl:9-15; ITensorMPS 0.4.2 src/solvers/tdvp.jl, sweep_update.jl:263-330, applyexp.jl; KrylovKit 0.10.4 src/matrixfun/exponentiate.jl"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
-part: "III"
-chapters: "11"
+part: "IV"
+chapters: "13"
 ---
 
-*Part III, Chapter 11 — The third propagation path: applying $e^{-\Delta\tau(\hat H - s)}$ via Krylov projection and projector-splitting sweeps rather than solving an implicit linear system. Building on Chapter 8's geometric separation of the one-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ and the two-site enriched subspace $V_{i,i+1}$, this chapter states the Hermitian Lanczos quadrature bound, separates 1-site (QR) from 2-site (SVD) TDVP cleanly, explains both over-integration without `reverse_step` and forward-truncation amplification through $e^{+\Delta\tau H_{\mathrm{eff}}}$, and documents `normcutoff` in `applyexp`.*
+*Part IV, Chapter 13 — The third propagation path: applying $e^{-\Delta\tau(\hat H - s)}$ via Krylov projection and projector-splitting sweeps rather than solving an implicit linear system. Building on Chapter 8's geometric separation of the one-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ and the two-site enriched subspace $V_{i,i+1}$, this chapter states the Hermitian Lanczos quadrature bound, separates 1-site (QR) from 2-site (SVD) TDVP, explains both over-integration without `reverse_step` and forward-truncation amplification through $e^{+\Delta\tau H_{\mathrm{eff}}}$, and documents `normcutoff` in `applyexp`.*
 
-# 11. Krylov exponentiation and TDVP
+# 13. Krylov exponentiation and TDVP
 
 ## 1. The exponential as a primitive
 
-Whereas Chapters 6, 7, and 9 replace $e^{-\Delta\tau(\hat H - s)}$ by $[1/1]$ or $[p/p]$ Padé linear solves, Krylov exponentiation applies the matrix exponential directly to a state $|x(t)\rangle \in \mathbb C^{d^N}$ under the shifted Hermitian generator $\hat A = -(\hat H - s\hat I)$ (Table 2.4 row 1):
+Implicit Padé steppers (Chapters 6, 7, and 11) require linear solves at every bond and pay an $r_{\mathrm{mode}}^3$ stage-space factor for high-order collocation. Krylov exponentiation avoids linear solves altogether by applying the matrix exponential directly to $|x(t)\rangle \in \mathbb C^{d^N}$ under the shifted Hermitian generator $\hat A = -(\hat H - s\hat I)$:
 
 $$
 |x(t + \Delta\tau)\rangle = e^{\Delta\tau\hat A}|x(t)\rangle = e^{-\Delta\tau(\hat H - s\hat I)}|x(t)\rangle.
@@ -44,7 +44,7 @@ $$
 \tag{3}
 $$
 
-Three small checks verify (2)–(3) (`checks/11-tdvp.jl` §§5–6):
+Three small-scale tests confirm (2)–(3) (`checks/13-tdvp.jl` §§5–6):
 
 - **Two-level model ($2\times 2$, $\tau = 1.0$, $H_2 = [\begin{smallmatrix} 0 & 0.5 \\ 0.5 & 1 \end{smallmatrix}]$):** at $k=1$, `KrylovKit.exponentiate` returns `info.converged = 0` with relative error `1.6301e-1`; at $k=2$, the Krylov subspace spans $\mathbb C^2$ and the error drops to `0.0000e0` (`converged = 1`).
 - **4-site Heisenberg chain ($16\times 16$, $\Delta E = 2.366$, $\tau = 0.5$, $\frac{1}{2}\tau\Delta E = 0.59$):** measured errors decay faster than (3) across every $k$:
@@ -61,7 +61,7 @@ Three small checks verify (2)–(3) (`checks/11-tdvp.jl` §§5–6):
 | `info.converged` | 0 | 1 | 1 | 1 | 1 |
 | relative error | `3.52e-8` | `1.10e-15` | `1.10e-15` | `1.10e-15` | `1.10e-15` |
 
-Five vectors fail to converge (`info.converged = 0`), yet `exponentiate` still returns silently; ten vectors reach machine precision. Just as in `linsolve` (Chapter 9), `ITensorMPS.tdvp` discards `info`.
+Five vectors fail to converge (`info.converged = 0`), yet `exponentiate` still returns silently; ten vectors reach machine precision. Just as in `linsolve` (Chapter 11), `ITensorMPS.tdvp` discards `info`.
 
 ## 2. 1-site versus 2-site TDVP and the projector-splitting loop
 
@@ -72,14 +72,14 @@ $$
 \tag{4}
 $$
 
-where $\hat H_s = \hat H - s\hat I = -\hat A$. Lie–Trotter / Strang splitting across the $2N-1$ non-commuting terms of (4) yields a sweep of local Krylov exponentials (`ITensorMPS 0.4.2`, `src/solvers/tdvp.jl:55-100`, `src/solvers/sweep_update.jl:263-330`). Crucially, **1-site TDVP (`nsite = 1`) and 2-site TDVP (`nsite = 2`) operate on different geometric spaces (Chapter 8, §2) and use different factorisations and backward steps:**
+where $\hat H_s = \hat H - s\hat I = -\hat A$. Lie–Trotter / Strang splitting across the $2N-1$ non-commuting terms of (4) yields a sweep of local Krylov exponentials (`ITensorMPS 0.4.2`, `src/solvers/tdvp.jl:55-100`, `src/solvers/sweep_update.jl:263-330`). **1-site TDVP (`nsite = 1`) and 2-site TDVP (`nsite = 2`) operate on different geometric spaces (Chapter 8, §2) and use different factorisations and backward steps:**
 
 - **One-site TDVP (`nsite = 1`):** integrates strictly on the fixed-rank manifold $\mathcal M_{\boldsymbol\chi}$ using `QR` factorisation (zero SVD truncation, fixed $\chi$), pairing a **1-site forward step** $e^{-\Delta\tau H_{\mathrm{eff}}^{(1)}(i)}$ with a **0-site backward bond step** $e^{+\Delta\tau H_{\mathrm{eff}}^{(0)}(i)}$.
 - **Two-site TDVP (`nsite = 2`):** steps into the enriched two-site subspace $V_{i,i+1}$, pairs a **2-site forward step** $e^{-\Delta\tau H_{\mathrm{eff}}^{(2)}(i,i+1)}$ with a **truncated SVD retraction** back onto $\mathcal M_{\boldsymbol\chi}$ (adapting $\chi$ up to `maxdim` at `cutoff`), and at interior bonds runs a **1-site backward site step** $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}(i+1)}$.
 
-Here $H_{\mathrm{eff}}^{(k)} = (P^{(k)})^* \hat H_s P^{(k)}$ (so $A_{\mathrm{eff}}^{(k)} = -H_{\mathrm{eff}}^{(k)}$); the forward step $e^{-\Delta\tau H_{\mathrm{eff}}}$ is a contraction (decay), whereas the backward step (`time_step = -time_step = +Δτ` in `sweep_update.jl:263-330`) is $e^{+\Delta\tau H_{\mathrm{eff}}}$, an **amplifying** map.
+Here $H_{\mathrm{eff}}^{(k)} = (P^{(k)})^* \hat H_s P^{(k)}$ (so $A_{\mathrm{eff}}^{(k)} = -H_{\mathrm{eff}}^{(k)}$). Whenever the shift satisfies $s \le E_0$ (making $H_{\mathrm{eff}}^{(k)} \succeq 0$), the forward step $e^{-\Delta\tau H_{\mathrm{eff}}}$ is a contraction (decay), whereas the backward step (`time_step = -time_step = +Δτ` in `sweep_update.jl:263-330`) is $e^{+\Delta\tau H_{\mathrm{eff}}}$, an **amplifying** map (for unshifted $s = 0$ with $E_0 < 0$, low-energy modes grow under the forward step as well).
 
-**Algorithm 11.1 (half-sweep step at site/bond $i$ in imaginary time, $\Delta\tau > 0$).**
+**Algorithm 13.1 (half-sweep step at site/bond $i$ in imaginary time, $\Delta\tau > 0$).**
 
 *One-site TDVP (`nsite = 1`, `QR`, fixed $\boldsymbol\chi$):*
 1. Evolve the 1-site tensor $A_i$ forward in imaginary time: $A_i \leftarrow \exp\!\bigl(-\Delta\tau H_{\mathrm{eff}}^{(1)}(i)\bigr) A_i$.
@@ -95,7 +95,7 @@ A symmetric forward–backward sweep with half-steps $\Delta\tau/2$ yields secon
 
 ## 3. Reverse step in imaginary time: over-integration vs. truncation amplification
 
-Measured on the 6-site Heisenberg chain with $\chi = 8$ (the full Hilbert space at $N=6$, so spatial projection error is zero and only splitting/reverse-step behaviour is isolated; `checks/11-tdvp.jl` §1):
+In imaginary time, the backward step $e^{+\Delta\tau H_{\mathrm{eff}}}$ behaves like inverse diffusion, which can make disabling `reverse_step` look attractive. Testing on the 6-site Heisenberg chain at $\chi = 8$ (exact full Hilbert space, isolating splitting and reverse-step effects with zero spatial projection error; `checks/13-tdvp.jl` §1) shows why `reverse_step = true` is mandatory:
 
 | $\tau$ | two-site (`nsite=2`) | one-site (`nsite=1, reverse_step=true`) | one-site (`nsite=1, reverse_step=false`) |
 |---|---|---|---|
@@ -107,25 +107,25 @@ Measured on the 6-site Heisenberg chain with $\chi = 8$ (the full Hilbert space 
 | 0.1 | `2.93e-15` | `4.03e-15` | `4.06e-1` |
 | 0.05 | `2.85e-15` | `2.64e-15` | `1.54e-1` |
 
-Two complementary mechanisms govern the backward step $e^{+\Delta\tau H_{\mathrm{eff}}}$ in imaginary time:
+This produces a tight constraint on imaginary-time TDVP:
 
-1. **Disabling `reverse_step` over-integrates by $(N-1)\Delta\tau$.** With `reverse_step = false`, the $-(N-1)$ bond subtractions in $\hat P_T$ (4) are omitted, so one sweep integrates $\sim N$ forward site evolutions ($\sim N\Delta\tau$ total time instead of $\Delta\tau$). Since $\hat H$ has ground energy $E_0 < 0$ ($E_0 = -2.494$ at $N=6$), the omitted backward factor leaves an uncancelled norm growth $e^{+(N-1)\Delta\tau|E_0|} \approx e^{5\cdot 2\cdot 2.494} \approx 6.8\times 10^{10}$ at $\tau = 2.0$, matching the measured `1.15e10` divergence.
-2. **Enabling `reverse_step` amplifies forward SVD truncation errors in 2-site TDVP.** In 2-site TDVP with active truncation (`cutoff > 0` or `maxdim` saturated), SVD truncation commits an error $\delta\psi_{\mathrm{trunc}}$ *between* the forward step $e^{-\Delta\tau H_{\mathrm{eff}}^{(2)}}$ and the backward step $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ (Algorithm 11.1). Because $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ amplifies high-energy eigenmodes up to the top of the local spectrum, any high-energy truncation residual is amplified exponentially rather than damped:
+1. **Disabling `reverse_step` over-integrates by $(N-1)\Delta\tau$.** Omitting the $-(N-1)$ bond subtractions in $\hat P_T$ (4) integrates roughly $N\Delta\tau$ of forward time per sweep instead of $\Delta\tau$. Because unshifted $\hat H$ has $E_0 = -2.494 < 0$ at $N=6$, the missing backward factors leave an uncancelled norm growth $e^{+(N-1)\Delta\tau|E_0|} \approx e^{5\cdot 2\cdot 2.494} \approx 6.8\times 10^{10}$ at $\tau = 2.0$, matching the measured `1.15e10` blowup.
+2. **Enabling `reverse_step` amplifies forward SVD truncation errors in 2-site TDVP.** Under active truncation (`cutoff > 0` or saturated `maxdim`), `replacebond!` commits a residual $\delta\psi_{\mathrm{trunc}}$ *between* the forward step $e^{-\Delta\tau H_{\mathrm{eff}}^{(2)}}$ and the backward step $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ (Algorithm 13.1). Because $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ amplifies high-energy eigenmodes exponentially,
    $$
    \bigl\|e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}\,\delta\psi_{\mathrm{trunc}}\bigr\|_2 \;\le\; e^{+\Delta\tau\lambda_{\max}}\,\|\delta\psi_{\mathrm{trunc}}\|_2.
    \tag{5}
    $$
-   At large $\Delta\tau \lambda_{\max}$, even small SVD truncation errors fed into the backward step can destabilise 2-site imaginary-time TDVP (verified in §4).
+   Once $\Delta\tau\lambda_{\max} \gtrsim \tfrac{1}{2}|\ln\texttt{cutoff}|$, the amplified product $e^{+\Delta\tau\lambda_{\max}}\sqrt{\texttt{cutoff}}$ reaches $O(1)$ and destabilises 2-site imaginary-time TDVP (§4).
 
-## 4. Measured: truncation and reverse-step amplification
+## 4. Truncation and reverse-step amplification
 
-On the $N=6$ chain evolved to $\tau = 2.0$ at $\Delta\tau = 0.125$ ($16$ steps, $\chi = 8$ exact in space; `checks/11-tdvp.jl` §3):
+We isolate rank saturation first on the $N=6$ chain evolved to $\tau = 2.0$ at $\Delta\tau = 0.125$ ($16$ steps; `checks/13-tdvp.jl` §3):
 
 | $\chi$ (`maxdim`, `cutoff=0`) | 2 | 4 | 8 |
 |---|---|---|---|
 | relative error at $\tau = 2$ | `9.36e-1` | `3.14e-1` | `7.54e-15` |
 
-At the tested $\chi = 8$ (exact space), step-size refinement $\Delta\tau \in \{0.5, 0.25, 0.125, 0.0625\}$ keeps error at $10^{-14}$ (`checks/11-tdvp.jl` §2). Once $\chi$ is truncated or `cutoff > 0` binds, two distinct failure modes appear (`checks/11-tdvp.jl` §7, starting from a $\tau = 0.25$ evolved Néel state of initial $\chi = 4$):
+At $\chi = 8$ (exact space), step-size refinement $\Delta\tau \in \{0.5, 0.25, 0.125, 0.0625\}$ holds error at $10^{-14}$ (`checks/13-tdvp.jl` §2). To expose reverse-step amplification under finite rank and active `cutoff`, we start from a $\tau = 0.25$ evolved Néel state of initial bond dimension $\chi = 4$ (`checks/13-tdvp.jl` §7):
 
 | $N$ | $\Delta\tau$ | 1-site QR (`χ=4` fixed) | 2-site (`cutoff=0`) | 2-site (`cutoff=1e-10`) | 2-site (`cutoff=1e-6`) |
 |---:|---:|---:|---:|---:|---:|
@@ -141,10 +141,10 @@ At $N=6$, 1-site QR cannot expand $\chi$ beyond $4$, so its projection error gro
 
 `ITensorMPS.tdvp` supports two local exponential backends (`tdvp.jl:55-100`):
 
-- **`"exponentiate"` (default):** `KrylovKit.exponentiate` (`KrylovKit 0.10.4`, `src/matrixfun/exponentiate.jl`) — Lanczos for Hermitian operators, Arnoldi for non-Hermitian, error `7.54e-15` on $N=6, \Delta\tau=0.125$ (`checks/11-tdvp.jl` §4).
-- **`"applyexp"`:** `ITensorMPS.applyexp` (`src/solvers/applyexp.jl:27-129`, defaults `maxiter = 30, tol = 1.0e-12, normcutoff = 1.0e-7`), error `7.98e-12` on the same test. Unlike `KrylovKit.exponentiate`, `applyexp` prints a stdout warning if `iter == maxiter` without convergence (`applyexp.jl:116-117`) and returns `ApplyExpInfo(nmatvec, converged)`. Crucially, **`normcutoff = 1e-7`** (`applyexp.jl:34, 71-77`) is the **Lanczos happy-breakdown threshold** on the norm $\beta_j = \|w_j\|_2$ of the newly orthogonalised Krylov direction: whenever $|\beta_j| < \texttt{normcutoff}$, `applyexp` discards that direction and terminates early on the invariant subspace (`checks/11-tdvp.jl` §6 verifies immediate termination at `numops = 1, converged = 1` on a 4-site ground eigenstate).
+- **`"exponentiate"` (default):** `KrylovKit.exponentiate` (`KrylovKit 0.10.4`, `src/matrixfun/exponentiate.jl`) runs Lanczos for Hermitian operators and Arnoldi for non-Hermitian ones, achieving error `7.54e-15` on $N=6, \Delta\tau=0.125$ (`checks/13-tdvp.jl` §4).
+- **`"applyexp"`:** `ITensorMPS.applyexp` (`src/solvers/applyexp.jl:27-129`, defaults `maxiter = 30, tol = 1.0e-12, normcutoff = 1.0e-7`) gives error `7.98e-12` on the same test. Unlike `KrylovKit.exponentiate`, `applyexp` prints a stdout warning if `iter == maxiter` without convergence (`applyexp.jl:116-117`) and returns `ApplyExpInfo(nmatvec, converged)`. Its **`normcutoff = 1e-7`** parameter (`applyexp.jl:34, 71-77`) is the Lanczos happy-breakdown threshold on the orthogonalised direction norm $\beta_j = \|w_j\|_2$: whenever $|\beta_j| < \texttt{normcutoff}$, `applyexp` terminates early on the invariant subspace (`checks/13-tdvp.jl` §6 verifies `numops = 1, converged = 1` on a 4-site ground eigenstate).
 
-A repository boundary must also be recorded: an earlier `compare_tdvp.jl` script in the source project ran against the standalone `ITensorTDVP` package pinned to `ITensors 0.6.23`, whereas current `../imaginary_time_evo/test/fig/compare_heisenberg.jl:21-28` and this review measure the merged `ITensorMPS.tdvp` in `ITensorMPS 0.4.2` / `ITensors 0.9.32` (and `benchmarks_paper_L100.md` §3.2 documents logarithmic-grid 2-site TDVP stiffness breakdown at $L=100$).
+For version provenance, the earlier `compare_tdvp.jl` script in the source project targeted standalone `ITensorTDVP` pinned to `ITensors 0.6.23`, whereas `../imaginary_time_evo/test/fig/compare_heisenberg.jl:21-28` and this review run the merged `ITensorMPS.tdvp` in `ITensorMPS 0.4.2` / `ITensors 0.9.32`.
 
 ## 6. Three-term error decomposition and comparison to Padé steps
 
@@ -162,7 +162,7 @@ $$
 \tag{7}
 $$
 
-Relative to Chapter 6's implicit rational Padé steppers (`[1/1]` trapezoid and `[p/p]` Gauss–Legendre), TDVP needs no linear solves and avoids the $r_{\mathrm{mode}}^3$ stage-space overhead (Chapter 8, §5.1). However, because polynomial Krylov approximation of $e^{-\Delta\tau\hat H}$ requires $k = O(\sqrt{\Delta\tau\Delta E})$ matvecs (Chapter 5, §3.1) and the backward step (5) restricts step size under active SVD truncation, TDVP excels at moderate $\Delta\tau$ (e.g. $\Delta\tau \lesssim 0.1$–$0.5$) rather than single stiff logarithmic-grid jumps $\Delta\tau \gg 1$ (Chapter 12).
+Relative to Chapter 6's implicit rational Padé steppers (`[1/1]` trapezoid and `[p/p]` Gauss–Legendre), TDVP needs no linear solves and avoids the $r_{\mathrm{mode}}^3$ stage-space overhead (Chapter 8, §5.1). However, in addition to the polynomial Krylov cost $k = O(\sqrt{\Delta\tau\Delta E})$ (Chapter 5, §3.1) and the backward-step truncation amplifier $e^{+\Delta\tau\lambda_{\max}}$ (5), two-site TDVP suffers a distinct **tangent-space projector-splitting stiffness** (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.1): even when $|\psi(\tau)\rangle$ has already relaxed into a smooth low-energy state, splitting $\hat H$ across non-commuting curved-manifold projectors breaks down abruptly once $\Delta\tau\,\Lambda \gg 1$ (on the $L = 100$ Heisenberg chain with $\Lambda \approx 68.9$, error jumps from $\sim 10^{-3}$ at $\Delta\tau = 1.0$ to $0.27\text{–}0.64$ at $\Delta\tau = 2.0$, $\Delta\tau\,\Lambda \approx 138$; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`, §3.2). TDVP therefore excels at moderate steps ($\Delta\tau \lesssim 0.1$–$0.5$) while yielding to implicit Padé / Radau IIA steppers on stiff logarithmic-grid jumps $\Delta\tau \gg 1$ (Chapter 14).
 
 ## 7. What the source project does
 
@@ -176,10 +176,10 @@ Relative to Chapter 6's implicit rational Padé steppers (`[1/1]` trapezoid and 
 ## 8. Checks
 
 ```bash
-julia --project=checks checks/11-tdvp.jl > checks/output/11-tdvp.txt 2>&1
+julia --project=checks checks/13-tdvp.jl > checks/output/13-tdvp.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script reproduces the $N=6, \chi=8$ one-step table (`2.089270e-14` two-site, `8.221946e-15` one-site `reverse_step=true`, `1.150618e10` `reverse_step=false` at $\tau=2.0$), global $\tau=2.0$ step-size sweep, $\chi \in \{2,4,8\}$ truncation table, `"exponentiate"` (`7.542666e-15`) vs. `"applyexp"` (`7.978759e-12`), $64\times 64$ Krylov sweep, two-level and $N=4$ Hochbruck–Lubich checks (`2.019471e-2` vs. `2.404218e-1` at $k=2$), `applyexp` `normcutoff = 1e-7` happy breakdown (`numops = 1`), and $N=4, 6$ 1-site QR (`3.473819e-3` at $\Delta\tau=1.0$) vs. 2-site SVD amplification (`4.812432e-4` $\to$ `9.311302e-4` at `cutoff = 1e-6`). Transcript: `checks/output/11-tdvp.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script reproduces the $N=6, \chi=8$ one-step table (`2.089270e-14` two-site, `8.221946e-15` one-site `reverse_step=true`, `1.150618e10` `reverse_step=false` at $\tau=2.0$), global $\tau=2.0$ step-size sweep, $\chi \in \{2,4,8\}$ truncation table, `"exponentiate"` (`7.542666e-15`) vs. `"applyexp"` (`7.978759e-12`), $64\times 64$ Krylov sweep, two-level and $N=4$ Hochbruck–Lubich checks (`2.019471e-2` vs. `2.404218e-1` at $k=2$), `applyexp` `normcutoff = 1e-7` happy breakdown (`numops = 1`), and $N=4, 6$ 1-site QR (`3.473819e-3` at $\Delta\tau=1.0$) vs. 2-site SVD amplification (`4.812432e-4` $\to$ `9.311302e-4` at `cutoff = 1e-6`). Transcript: `checks/output/13-tdvp.txt`.
 
 ## 9. Summary
 
@@ -191,4 +191,4 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 
 ---
 
-**Links:** [[docs/08-mps-geometry.md]] · [[docs/10-eigensolvers.md]] · [[docs/05-krylov.md]] · [[docs/06-time-stepping.md]] · [[docs/12-synthesis.md]]
+**Links:** [[docs/08-mps-geometry.md]] · [[docs/12-eigensolvers.md]] · [[docs/05-krylov.md]] · [[docs/06-time-stepping.md]] · [[docs/14-synthesis.md]]

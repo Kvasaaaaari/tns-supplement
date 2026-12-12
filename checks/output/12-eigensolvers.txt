@@ -1,4 +1,4 @@
-# 10-eigensolvers
+# 12-eigensolvers
 
 - Julia 1.13.2
 - ITensors 0.9.32

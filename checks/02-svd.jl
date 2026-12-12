@@ -333,5 +333,63 @@ for D in (100, 10_000, 1_000_000)
         "χ_exact = $χ_ht, ln χ = $(round(log(χ_ht); sigdigits = 4)) ≤ bound $(round(bound_logχ; sigdigits = 4))")
 end
 
+# ---------------------------------------------------------------------------
+sec("8. Multiplet slicing at degenerate singular values and ITensors.factorize dispatch")
+
+# 8a. Degenerate triplet (σ = 1e-5, weight 1e-10 per state) sliced by maxdim=2
+# under two distinct O(1e-16) perturbations: Wedin gap δ = 0 amplifies 1e-16 -> O(1e-5).
+let σ_deg = 1e-5
+    U0 = Matrix(qr(randn(4, 4)).Q)
+    V0 = Matrix(qr(randn(4, 4)).Q)
+    A0 = U0 * Diagonal([1.0, σ_deg, σ_deg, σ_deg]) * V0'
+    E1 = 1e-16 * randn(4, 4)
+    E2 = 1e-16 * randn(4, 4)
+    F1 = svd(A0 + E1)
+    F2 = svd(A0 + E2)
+    trunc(F, k) = F.U[:, 1:k] * Diagonal(F.S[1:k]) * F.Vt[1:k, :]
+    diff_slice = norm(trunc(F1, 2) - trunc(F2, 2))
+    diff_below = norm(trunc(F1, 1) - trunc(F2, 1))
+    diff_full  = norm(trunc(F1, 4) - trunc(F2, 4))
+    row("multiplet slicing (σ_deg = 1e-5, ‖E‖ ~ 1e-16)", "")
+    row("  sliced inside triplet (k = 2) ‖A₁-A₂‖_F", fmt(diff_slice), "O(σ_deg) = O(√cutoff) amplification")
+    row("  kept below triplet    (k = 1) ‖A₁-A₂‖_F", fmt(diff_below), "separated gap δ ≈ 1")
+    row("  kept full triplet     (k = 4) ‖A₁-A₂‖_F", fmt(diff_full), "no slicing")
+end
+
+# 8b. ITensors.factorize dispatch threshold at cutoff = 1e-12:
+# cutoff > 1e-12 selects eigen(A*A') (squaring κ), cutoff <= 1e-12 selects svd,
+# untruncated selects qr (including block-sparse QN tensors).
+let κ_f = 1e6
+    σ_true = [1.0, 1e-2, 1e-4, 1 / κ_f]
+    U_f = Matrix(qr(randn(4, 4)).Q)
+    V_f = Matrix(qr(randn(4, 4)).Q)
+    M_f = U_f * Diagonal(σ_true) * V_f'
+    i1 = Index(4, "row"); i2 = Index(4, "col")
+    T_f = ITensor(M_f, i1, i2)
+    L_eig, R_eig, spec_eig = factorize(T_f, i1; cutoff = 1e-11, ortho = "left")  # > 1e-12 -> eigen
+    L_svd, R_svd, spec_svd = factorize(T_f, i1; cutoff = 1e-13, ortho = "left")  # <= 1e-12 -> svd
+    L_qr, R_qr = factorize(T_f, i1; ortho = "left")                              # untruncated -> qr
+    # Compare smallest kept singular value accuracy (eigen route drops σ=1e-6 since 1e-12 < 1e-11,
+    # so also test κ=1e7 with cutoff=1e-10 vs svd vs explicit which_decomp="eigen" at cutoff=0)
+    σ_eig0 = sqrt.(max.(0.0, sort(eigvals(Symmetric(M_f' * M_f)); rev = true)))
+    _, _, spec_e0 = factorize(T_f, i1; cutoff = 0.0, which_decomp = "eigen", ortho = "left")
+    _, _, spec_s0 = factorize(T_f, i1; cutoff = 0.0, which_decomp = "svd", ortho = "left")
+    err_eig_smin = abs(sqrt(spec_e0.eigs[end]) - σ_true[end]) / σ_true[end]
+    err_svd_smin = abs(sqrt(spec_s0.eigs[end]) - σ_true[end]) / σ_true[end]
+    row("factorize(κ = 1e6) default dispatch", "")
+    row("  cutoff = 1e-11 (>1e-12, eigen route) kept rank", string(length(spec_eig.eigs)),
+        "recon err = $(fmt(norm(L_eig * R_eig - T_f)))")
+    row("  cutoff = 1e-13 (≤1e-12, svd route)   kept rank", string(length(spec_svd.eigs)),
+        "recon err = $(fmt(norm(L_svd * R_svd - T_f)))")
+    row("  untruncated (qr route)               recon err", fmt(norm(L_qr * R_qr - T_f)))
+    row("  which_decomp=\"eigen\" rel.err σ_min (κ=1e6)", fmt(err_eig_smin))
+    row("  which_decomp=\"svd\"   rel.err σ_min (κ=1e6)", fmt(err_svd_smin))
+    # Verify block-sparse QN factorize untruncated QR works directly
+    qs = siteinds("S=1/2", 2; conserve_qns = true)
+    Tq = random_itensor(QN(), qs[1], dag(qs[2]))
+    Lq, Rq = factorize(Tq, qs[1]; ortho = "left")
+    row("  QN block-sparse untruncated factorize (qr) err", fmt(norm(Lq * Rq - Tq)))
+end
+
 sep()
 println("\nend of 02-svd.jl")

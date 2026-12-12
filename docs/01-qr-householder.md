@@ -18,19 +18,11 @@ chapters: "1"
 *Part I, Chapter 1 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> This review is a standalone study of the linear-solver stack used in the imaginary-time evolution project. Two operator classes organise the whole text (synthesised in Chapter 12, [[docs/12-synthesis.md]]): a Hermitian positive definite (HPD) implicit trapezoid system and a non-normal Gauss–Legendre collocation stage system. Both are too large to form explicitly in production, where the state is a matrix-product state (MPS) and the solve proceeds by projected, iterative local steps; dense direct solves appear only as small-$N$ references.
+> This review is a standalone study of the linear-solver stack in the imaginary-time evolution project. Two operator classes organise the stack (synthesised in Chapter 14, [[docs/14-synthesis.md]]): a Hermitian positive definite (HPD) implicit trapezoid system and a non-normal Gauss–Legendre collocation stage system. Both are too large to form explicitly in production, where states are matrix-product states (MPS) solved by projected local iterations; dense factorisations serve only as small-$N$ references.
 >
-> This chapter builds the orthonormal-factorization vocabulary that every later chapter reuses: full and reduced QR, Gram–Schmidt and its orthogonal projector $P_j$ (which becomes the Arnoldi orthogonalisation step in Chapter 5, §1), Householder reflectors, backward stability, and linear least squares versus the normal equations. QR and Householder reflectors share one worked example and one stability argument, so they form one chapter; Section 5 bridges to both operator classes of Part II.
+> This chapter builds the orthonormal-factorization vocabulary reused across Parts I–III: full and reduced QR, Gram–Schmidt and its orthogonal projector $P_j$ (which becomes the Arnoldi orthogonalisation step in Chapter 5, §1), Householder reflectors, backward stability, and linear least squares versus the normal equations.
 
-Every implicit trapezoid step of the source project solves a shifted linear system (Chapter 6, §1, Eq. (1); derivation and MPS realisation in [docs/trapezoid.md](../../imaginary_time_evo/docs/trapezoid.md))
-
-$$
-(a_0\hat I+a_1\hat H)|x\rangle=|b\rangle ,
-$$
-
-where $\hat H$ is a Hermitian Hamiltonian, $c=\Delta\tau/2$ is half the imaginary-time step $\Delta\tau$, $s$ is a spectral shift (fixed to the ground-state energy $E_0$ in safe benchmarks, or updated dynamically in thermal runs), and $a_0=1-cs$, $a_1=c$. A second path in the source project solves a coupled $p$-stage Gauss–Legendre collocation system whose operator is non-normal with complex eigenvalues ([docs/spectral.md](../../imaginary_time_evo/docs/spectral.md)). For a general dense $A$, the standard backward-stable direct solver is a **QR factorization**; when $A$ is HPD, Cholesky is cheaper by a factor of four. In the production MPS calculation $\hat H$ is an MPO and the global matrix is never formed, yet the QR machinery returns in two places: orthogonal projectors drive the local Krylov (Arnoldi/GMRES) basis, and local QR factorizations maintain the MPS canonical gauge.
-
-The presentation follows Lectures 7–10 and 16 of Trefethen & Bau; equation numbers in parentheses are local, and references such as "Trefethen–Bau (10.5)" point to the book.
+In production MPS runs, global matrices are never formed, yet QR returns in two places: orthogonal projectors build local Krylov (Arnoldi/GMRES) bases, and local QR factorisations maintain the MPS canonical gauge (detailed in §5 and Chapter 8). The presentation follows Lectures 7–10 and 16 of Trefethen & Bau; equation numbers in parentheses are local unless explicitly prefixed by "Trefethen–Bau".
 
 **Notation.** $A\in\mathbb C^{m\times n}$ with $m\ge n$; $A^*=\overline A^{\mathsf T}$ is the conjugate transpose; $\|x\|_2=(x^*x)^{1/2}$ is the Euclidean norm; $e_1=(1,0,\dots,0)^{\mathsf T}$ is the first canonical basis vector of the conformal dimension; $\varepsilon_{\mathrm{mach}}$ is unit roundoff; $\kappa_2(A)=\|A\|_2\|A^{-1}\|_2$ (for square nonsingular $A$, or $\sigma_1(A)/\sigma_n(A)$ for full-column-rank rectangular $A$) is the spectral condition number.
 
@@ -38,7 +30,7 @@ The presentation follows Lectures 7–10 and 16 of Trefethen & Bau; equation num
 
 ## 1. QR factorization
 
-A **QR factorization** of $A\in\mathbb C^{m\times n}$ ($m\ge n$) writes
+Solving dense linear systems and least-squares problems stably requires rewriting $A$ in an orthonormal basis without squaring its condition number. A **QR factorization** of $A\in\mathbb C^{m\times n}$ ($m\ge n$) writes
 
 $$
 A=QR,
@@ -62,7 +54,7 @@ $$
 
 Both forms carry the same information; the reduced one is convenient when $m\gg n$.
 
-The defining property is not the matrix equation but the nested column spaces:
+Its geometric content is the nested sequence of column spaces:
 
 $$
 \operatorname{span}\{q_1,\dots,q_j\}
@@ -122,7 +114,7 @@ r_{jj}&=\|v\|_2, & q_j&=v/r_{jj},
 \tag{7}
 $$
 
-The operations agree in exact arithmetic, but in floating point $v$ is orthogonalised against each *computed* $q_i$ sequentially. MGS loses orthogonality far more slowly than CGS (Trefethen–Bau, Figure 9.1) but is still not unconditionally stable: $\|\hat Q^*\hat Q-I_n\|_2$ grows as $O(\kappa_2(A)\varepsilon_{\mathrm{mach}})$. Householder QR avoids this dependence on $\kappa_2(A)$ by using unitary transformations instead of projections onto computed basis vectors.
+The operations agree in exact arithmetic, but in floating point $v$ is orthogonalised against each *computed* $q_i$ sequentially. Orthogonality still degrades with conditioning, though far less severely than in CGS: $\|\hat Q^*\hat Q-I_n\|_2$ grows as $O(\kappa_2(A)\varepsilon_{\mathrm{mach}})$ for MGS versus $O(\kappa_2(A)^2\varepsilon_{\mathrm{mach}})$ for CGS (Trefethen–Bau, Figure 9.1). Householder QR eliminates this $\kappa_2(A)$ dependence by applying unitary triangularisation from the left instead of projecting columns onto previously computed basis vectors.
 
 **Projector form and the bridge to Arnoldi.** Let $Q_{j-1}=[q_1,\dots,q_{j-1}]\in\mathbb C^{m\times(j-1)}$ collect the orthonormal columns computed so far. The orthogonal projector onto $\operatorname{span}\{q_1,\dots,q_{j-1}\}^\perp$ has two algebraically identical representations:
 
@@ -145,7 +137,7 @@ The two expressions agree in exact arithmetic because $q_i^*q_k=\delta_{ik}$ kil
 
 ### 3.1 Reflection is twice projection
 
-Let $v\in\mathbb C^m$ be nonzero and let $\mathcal H=\{y\in\mathbb C^m:v^*y=0\}$ be the hyperplane orthogonal to $v$. The orthogonal projection onto $\mathcal H$ is
+Instead of orthogonalising columns sequentially via Gram–Schmidt, Householder QR reduces $A$ to upper-triangular form by multiplying on the left with unitary reflectors $F_k$, keeping orthogonality at $O(\varepsilon_{\mathrm{mach}})$ independent of $\kappa_2(A)$. Let $v\in\mathbb C^m$ be nonzero and let $\mathcal H=\{y\in\mathbb C^m:v^*y=0\}$ be the hyperplane orthogonal to $v$. The orthogonal projection onto $\mathcal H$ is
 
 $$
 P=I-\frac{vv^*}{v^*v}.
@@ -170,7 +162,7 @@ F^*F=I,
 \tag{11}
 $$
 
-with eigenvalue $+1$ on the hyperplane $\mathcal H$ and $-1$ along $v$; hence $\det F=-1$ — a reflection, not a rotation. (A Givens rotation, the other elementary unitary, has determinant $+1$.)
+with eigenvalue $+1$ on the hyperplane $\mathcal H$ and $-1$ along $v$, so $\det F=-1$ (a reflection, whereas a Givens rotation has determinant $+1$).
 
 ![A Householder reflection|621](figures/householder-reflection.png)
 
@@ -186,7 +178,7 @@ Fx=\begin{bmatrix}\|x\|\\0\\\vdots\\0\end{bmatrix}
 \tag{12}
 $$
 
-For stability the book uses $Fx=-s\|x\|e_1$ with $s=\operatorname{sign}(x_1)$: the sign selects one of the two reflectors that zero the column, fixing the sign of the diagonal entry, and both choices give a valid factorization of the same $A$. Set
+For numerical stability we choose $Fx=-s\|x\|e_1$ with $s=\operatorname{sign}(x_1)$: the sign picks whichever of the two reflectors moves $x$ farther, fixing the diagonal sign while yielding a valid factorization of $A$. Set
 
 $$
 \alpha=\|x\|_2,
@@ -246,7 +238,7 @@ $$
 \tag{18}
 $$
 
-The second expression can be arbitrarily small — if $x$ is nearly parallel to $e_1$ it is a difference of nearly equal vectors — and normalising it amplifies the rounding error in $x$ (e.g. the $1/v^* v$ term). The first choice satisfies $\|v\|_2\ge\sqrt2\,\|x\|_2>\|x\|_2$, so its normalisation is harmless: reflect the long way to avoid cancellation.
+When $x$ is nearly parallel to $e_1$, the second choice subtracts two nearly equal vectors, causing catastrophic cancellation in $v_1 = x_1 - s\alpha$ that destroys the relative directional accuracy of $v$ before normalisation. The first choice guarantees $\|v\|_2\ge\sqrt2\,\|x\|_2>\|x\|_2$, avoiding cancellation altogether: reflect the long way.
 
 ![The two possible reflections](figures/householder-two-reflections.png)
 
@@ -397,7 +389,7 @@ For a square matrix this is $4n^3/3+O(n^2)$, the same leading term Trefethen–B
 
 ## 4. Stability, least squares, and what QR guarantees
 
-Householder QR is **backward stable**. Let $\hat v_k$ be the computed reflector vectors, let
+An algorithm is **backward stable** if its computed result is the exact answer to a nearby problem $A+\delta A$ with $\|\delta A\|_2/\|A\|_2 = O(\varepsilon_{\mathrm{mach}})$ (formalised in Chapter 3, §3). Unlike Gaussian elimination without pivoting, which can suffer exponential element growth, Householder QR is unconditionally backward stable. Let $\hat v_k$ be the computed reflector vectors, let
 
 $$
 \hat Q=\hat F_1\hat F_2\cdots\hat F_n,
@@ -449,13 +441,13 @@ Solving a square system $Ax=b$ factors $A=QR$, computes $y=Q^*b$ by (25), and ba
 > \tag{30}
 > $$
 >
-> where $C$ is a modest low-degree polynomial in $n$.
+> where $C$ is a low-degree polynomial in $m, n$ (typically $O(mn)$ in worst-case bounds).
 
-The accuracy of the solve is thus governed by the conditioning of $A$, not by the QR algorithm — which is where the discussion becomes problem-specific (Chapter 3).
+Solve accuracy is therefore set by the conditioning of $A$, which Chapter 3 analyses in detail.
 
 ### 4.1 Least squares versus the normal equations
 
-For an overdetermined system $Ax\approx b$ with $A\in\mathbb C^{m\times n}$ ($m\ge n$, full column rank) and $b\in\mathbb C^m$, the reduced QR factorization $A=\hat Q\hat R$ turns the Euclidean residual into an orthogonal sum. Since $\hat Q\hat Q^*$ projects orthogonally onto $\operatorname{col}(A)$ and $I_m-\hat Q\hat Q^*$ onto $\operatorname{col}(A)^\perp$, decomposing $b=\hat Q\hat Q^*b+(I_m-\hat Q\hat Q^*)b$ gives
+For an overdetermined system $Ax\approx b$ with $A\in\mathbb C^{m\times n}$ ($m\ge n$, full column rank), forming the textbook **normal equations** $A^*Ax=A^*b$ squares the spectral condition number ($\kappa_2(A^*A)=\kappa_2(A)^2$) and loses up to half the working digits. Working directly on $A$ via reduced QR ($A=\hat Q\hat R$) avoids forming $A^*A$ by splitting the Euclidean residual orthogonally: since $\hat Q\hat Q^*$ projects onto $\operatorname{col}(A)$ and $I_m-\hat Q\hat Q^*$ onto $\operatorname{col}(A)^\perp$, decomposing $b=\hat Q\hat Q^*b+(I_m-\hat Q\hat Q^*)b$ gives
 
 $$
 \|Ax-b\|_2^2
@@ -468,9 +460,7 @@ $$
 \tag{31}
 $$
 
-The second term does not depend on $x$, so the unique least-squares minimiser solves the upper-triangular system $\hat Rx=\hat Q^*b$. Geometrically, $A x=\hat Q\hat Rx=\hat Q\hat Q^*b$ is the orthogonal projection of $b$ onto $\operatorname{col}(A)$.
-
-Multiplying $\hat Rx=\hat Q^*b$ on the left by $\hat R^*=A^*\hat Q$ yields the **normal equations** $A^*Ax=A^*b$. Algebraically the two systems have the same unique solution; numerically they do not. Because the singular values of $A^*A$ are the squares of the singular values of $A$, forming $A^*A$ squares the spectral condition number:
+Because the second term is independent of $x$, the unique least-squares minimiser solves the upper-triangular system $\hat Rx=\hat Q^*b$, projecting $b$ orthogonally onto $\operatorname{col}(A)$. Multiplying on the left by $\hat R^*=A^*\hat Q$ recovers the normal equations $A^*Ax=A^*b$, which agree algebraically while squaring the sensitivity numerically:
 
 > [!important] Normal-equations conditioning penalty
 > For full-column-rank $A\in\mathbb C^{m\times n}$,
@@ -482,7 +472,7 @@ Multiplying $\hat Rx=\hat Q^*b$ on the left by $\hat R^*=A^*\hat Q$ yields the *
 > \tag{32}
 > $$
 >
-> Solving $A^*Ax=A^*b$ via Cholesky incurs forward error governed by $\kappa_2(A)^2\varepsilon_{\mathrm{mach}}$ and loses up to twice as many digits as Householder QR (which works directly on $A$, with forward error governed by $\kappa_2(A)\varepsilon_{\mathrm{mach}}$ when the residual is small).
+> Solving $A^*Ax=A^*b$ via Cholesky incurs forward error governed by $\kappa_2(A)^2\varepsilon_{\mathrm{mach}}$, whereas Householder QR works directly on $A$ and stays governed by $\kappa_2(A)\varepsilon_{\mathrm{mach}}$ whenever the residual satisfies $\|b-Ax\|_2/(\|A\|_2\|x\|_2)\lesssim 1/\kappa_2(A)$ (for larger residuals, the problem's own $\kappa_2(A)^2\tan\theta$ sensitivity enters).
 
 Chapters 2 (§6, for the `"recursive"` $A^*A$ SVD fallback) and 4 (§1 and §3, for linear solves) measure this $\kappa_2^2$ degradation directly.
 
@@ -503,7 +493,7 @@ QR costs twice LU and four times Cholesky; it buys unconditional backward stabil
 
 ## 5. Bridge to the rest of the review
 
-The source project generates two linear-system classes of different character (synthesised in Chapter 12, [[docs/12-synthesis.md]]). The first is the implicit trapezoid step (Chapter 6, §1, Eq. (1)):
+The source project generates two linear-system classes of different character (synthesised in Chapter 14, [[docs/14-synthesis.md]]). The first is the implicit trapezoid step (Chapter 6, §1, Eq. (1)):
 
 $$
 A\,|x\rangle=|b\rangle,
@@ -536,9 +526,9 @@ $$
 
 where $g(\lambda)=\bigl(1-c(\lambda-s)\bigr)/\bigl(1+c(\lambda-s)\bigr)$ is the trapezoid amplification factor. Fixed-$s=E_0$ benchmarks sit safely at $\lambda_{\min}(A)=1$, whereas a dynamic Rayleigh-quotient shift $s=E[\psi]>E_0$ (used in thermal METTS runs) remains positive definite only while $s<E_0+2/\Delta\tau$; at $c(s-E_0)=1$ the matrix is singular, and above it $A$ is indefinite. Even inside the HPD window, $\kappa_2(A)$ grows linearly in $c\,\Delta E$, so "nonsingular" and "well conditioned" remain distinct statements.
 
-The second operator class in Table 2.4 is the $p$-stage Gauss–Legendre collocation system (`src/spectral.jl:455-637`, and Chapter 7, §1). Even though $\hat H$ is Hermitian, coupling $\hat H$ to the non-normal stage matrices produces a **non-normal** operator with a complex spectrum and an indefinite symmetric part in the coefficient basis. Cholesky and conjugate gradients do not apply there; GMRES (built on the Arnoldi projector (8)) is mandatory.
+The second operator class is the $p$-stage Gauss–Legendre collocation system (`../imaginary_time_evo/src/spectral.jl:700-903`; Chapter 7, §1). Even though $\hat H$ is Hermitian, coupling $\hat H$ to the non-normal stage matrices produces a **non-normal** operator with a complex spectrum and an indefinite symmetric part in the coefficient basis. Cholesky and conjugate gradients do not apply there; GMRES (built on the Arnoldi projector (8)) is mandatory.
 
-For a small dense $\hat H$, Cholesky is the natural solver of (33) when $s<E_0+1/c$ and Householder QR is the general fallback for both operator classes; the dense path appears in the source project only as a small-$N$ reference. At large $N$ the global matrix is never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and the solve is a two-site DMRG sweep of local projected problems, each solved iteratively (GMRES) and split by a truncated SVD. The Householder lesson — **implicit $Q$ and orthonormal local updates** — survives structurally: no global $Q$ is ever formed, and every gauge move uses local orthonormal factorizations via `ITensors.factorize` (`~/.julia/packages/ITensors/rRwEF/src/tensor_operations/matrix_decomposition.jl:761-877`, dispatching to `factorize_qr` at `572-589` when no truncation is requested and `ortho != "none"`, `816-817`) called by `ITensorMPS.orthogonalize!` (`~/.julia/packages/ITensorMPS/Ebt09/src/abstractmps.jl:1609-1659`, lines `1628` and `1649`) to hold the canonical gauge (Chapter 8, §2). Chapters 3–5 turn (8) and (34) into conditioning, attainable-accuracy, and Krylov language; Chapters 6–9 follow both operator classes into production; Chapters 10–12 cover eigensolvers, exponentiation/TDVP, and the synthesis.
+For small dense $\hat H$, Cholesky solves (33) when $s<E_0+1/c$ and Householder QR serves as the general fallback for small-$N$ references. At production chain lengths, global matrices are never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and each step runs two-site DMRG sweeps with local GMRES solves and truncated SVD retractions. The Householder principle—implicit $Q$ and orthonormal local updates—carries over directly: `ITensorMPS.orthogonalize!` (`ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659`) delegates gauge moves to local QR via `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877`) whenever no truncation is requested (Chapter 8, §2).
 
 ---
 
@@ -547,7 +537,7 @@ For a small dense $\hat H$, Cholesky is the natural solver of (33) when $s<E_0+1
 Chapter 1 carries no standalone Julia script in `checks/`; its quantitative statements have two traceable sources:
 
 - **Worked $3\times 3$ example (Eqs. (21)–(24)).** Exact rational arithmetic, verifiable directly by hand: $Q^*Q=I_3$, $QR=A$, $\det Q=(-1)^2=1$, and $\det R=(-5)(-5)(-9/5)=-45=\det A$.
-- **$50\times 50$ backward-stability vs. factor-error experiment (Eq. (29)).** Quoted verbatim from Trefethen & Bau, Lecture 16 (pp. 117–118), for a $50\times 50$ product $A=QR$ of a random orthogonal $Q$ and an exponentially graded upper-triangular $R$ in IEEE double precision. The $\kappa_2(A)^2$ normal-equations loss of Eq. (32) is verified numerically in this vault in `checks/02-svd.jl` (Chapter 2, §6) and `checks/03-conditioning.jl` (Chapter 3, §3).
+- **$50\times 50$ backward-stability vs. factor-error experiment (Eq. (29)).** Quoted verbatim from Trefethen & Bau, Lecture 16 (pp. 117–118), for a $50\times 50$ product $A=QR$ of a random orthogonal $Q$ and an exponentially graded upper-triangular $R$ in IEEE double precision. The $\kappa_2(A)^2$ normal-equations loss of Eq. (32) is verified numerically in `checks/02-svd.jl` (Chapter 2, §6) and `checks/03-conditioning.jl` (Chapter 3, §3).
 
 ---
 
@@ -560,7 +550,7 @@ Chapter 1 carries no standalone Julia script in `checks/`; its quantitative stat
 - Reduced QR solves full-rank least squares via $\hat Rx=\hat Q^*b$ with sensitivity $\kappa_2(A)$, avoiding the $\kappa_2(A)^2$ conditioning penalty of the normal equations $A^*Ax=A^*b$.
 - In the source stack, the trapezoid operator is HPD only under the safe-shift condition $s<E_0+2/\Delta\tau$ (with $\kappa_2=1+c\Delta E$ at $s=E_0$), while the Gauss–Legendre stage operator is non-normal with complex spectrum; the Householder principle survives locally via QR-based `orthogonalize!`.
 
-Next: [[docs/02-svd.md]] (singular values, Eckart–Young, and MPS truncation), then [[docs/05-krylov.md]] (where the projector $P_j$ drives Arnoldi and GMRES). Hub: [[000_Index_MOC.md]].
+Next: [[docs/02-svd.md]] (singular values, Eckart–Young, and MPS truncation), then [[docs/05-krylov.md]] (where the projector $P_j$ drives Arnoldi and GMRES). Index: [[000_Index_MOC.md]].
 
 ---
 
@@ -569,5 +559,5 @@ Next: [[docs/02-svd.md]] (singular values, Eckart–Young, and MPS truncation), 
 - L. N. Trefethen and D. Bau III, *Numerical Linear Algebra*, SIAM, 1997, Lectures 7–10 and 16; Figures 1–2 reproduce their Figs. 10.1–10.2.
 - G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., 2013, §5.1–5.3 (Householder QR and its stability).
 - LAPACK `geqrf` (Householder QR) and `ormqr` (implicit $Q$).
-- Installed package anchors (ITensors 0.9.32, ITensorMPS 0.4.2): `ITensors/rRwEF/src/tensor_operations/matrix_decomposition.jl:572-589,761-877`; `ITensorMPS/Ebt09/src/abstractmps.jl:1609-1659`.
+- Package source anchors: `ITensors 0.9.32` (`src/tensor_operations/matrix_decomposition.jl:572-589,761-877`); `ITensorMPS 0.4.2` (`src/abstractmps.jl:1609-1659`).
 - Source-project context: [docs/trapezoid.md](../../imaginary_time_evo/docs/trapezoid.md), [docs/spectral.md](../../imaginary_time_evo/docs/spectral.md), [ref/custom_linsolver.md](../../imaginary_time_evo/ref/custom_linsolver.md), [test/mps_bench/README.md](../../imaginary_time_evo/test/mps_bench/README.md), [AGENTS.md](../../imaginary_time_evo/AGENTS.md).

@@ -20,7 +20,7 @@ chapters: "4"
 *Part I, Chapter 4 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> Chapter 2 decomposed a general matrix into gains and directions (`SVD`), and Chapter 3 established norms, $\kappa_2(A)$, backward error, and formal $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$. For a Hermitian matrix the eigenproblem is stronger in one decisive way: it is *variational*. The extreme eigenvalues bound every Rayleigh quotient, and the eigenvalues of a subspace compression interlace those of the full operator — keeping isometric projections at least as well conditioned as $A$ itself. That bracket is what makes power iteration, shift-and-invert, and local Krylov solves meaningful.
+> Chapter 2 decomposed a general matrix into gains and directions (`SVD`), and Chapter 3 established norms, $\kappa_2(A)$, backward error, and formal $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$. Hermitian eigenproblems carry an extra structural guarantee: they are *variational*. Extreme eigenvalues bound every Rayleigh quotient, and eigenvalues of an isometric subspace compression interlace those of the full operator, keeping isometric projections at least as well conditioned as $A$ itself. That bracket underpins power iteration, shift-and-invert, and local Krylov solves.
 >
 > The chapter closes with the contrast that drives Part II: for a non-normal operator such as the Gauss–Legendre stage system (Chapter 7, §1), none of the variational guarantees survive.
 
@@ -52,7 +52,7 @@ The degeneracy already illustrates the central subspace theme of this review: th
 
 ## 2. The variational characterisation
 
-For any nonzero $x\in\mathbb C^n$, define the **Rayleigh quotient**
+For large Hamiltonians where full diagonalisation is infeasible, extreme eigenvalues must be characterised by scalar optimisation over subspaces. For any nonzero $x\in\mathbb C^n$, define the **Rayleigh quotient**
 
 $$
 R(x)=\frac{x^{*}Ax}{x^{*}x}.
@@ -81,7 +81,7 @@ with equality exactly at eigenvectors for $\lambda_1$ or $\lambda_n$. The min–
 
 *Proof.* For the min–max form, taking $\mathcal S=\operatorname{span}\{u_1,\dots,u_k\}$ gives $\max_{x\in\mathcal S\setminus\{0\}}R(x)=\lambda_k$, so the minimum over all $k$-dimensional subspaces is at most $\lambda_k$. Conversely, any $k$-dimensional $\mathcal S$ intersects $\operatorname{span}\{u_k,\dots,u_n\}$ (dimension $n-k+1$) in at least one nonzero vector $x$, and $R(x)\ge\lambda_k$ on that span. Applying the same argument to $-A$ gives the max–min characterisation. $\square$
 
-Three corollaries are used repeatedly:
+Equation (5) yields three corollaries used across Parts II–III:
 
 1. **Monotonicity.** If $A\le B$ in the Loewner order ($x^*Ax\le x^*Bx$ for all $x$), then $R_A(x)\le R_B(x)$, so $\lambda_k(A)\le\lambda_k(B)$ for every $k$.
 2. **Inclusion.** Let $\mathcal V\subset\mathbb C^n$ be any $k$-dimensional subspace with orthonormal basis $V\in\mathbb C^{n\times k}$ ($V^*V=I_k$). Because every unit vector in $\mathcal V$ has the form $x=Vy$ with $\|y\|_2=1$ and $R(Vy)=y^*(V^*AV)y$, applying (4) over $y\in\mathbb C^k\setminus\{0\}$ immediately brackets every eigenvalue $\theta_j$ of $V^*AV$ inside $[\lambda_1,\lambda_n]$. Section 3 sharpens inclusion to full interlacing.
@@ -91,7 +91,7 @@ Three corollaries are used repeatedly:
 
 ## 3. Interlacing, symmetry sectors, and isometric conditioning
 
-Let $A_r$ be a principal $(n-1)\times(n-1)$ submatrix obtained by deleting one row and the corresponding column of $A$, with eigenvalues $\mu_1\le\dots\le\mu_{n-1}$. Applying Courant–Fischer (5) inside the coordinate subspace $\mathcal C\cong\mathbb C^{n-1}$ gives both directions at once: every $k$-dimensional $\mathcal S\subset\mathcal C$ is also in $\mathbb C^n$ (hence $\mu_k\ge\lambda_k$), and every $(n-k)$-dimensional $\mathcal T\subset\mathcal C$ gives $\mu_k\le\max_{\mathcal T}\dots\le\lambda_{k+1}$:
+A recurring question in local subspace methods (and in MPS canonical gauge, Chapter 8) is whether restricting a Hermitian operator to a smaller subspace can worsen its spectrum or condition number. Deleting one row and the corresponding column of $A$ produces a principal $(n-1)\times(n-1)$ submatrix $A_r$ with eigenvalues $\mu_1\le\dots\le\mu_{n-1}$. Applying Courant–Fischer (5) inside the coordinate subspace $\mathcal C\cong\mathbb C^{n-1}$ gives both directions at once: every $k$-dimensional $\mathcal S\subset\mathcal C$ is also in $\mathbb C^n$ (hence $\mu_k\ge\lambda_k$), and every $(n-k)$-dimensional $\mathcal T\subset\mathcal C$ gives $\mu_k\le\max_{\mathcal T}\dots\le\lambda_{k+1}$:
 
 > [!important] Cauchy interlacing
 > $$
@@ -137,11 +137,11 @@ For a nontrivial $n=16$ test directly relevant to Part II, treat the 4-site open
 | $10^{-4}$ | $0.99992929,\ 1.00007071$ | $1.41\times10^{-4}$ |
 | $10^{-6}$ | $0.99999929,\ 1.00000071$ | $1.41\times10^{-6}$ |
 
-The *projector* onto the 2-dimensional pair is well conditioned (gap $2$ to $\lambda=3$), whereas individual eigenvectors inside it rotate arbitrarily under $O(t)$ perturbations — the Hermitian specialisation of Wedin's theorem (Chapter 2, Eq. (9)).
+The *projector* onto the 2-dimensional pair is well conditioned (gap $2$ to $\lambda=3$), whereas individual eigenvectors inside it rotate arbitrarily under $O(t)$ perturbations — the Hermitian specialisation of Wedin's theorem (Chapter 2, Eq. (9)). Chapter 9 shows how `ITensors.jl` enforces Abelian block-diagonalisation structurally via flux-conserving `QNIndex` storage so truncation and Krylov updates cannot leak amplitude across sectors.
 
 ## 4. Rayleigh–Ritz, residuals, and Galerkin
 
-Given a subspace $\mathcal V$ with orthonormal basis $V\in\mathbb C^{n\times k}$ ($V^{*}V=I_k$), the **Rayleigh–Ritz** approximation diagonalises the compressed matrix $A_{\mathcal V}=V^{*}AV$:
+When an iterative solver builds a $k$-dimensional subspace $\mathcal V$ with orthonormal basis $V\in\mathbb C^{n\times k}$ ($V^{*}V=I_k$), **Rayleigh–Ritz** extracts approximate eigenpairs by diagonalising the small compressed matrix $A_{\mathcal V}=V^{*}AV$ and certifies their accuracy through the residual norm:
 
 $$
 A_{\mathcal V}=V^{*}AV,\qquad A_{\mathcal V}y_j=\theta_j y_j,\qquad
@@ -186,7 +186,7 @@ Consistent with §2 Corollary 3, the eigenvalue error ($4.92\times 10^{-4}$) is 
 
 ### 4.1 Galerkin for linear systems and Céa's lemma
 
-For $Ax=b$, the **Galerkin condition** requires the residual to be orthogonal to $\mathcal V$:
+Applying the same residual-orthogonality principle to a linear system $Ax=b$ gives the **Galerkin condition**, requiring $Ax_{\mathcal V}-b$ to be orthogonal to $\mathcal V$:
 
 $$
 V^{*}(Ax_{\mathcal V}-b)=0
@@ -209,7 +209,7 @@ When $A$ is HPD, it defines the energy inner product $\langle u,v\rangle_A=v^{*}
 
 ### 4.2 Petrov–Galerkin
 
-If the trial space $\mathcal V$ and test space $\mathcal W$ differ, the projection condition becomes $W^{*}(AVy-b)=0$. For non-Hermitian $A$ this is often mandatory, but there is no $A$-norm minimisation principle: residuals can oscillate and Ritz values need not lie inside the convex hull of $\sigma(A)$ (the field of values $W(A)$ can extend far beyond $\sigma(A)$, §6). Chapter 5 derives GMRES as the Petrov–Galerkin method with $\mathcal W=A\mathcal V$ that restores residual minimisation in $\|\cdot\|_2$.
+Allowing the test space $\mathcal W$ to differ from the trial space $\mathcal V$ replaces (13) with $W^{*}(AVy-b)=0$. For non-Hermitian $A$ this flexibility becomes necessary when $0 \in W(A)$, where standard Galerkin projection $V^*AV$ can become singular or produce oscillating residuals. Petrov–Galerkin drops the $A$-norm minimisation principle and allows Ritz values outside the convex hull of $\sigma(A)$; Chapter 5 derives GMRES by choosing $\mathcal W=A\mathcal V$, which restores monotone residual minimisation in $\|\cdot\|_2$.
 
 ## 5. Power iteration, shift-and-invert, and what local solvers inherit
 
@@ -234,7 +234,7 @@ g_s(A)=(A-sI)^{-1},
 \tag{15}
 $$
 
-which maps the eigenvalue $\lambda_{\mathrm{near}}$ closest to $s$ to the largest eigenvalue of $g_s(A)$ (**inverse iteration** is the special case $s=0$; **Rayleigh-quotient iteration** updates $s_k=R(x^{(k)})$ at each step to achieve cubic convergence for Hermitian matrices). Conceptually, Part II's implicit trapezoid propagator $(I+c(H-sI))^{-1}(I-c(H-sI))$ with safe shift $s\approx E_0$ acts as a low-pass rational spectral filter closely analogous to (15) (Chapter 6).
+which maps the eigenvalue $\lambda_{\mathrm{near}}$ closest to $s$ to the largest eigenvalue of $g_s(A)$ (**inverse iteration** is the special case $s=0$; **Rayleigh-quotient iteration** updates $s_k=R(x^{(k)})$ at each step to achieve cubic convergence for Hermitian matrices). Part II's implicit trapezoid propagator satisfies the exact rational identity $(I+c(H-sI))^{-1}(I-c(H-sI)) = -I + 2(I+c(H-sI))^{-1}$, linking it directly to the shifted resolvent (15) (Chapter 6).
 
 **Computed on dense $16\times 16$ $H_4$ (`checks/output/04-hermitian.txt`, §5).** For $H_4$ ($E_0=-1.616025$, $E_1=-0.957107$, $E_{\max}=0.75$), power iteration on $M=(E_{\max}+1)I-H_4$ has spectral contraction ratio $\mu_2/\mu_1=0.80424$, whereas shift-and-invert $(H_4-sI)^{-1}$ at $s=E_0-0.1$ has contraction ratio $|(\lambda_1-s)/(\lambda_2-s)|=0.1318$:
 
@@ -251,7 +251,7 @@ Six shifted solves beat twenty unshifted multiplications by more than six orders
 
 ### 5.2 What the local block solvers inherit
 
-In two-site DMRG (Chapters 8–10), the local effective operator is $A_{\mathrm{loc}}=P_{\mathrm{blk}}^{*}HP_{\mathrm{blk}}$, where $P_{\mathrm{blk}}$ is the product basis of $[\text{left bond}]\otimes[\text{site}]\otimes[\text{site}]\otimes[\text{right bond}]$. The `ITensorMPS` eigensolve call (`~/.julia/packages/ITensorMPS/Ebt09/src/dmrg.jl:236-250`) runs Krylov Rayleigh–Ritz (Chapter 5) inside that compressed block:
+In two-site DMRG (Chapters 8–12), the local effective operator is $A_{\mathrm{loc}}=P_{\mathrm{blk}}^{*}HP_{\mathrm{blk}}$, where $P_{\mathrm{blk}}$ is the product basis of $[\text{left bond}]\otimes[\text{site}]\otimes[\text{site}]\otimes[\text{right bond}]$. The `ITensorMPS 0.4.2` eigensolve call (`src/dmrg.jl:236-250`) runs Krylov Rayleigh–Ritz (Chapter 5) inside that compressed block:
 
 - **when the block basis is isometric** (canonical gauge, Chapter 8), (7)–(8) guarantee that local eigenvalues interlace $\sigma(H)$ and, for HPD shifted operators, $\kappa_2(A_{\mathrm{loc}})\le\kappa_2(A)$;
 - **exact local solves** satisfy (11) (eigenproblem) or (14) (HPD linear solve), but across sweeps SVD truncation alters the subspace $\mathcal V$ and invalidates global monotonicity;
@@ -302,11 +302,13 @@ $$
 \tag{19}
 $$
 
-so $\Lambda_\varepsilon(A)$ can reach radius $\kappa_2(X)\varepsilon$ around $\sigma(A)$, rather than Weyl's $\varepsilon$. Testing `J(ζ)` against random $E=10^{-8}\cdot\texttt{randn}(2,2)$ (`checks/output/04-hermitian.txt`, §4): at $\zeta=10^{-4}$ ($\kappa_2(X)=100$, measured $\|E\|_2=1.64\times 10^{-8}$), the Bauer–Fike bound $\kappa_2(X)\|E\|_2=1.64\times 10^{-6}$ brackets the observed shift $3.10\times 10^{-7}$; at $\zeta=10^{-8}$ ($\kappa_2(X)=10^4$, measured $\|E\|_2=1.42\times 10^{-8}$), the bound $1.42\times 10^{-4}$ brackets the observed shift $1.58\times 10^{-5}$.
+so $\Lambda_\varepsilon(A)$ can expand to radius $\kappa_2(X)\varepsilon$ around $\sigma(A)$ rather than Weyl's $\varepsilon$. Testing `J(ζ)` against random $E=10^{-8}\cdot\texttt{randn}(2,2)$ (`checks/output/04-hermitian.txt`, §4) confirms this scaling:
+- at $\zeta=10^{-4}$ ($\kappa_2(X)=100$, $\|E\|_2=1.64\times 10^{-8}$), the Bauer–Fike bound $1.64\times 10^{-6}$ brackets the observed shift $3.10\times 10^{-7}$;
+- at $\zeta=10^{-8}$ ($\kappa_2(X)=10^4$, $\|E\|_2=1.42\times 10^{-8}$), the bound $1.42\times 10^{-4}$ brackets the observed shift $1.58\times 10^{-5}$.
 
 **Ritz values outside the spectrum.** Take $M=\begin{bmatrix}1&100\\0&2\end{bmatrix}$ and $v=(1,0.1)^{\mathsf T}/\sqrt{1.01}$. Then $R(v)=10.91089$, far outside $\sigma(M)=\{1,2\}$, even though the relative residual $\|Mv-R(v)v\|_2/\|M\|_2$ is $8.91\times10^{-3}$. Equivalently, $R(v)=10.91\in\Lambda_\varepsilon(M)$ at $\varepsilon\lesssim \|Mv-R(v)v\|_2$, showing directly how Chapter 3's pseudospectrum contains bogus Ritz values excluded from $[\lambda_1,\lambda_n]$ when $A$ is Hermitian.
 
-For the source project the consequence is structural. The trapezoid operator of Chapter 6 is HPD (for safe shifts), so (7), (8), and (14) hold. The Gauss–Legendre stage operator (Chapter 7, §1) has mode blocks $M(\lambda)=V+\frac{h}{2}(\lambda-s)S$ that are non-normal with complex eigenvalues for every $p\ge 2$ and every shift $s$. The stage solve therefore has neither a minimisation principle nor an eigenvalue bracket and requires GMRES (Chapter 5 and Chapter 7).
+This Hermitian/non-normal split directly separates the two implicit operators of Part II: the trapezoid operator (Chapter 6) is HPD for safe shifts, so (7), (8), and (14) hold, whereas the Gauss–Legendre stage operator (Chapter 7, §1) has non-normal mode blocks $M(\lambda)=V+\frac{h}{2}(\lambda-s)S$ with complex eigenvalues for every $p\ge 2$ and every shift $s$, eliminating variational bounds and requiring GMRES (Chapter 5 and Chapter 7).
 
 ## 7. Checks
 

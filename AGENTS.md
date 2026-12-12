@@ -1,6 +1,6 @@
 # Project instructions
 
-Standalone numerical-linear-algebra monograph (`docs/01..12-*.md`) reviewing `../imaginary_time_evo/` with Julia scripts in `checks/`.
+Standalone numerical-linear-algebra monograph (`docs/01..14-*.md` + `docs/appendix-*.md`) reviewing `../imaginary_time_evo/` with Julia scripts in `checks/`.
 
 Run after edits:
 ```bash

@@ -1,4 +1,4 @@
-# 12-synthesis
+# 14-synthesis
 
 - Julia 1.13.2
 - ITensors 0.9.32
@@ -12,12 +12,16 @@
 Δτ=0.1 Trapezoid [1/1] GMRES                   err=5.337872e-04, dE=6.487668e-04  res=5.836861e-07, ops=48, χ=6
 Δτ=0.1 Trapezoid [1/1] CG                      err=5.337872e-04, dE=6.487668e-04  res=5.836861e-07, ops=42, χ=6
 Δτ=0.1 Stage p=4 :quadrature                   err=7.914943e-06, dE=4.318176e-08  res=7.583381e-06, ops=232, χ_st=10, χ=9
+Δτ=0.1 Stage p=4 :hw                           err=1.728203e-05, dE=6.054023e-08  res=7.583381e-06, ops=232, χ_st=10, χ=8
 Δτ=0.1 Stage p=4 :modal                        err=8.466549e-06, dE=1.519362e-06  res=7.583381e-06, ops=232, χ_st=10, χ=5
+Δτ=0.1 Stage p=4 Radau IIA                     err=8.321162e-06, dE=4.475378e-08  res=7.328707e-06, ops=233, χ_st=10, χ=5
 Δτ=0.1 2-site TDVP (rev=true)                  err=1.628966e-05, dE=1.805918e-07  res=n/a, ops=446, χ=4
 Δτ=1.0 Trapezoid [1/1] GMRES                   err=1.149296e-01, dE=2.705258e-03  res=5.032499e-13, ops=47, χ=8
 Δτ=1.0 Trapezoid [1/1] CG                      err=1.149296e-01, dE=2.705258e-03  res=4.699116e-13, ops=43, χ=8
 Δτ=1.0 Stage p=4 :quadrature                   err=5.036345e-05, dE=2.435447e-06  res=6.863455e-07, ops=272, χ_st=13, χ=11
+Δτ=1.0 Stage p=4 :hw                           err=3.864898e-05, dE=2.383097e-06  res=6.863455e-07, ops=272, χ_st=13, χ=8
 Δτ=1.0 Stage p=4 :modal                        err=5.490103e-03, dE=9.073100e-04  res=6.863455e-07, ops=272, χ_st=13, χ=8
+Δτ=1.0 Stage p=4 Radau IIA                     err=1.287562e-04, dE=9.986941e-06  res=1.129757e-06, ops=285, χ_st=13, χ=8
 Δτ=1.0 2-site TDVP (rev=true)                  err=7.935346e-08, dE=3.489226e-08  res=n/a, ops=426, χ=8
 
 ## 2. Three-pillar convergence check (N=6, Stage p=4 at h=1.0 and DMRG eigenstate)
@@ -30,13 +34,17 @@ pillar3 DMRG N=6 (maxdim=16, cut=1e-14)        |E-E0|=3.108624e-15, var=5.329071
 
 ## 3. Warmed-up wall times (non-deterministic across runs)
 
-Δτ=0.1 Trapezoid [1/1] GMRES: 8.66 ms
-Δτ=0.1 Trapezoid [1/1] CG:    2.39 ms
-Δτ=0.1 Stage p=4 :quadrature: 25.33 ms
-Δτ=0.1 Stage p=4 :modal:      19.82 ms
-Δτ=0.1 2-site TDVP:           32.56 ms
-Δτ=1.0 Trapezoid [1/1] GMRES: 2.72 ms
-Δτ=1.0 Trapezoid [1/1] CG:    2.17 ms
-Δτ=1.0 Stage p=4 :quadrature: 110.76 ms
-Δτ=1.0 Stage p=4 :modal:      17.95 ms
-Δτ=1.0 2-site TDVP:           33.62 ms
+Δτ=0.1 Trapezoid [1/1] GMRES: 8.30 ms
+Δτ=0.1 Trapezoid [1/1] CG:    2.48 ms
+Δτ=0.1 Stage p=4 :quadrature: 25.59 ms
+Δτ=0.1 Stage p=4 :hw:         16.35 ms
+Δτ=0.1 Stage p=4 :modal:      16.98 ms
+Δτ=0.1 Stage p=4 Radau IIA:   12.83 ms
+Δτ=0.1 2-site TDVP:           34.86 ms
+Δτ=1.0 Trapezoid [1/1] GMRES: 3.51 ms
+Δτ=1.0 Trapezoid [1/1] CG:    1.91 ms
+Δτ=1.0 Stage p=4 :quadrature: 110.34 ms
+Δτ=1.0 Stage p=4 :hw:         20.06 ms
+Δτ=1.0 Stage p=4 :modal:      20.04 ms
+Δτ=1.0 Stage p=4 Radau IIA:   20.81 ms
+Δτ=1.0 2-site TDVP:           32.29 ms

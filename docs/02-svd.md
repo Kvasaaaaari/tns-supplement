@@ -19,13 +19,11 @@ chapters: "2"
 *Part I, Chapter 2 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> Chapter 1 produced an orthonormal basis by elimination: $A=QR$, with $Q$ isometric and $R$ triangular. That factorization is about *span*, not about *gain*. This chapter is about gain: the SVD gives the directions in which a matrix stretches, the factors by which it stretches them, and the optimal way to throw away the smallest of those factors. Everything the review later says about bond truncation, about Schmidt coefficients, and about discarded weight is a special case of the material below.
->
-> The chapter is deliberately scoped. It states Eckart–Young precisely enough to see that it does **not** justify a truncation sweep, and it states the perturbation bounds precisely enough to see what a near-degeneracy breaks.
+> Chapter 1 built orthonormal bases by elimination ($A=QR$), exposing column spaces without separating large and small stretching directions. The singular value decomposition (SVD) exposes those gains directly, establishes when rank-$k$ truncation is optimal (and why sequential MPS sweeps are only quasi-optimal), and quantifies how perturbations rotate singular subspaces near degeneracies.
 
 ## 1. The factorization
 
-For $A\in\mathbb C^{m\times n}$ there exist unitary $U\in\mathbb C^{m\times m}$, $V\in\mathbb C^{n\times n}$ and a rectangular diagonal $\Sigma\in\mathbb R^{m\times n}$ with $\sigma_1\ge\sigma_2\ge\dots\ge\sigma_{\min(m,n)}\ge0$ such that
+Where QR reveals the column span of $A$, the SVD simultaneously diagonalises its action between orthonormal input and output bases. For $A\in\mathbb C^{m\times n}$ there exist unitary $U\in\mathbb C^{m\times m}$, $V\in\mathbb C^{n\times n}$ and a rectangular diagonal $\Sigma\in\mathbb R^{m\times n}$ with $\sigma_1\ge\sigma_2\ge\dots\ge\sigma_{\min(m,n)}\ge0$ such that
 
 $$
 A = U\Sigma V^{*},
@@ -92,7 +90,7 @@ The relative errors $|\hat\sigma_i-\sigma_i|/\sigma_i$ for $\sigma_1,\sigma_2$ a
 
 ## 3. Rank, pseudoinverse, and least squares
 
-For $A=U\Sigma V^{*}$ the Moore–Penrose pseudoinverse is
+When $A$ is rank-deficient, the upper-triangular factor $\hat R$ of Chapter 1's QR least-squares solve is singular and minimisers of $\|Ax-b\|_2$ are non-unique. For $A=U\Sigma V^{*}$, the Moore–Penrose pseudoinverse resolves both issues by inverting only the nonzero singular values:
 
 $$
 A^{+}=V\Sigma^{+}U^{*},\qquad
@@ -135,25 +133,24 @@ Let $A_k=\sum_{i\le k}\sigma_i u_iv_i^{*}$ truncate (2) after $k$ terms.
 
 For the Frobenius norm, let $A-B=\sum_{j\ge 1}\sigma_j(A-B)\hat u_j\hat v_j^{*}$ be an SVD of $A-B$. For every $i\ge 1$, the matrix $B_{k+i-1}=B+\sum_{j=1}^{i-1}\sigma_j(A-B)\hat u_j\hat v_j^{*}$ has rank at most $k+i-1$, so the 2-norm bound gives $\sigma_i(A-B)=\|A-B_{k+i-1}\|_2\ge\sigma_{k+i}(A)$. Summing squares yields $\|A-B\|_F^2=\sum_{i\ge 1}\sigma_i(A-B)^2\ge\sum_{i>k}\sigma_i(A)^2$, with equality at $B=A_k$. $\square$
 
-For the example of §2: $\|A-A_1\|_2=\|A-A_1\|_F=\sigma_2=0.4448412$, and $\|A-A_2\|_2=5.8\times10^{-15}$, which is roundoff in the reconstruction, not $\sigma_3=2.4\times10^{-16}$; the difference is the accuracy of the computed factors, not a failure of the theorem.
+For the example of §2, $\|A-A_1\|_2=\|A-A_1\|_F=\sigma_2=0.4448412$, while $\|A-A_2\|_2=5.8\times10^{-15}$ reflects reconstruction roundoff in the computed factors above $\sigma_3=2.4\times10^{-16}$.
 
-**The scope clause.** Equation (6) is a statement about one matrix and one norm. It does not say any of the following, and each omission matters later:
+**Where single-bond optimality stops.** Equation (6) governs one matrix in one norm, which introduces three limits in MPS algorithms:
 
-1. **One bond at a time.** In an MPS the matrix $A$ of (6) is the coefficient tensor reshaped across *one* cut. Optimality holds for that cut with everything else held fixed. It does not survive truncating a second cut: after the first truncation the object being truncated has changed.
-2. **Only at the orthogonality centre.** The reshape of an MPS tensor is the Schmidt matrix of the state only when the tensors on the other side of the cut are isometric (canonical form). Away from the centre, the SVD of a site tensor is an SVD of a factor, not of the state.
-3. **Sequential truncation is quasi-optimal at best.** For an $N$-site tensor train (which has $N-1$ internal cuts), truncating the cuts one after another (what a sweep does) gives an error bounded by
-
+1. **One bond at a time.** In an MPS, $A$ is the state reshaped across a single cut with all other tensors fixed; truncating a second bond acts on a modified tensor, breaking global optimality.
+2. **Only at the orthogonality centre.** Reshaping a site tensor produces the global Schmidt matrix only when all tensors on the opposite side of the cut are isometric (canonical form); away from the centre, an SVD truncates a local factor in a distorted metric.
+3. **Sequential truncation is quasi-optimal.** For an $N$-site tensor train with $N-1$ internal cuts, sequential bond-by-bond truncation satisfies
    $$
    \|x-x_{\mathrm{TT}}\|_F\le\sqrt{N-1}\,\|x-x_{\mathrm{best}}\|_F ,
    \tag{7}
    $$
-   where $x_{\mathrm{best}}$ is the best tensor train of the same ranks (Oseledets 2011; the constant inside the square root is $N-1$, the number of cuts). The bound is the price of doing the cuts independently.
+   where $x_{\mathrm{best}}$ is the optimal tensor train of the same ranks (Oseledets 2011).
 
-Section 7 measures both effects on 4-site tensors ($N=4$, so $\sqrt{N-1}=\sqrt3$): the measured ratio of the sequential error to the best single-bond Eckart–Young error is $1.35$ on average and $2.06$ in the worst of 60 random four-site tensors: the sweep is *not* the one-bond optimum, and it is not claimed to be.
+Section 7 tests (7) on 60 random 4-site tensors ($N=4$, $\sqrt{N-1}=\sqrt3$): sequential sweep error averages $1.35\times$ the best single-bond Eckart–Young error (worst case $2.06\times$), confirming that single-bond optimality does not carry over to a full sweep.
 
 ## 5. Perturbation theory
 
-Let $A$ and $A+E$ have singular values $\sigma_i$ and $\tilde\sigma_i$, both in decreasing order. Applying the 2-norm Eckart–Young theorem (6) to $A+E$ against any rank-$(i-1)$ matrix $B$ gives $\sigma_i(A+E)\le\|(A+E)-B\|_2\le\|A-B\|_2+\|E\|_2$; minimising over $B$ yields $\sigma_i(A+E)\le\sigma_i(A)+\|E\|_2$, and reversing the roles of $A$ and $A+E$ with $-E$ gives the lower bound:
+In iterative and tensor-network algorithms, the matrix passed to `svd` is always perturbed by roundoff, prior truncations, or finite solver residuals, yielding $A+E$ with singular values $\tilde\sigma_i$ in decreasing order. Applying the 2-norm Eckart–Young theorem (6) to $A+E$ against any rank-$(i-1)$ matrix $B$ gives $\sigma_i(A+E)\le\|(A+E)-B\|_2\le\|A-B\|_2+\|E\|_2$; minimising over $B$ yields $\sigma_i(A+E)\le\sigma_i(A)+\|E\|_2$, and reversing the roles of $A$ and $A+E$ with $-E$ gives the lower bound:
 
 > [!important] Weyl (1912)
 > $$
@@ -161,9 +158,9 @@ Let $A$ and $A+E$ have singular values $\sigma_i$ and $\tilde\sigma_i$, both in 
 > \tag{8}
 > $$
 
-Weyl's bound is unconditional and sharp; it says singular values are well-conditioned *absolutely*, never relatively: a $\sigma_i$ of size $10^{-8}$ perturbed by $\|E\|_2=10^{-8}$ can move by 100% of itself. This is the first reason a "rank" is a numerical decision.
+Weyl's bound is unconditional and sharp, bounding singular values *absolutely* while leaving small singular values relatively sensitive: when $\sigma_i \approx \|E\|_2 = 10^{-8}$, the relative change can reach 100%, which is why numerical rank requires a threshold.
 
-Subspaces are a different matter. Projecting $(A+E)\tilde V_k$ onto the orthogonal complement $U_\perp$ of $U_k=\operatorname{span}\{u_1,\dots,u_k\}$ moves components across the cut by at most $\|E\|_2$, while the singular values above and below the cut are separated by the gap $\delta=\sigma_k-\sigma_{k+1}>0$, giving an angular sensitivity proportional to $\|E\|_2/\delta$:
+Subspaces are more sensitive still. Projecting $(A+E)\tilde V_k$ onto the orthogonal complement $U_\perp$ of $U_k=\operatorname{span}\{u_1,\dots,u_k\}$ moves components across the cut by at most $\|E\|_2$, while singular values across the cut are separated by the gap $\delta=\sigma_k-\sigma_{k+1}>0$, giving an angular sensitivity proportional to $\|E\|_2/\delta$:
 
 > [!important] Wedin (1972)
 > $$
@@ -174,7 +171,7 @@ Subspaces are a different matter. Projecting $(A+E)\tilde V_k$ onto the orthogon
 > $$
 > where $\Theta$ is the matrix of principal angles.
 
-Two consequences are used in later chapters. First, the *subspace* error degrades like $1/\delta$ while the *singular values* degrade like $\|E\|_2$; a truncation error (a singular-value statement) can be small while the retained basis is largely wrong. Second, when $\delta\to0$ the bound is vacuous and the basis really is unstable: for $\sigma_k=\sigma_{k+1}$ any orthonormal pair in the two-dimensional eigenspace is as good as any other, so a perturbation chooses one arbitrarily.
+Subspace error therefore scales as $\|E\|_2/\delta$ while singular-value error scales as $\|E\|_2$. When $\delta \lesssim \|E\|_2$, principal angles reach $\sin\Theta = O(1)$ (an $O(1)\text{ rad}$ rotation of the retained basis) even while the truncation error remains small; at exact degeneracy ($\sigma_k=\sigma_{k+1}$), any orthonormal basis of the shared subspace is valid and an arbitrary perturbation selects one.
 
 The measurements in `checks/output/02-svd.txt` show both regimes:
 
@@ -185,26 +182,38 @@ The measurements in `checks/output/02-svd.txt` show both regimes:
 | degeneracy, $\sigma_1=\sigma_2=1$, $\|E\|_2=10^{-8}$ | $\max_i \lvert\tilde\sigma_i-\sigma_i\rvert$ | $3.12\times10^{-9}$ |
 | same | angle between $u_1$ and $\tilde u_1$ | $0.167$ rad ($9.6^\circ$) |
 
-The last two rows are the caveat in one line: a perturbation of $10^{-8}$ moves the singular *values* by $10^{-8}$ and rotates the singular *vectors* by $10^\circ$. The truncation error is well defined; the truncated basis is not.
+At $\sigma_1=\sigma_2=1$, a $10^{-8}$ perturbation shifts the singular values by $3.1\times 10^{-9}$ while rotating the singular vectors by $9.6^\circ$: the truncation error stays well defined even when the truncated basis does not.
+
+### 5.1 Degenerate spectra and dense multiplet slicing
+
+When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multiplet ($\sigma_k = \sigma_{k+1} = \sigma_{\mathrm{deg}}$, so the Wedin gap $\delta = 0$), two representations of the same state differing only by machine roundoff $\|E\|_2 = O(10^{-16})$ select completely different orthogonal subspaces inside the degenerate block. Because the kept and discarded vectors carry amplitude $\sigma_{\mathrm{deg}}$, the two truncated approximations diverge by $O(\sigma_{\mathrm{deg}}) = O(\sqrt{\texttt{cutoff}})$ even while their global energies match. Measured on a $4\times 4$ matrix with singular values $(1, 10^{-5}, 10^{-5}, 10^{-5})$ under two independent $10^{-16}$ perturbations (`checks/output/02-svd.txt`, §8):
+
+| truncation cut | Frobenius difference $\|A_1 - A_2\|_F$ | mechanism |
+|---|---:|---|
+| $k = 2$ (slices inside degenerate triplet) | $1.186\times 10^{-5}$ | Wedin gap $\delta = 0$: amplifies $10^{-16} \to O(\sigma_{\mathrm{deg}})$ |
+| $k = 1$ (below triplet, $\delta \approx 1$) | $5.880\times 10^{-16}$ | separated spectral gap |
+| $k = 4$ (full triplet retained) | $7.238\times 10^{-16}$ | intact multiplet |
+
+This exact phenomenon appears in production dense MPS solves of $SU(2)$-singlet dimer states (`../imaginary_time_evo/ref/custom_linsolver.md`, §9 Test 4): at `cutoff = 1e-10`, slicing inside degenerate spin multiplets produces a $9.97\times 10^{-6}$ state discrepancy between roundoff-equivalent solvers (at $|\Delta E| = 0$), which disappears once tighter `cutoff = 1e-14` or symmetry-protected block-sparse / non-Abelian multiplets (Chapter 9 and [[docs/appendix-a-telum-symmetry.md]]) keep complete multiplets together.
 
 ## 6. Computing the SVD, and the three ITensors routes
 
-Direct algorithms reduce $A$ to bidiagonal form by unitary transformations on both sides (Golub–Kahan), then iterate on the bidiagonal. LAPACK's drivers are `gesvd` (QR iteration on the bidiagonal) and `gesdd` (divide and conquer); both cost $O(mn^2)$ flops for $m\ge n$ and both are backward stable. ITensors exposes three choices, and the fallback chain is worth knowing because it is a silent accuracy change, not an error:
+Direct algorithms reduce $A$ to bidiagonal form by two-sided unitary transformations (Golub–Kahan) and iterate on the bidiagonal. LAPACK's drivers `gesvd` (QR iteration) and `gesdd` (divide and conquer) both cost $O(mn^2)$ flops for $m\ge n$ and are backward stable. ITensors exposes three algorithms whose fallback chain can silently degrade accuracy:
 
 | `alg` | LAPACK path | note |
 |---|---|---|
-| `"divide_and_conquer"` (default) | `gesdd` | fastest; the default of Julia's `svd` |
-| `"qr_iteration"` | `gesvd` | slower, sometimes more robust |
+| `"divide_and_conquer"` (default) | `gesdd` | fastest; default of Julia's `svd` |
+| `"qr_iteration"` | `gesvd` | slower; fallback when `gesdd` fails to converge on graded bidiagonals |
 | `"recursive"` | eigendecomposition of $A^{*}A$, then QR | documented as slow; **squares $\kappa$** |
 
-The claim about $\kappa$ is elementary. If $A=U\Sigma V^{*}$ then $A^{*}A=V\Sigma^2V^{*}$, so the eigenvalues of $A^{*}A$ are $\sigma_i^2$ and
+The $\kappa^2$ loss is elementary: $A=U\Sigma V^{*}$ gives $A^{*}A=V\Sigma^2V^{*}$ with eigenvalues $\sigma_i^2$ and
 
 $$
 \kappa_2(A^{*}A)=\kappa_2(A)^2 .
 \tag{10}
 $$
 
-Extracting $\sigma_i$ from an eigenvalue of $A^{*}A$ therefore inherits an absolute error of order $\varepsilon_{\mathrm{mach}}\sigma_1^2$, i.e. a relative error of order $\varepsilon_{\mathrm{mach}}\kappa_2(A)^2$ in $\sigma_i$. The measured effect (constructed matrices with prescribed $\sigma$, orthogonal $U,V$, so the true values are known):
+Extracting $\sigma_i$ from an eigenvalue of $A^{*}A$ therefore incurs an absolute error of order $\varepsilon_{\mathrm{mach}}\sigma_1^2$, i.e. a relative error of order $\varepsilon_{\mathrm{mach}}\kappa_2(A)^2$ in $\sigma_i$. Measured on constructed matrices with prescribed $\sigma$ and orthogonal $U,V$:
 
 | $\kappa_2(A)$ | rel. error of $\sigma_{\min}$, `gesdd` | rel. error of $\sigma_{\min}$, $\sqrt{\mathrm{eig}(A^{*}A)}$ |
 |---|---|---|
@@ -212,13 +221,21 @@ Extracting $\sigma_i$ from an eigenvalue of $A^{*}A$ therefore inherits an absol
 | $10^6$ | $4.1\times10^{-12}$ | $7.6\times10^{-7}$ |
 | $10^8$ | $2.9\times10^{-10}$ | $6.9\times10^{-2}$ |
 
-At $\kappa=10^8$ the recursive route has lost the smallest singular value entirely, and the $\kappa$ estimate reconstructed from the eigenvalues is $6.7\times10^7$ instead of $10^8$. The fallback chain in `~/.julia/packages/ITensors/rRwEF/NDTensors/src/linearalgebra/linearalgebra.jl:91-100` fires the recursive path only when the other two fail, so this is a last-resort degradation rather than a default; but a numerical claim that depends on $\sigma_{\min}$ must state which path produced it.
+At $\kappa=10^8$, the recursive route loses the smallest singular value and underestimates $\kappa$ as $6.7\times10^7$. In `ITensors 0.9.32` (`NDTensors/src/linearalgebra/linearalgebra.jl:91-100`), the fallback chain invokes `"recursive"` only if both `gesdd` and `gesvd` fail; any claim depending on $\sigma_{\min}$ should still record which path ran.
 
-In the source project the SVD is never called directly: every truncation goes through `svd` inside `replacebond!` or `truncate!`, so the default `gesdd` is what the results use. Julia's `svd` binds to `gesdd`; `svd(A; alg=...)` is not the ITensors interface, and the ITensors `alg` keyword is only visible when calling `ITensors.svd` on an ITensor.
+In the source project, `replacebond!` and `truncate!` delegate to `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:740-877`), which selects among three factorisations by `cutoff` and `ortho`:
+
+| `factorize` condition | dispatched backend | numerical consequence |
+|---|---|---|
+| untruncated (`cutoff === nothing`, `ortho != "none"`) | `"qr"` (including block-sparse `NDTensors.qx`) | backward stable $O(mn^2)$; note that `factorize`'s docstring (`lines 740-742`) is stale and still claims block-sparse tensors fall back to `"svd"` |
+| truncated with `cutoff <= 1e-12` | `"svd"` (`gesdd`, fallback `gesvd`) | backward stable, preserves $\sigma_{\min}$ to $O(\varepsilon_{\mathrm{mach}}\kappa_2)$ |
+| truncated with `cutoff > 1e-12` | `"eigen"` on $AA^*$ or $A^*A$ | faster on square matrices, **squares $\kappa_2$** as in (10) |
+
+Measured on a $\kappa_2 = 10^6$ test matrix (`checks/output/02-svd.txt`, §8), `which_decomp = "eigen"` loses five digits on $\sigma_{\min}$ (relative error $6.23\times 10^{-6}$) relative to `"svd"` ($3.27\times 10^{-11}$), while untruncated `factorize` achieves $1.94\times 10^{-16}$ reconstruction error on dense tensors and $0.00$ on a QN block-sparse tensor via block-sparse QR (Chapter 9, §3). In production runs at `cutoff = 1e-10` (above the `1e-12` threshold), `replacebond!` therefore routes through `eigen` unless `"svd"` is explicitly requested, which is benign only because discarded singular values below $\sqrt{10^{-10}} = 10^{-5}$ sit well above the $\sqrt{\varepsilon_{\mathrm{mach}}} \sim 10^{-8}$ Gram-matrix floor.
 
 ## 7. Truncation in an MPS: weight, amplitude, and the cutoff
 
-A two-site tensor $M$ with bond indices of dimension $\chi$ and physical dimensions $d_1,d_2$ is reshaped to a matrix $M\in\mathbb C^{\chi d_1\times d_2\chi}$; its SVD is the Schmidt decomposition across that cut. Keeping the largest $k$ singular values is (6) at that bond. The code keeps a singular value while the *discarded weight* stays below the cutoff:
+A two-site tensor $M$ with bond dimensions $\chi$ and physical dimensions $d_1,d_2$ is reshaped to a matrix $M\in\mathbb C^{\chi d_1\times d_2\chi}$; its SVD is the Schmidt decomposition across that cut. Retaining the largest $k$ singular values enforces the *discarded-weight* criterion:
 
 $$
 w_{\mathrm{disc}}=\frac{\sum_{i>k}\sigma_i^2}{\sum_{i\le r}\sigma_i^2}
@@ -229,13 +246,13 @@ w_{\mathrm{disc}}=\frac{\sum_{i>k}\sigma_i^2}{\sum_{i\le r}\sigma_i^2}
 \tag{11}
 $$
 
-Equation (11) is the whole conversion. `cutoff` is a *weight*, and the state error is its *square root*: $\texttt{cutoff}=10^{-10}$ means an amplitude error of $10^{-5}$, not $10^{-10}$. The implementation is in `~/.julia/packages/ITensors/rRwEF/NDTensors/src/lib/RankFactorization/src/truncate_spectrum.jl:29-106`: the entries of `P` are the squared singular values $\sigma_i^2$, `scale=sum(P)`, `truncerr` accumulates discarded weights and is divided by `scale` at the end, so a weight threshold `cutoff` corresponds to an amplitude threshold $\sqrt{\texttt{cutoff}}$.
+Because `cutoff` bounds a squared weight while state error scales with its square root, $\texttt{cutoff}=10^{-10}$ permits a state amplitude error up to $10^{-5}$. In `ITensors 0.9.32` (`NDTensors/src/lib/RankFactorization/src/truncate_spectrum.jl:29-106`), `P` stores the squared singular values $\sigma_i^2$, `scale=sum(P)`, and `truncerr` accumulates discarded weights divided by `scale`.
 
 ![Figure 2](figures/truncation-weight-vs-amplitude.png)
 
 *Figure 2. The cutoff is a weight, so the amplitude threshold is its square root. At `cutoff = 1e-10` the code discards singular values below $\sqrt{10^{-10}}=10^{-5}$.*
 
-**Measured.** Four-site chain, bond dimension 2, state $|0000\rangle+\eta|1100\rangle$ normalised (labelled `ε` in the transcript). The reshaped matrix across the first cut has singular values $(1,\eta)/\sqrt{1+\eta^2}$, so the discarded weight is $\eta^2/(1+\eta^2)$ and the amplitude error is $\eta/\sqrt{1+\eta^2}$:
+**Measured.** On a 4-site chain with normalised state $|0000\rangle+\eta|1100\rangle$, the Schmidt values across the first cut are $(1,\eta)/\sqrt{1+\eta^2}$, giving discarded weight $\eta^2/(1+\eta^2)$ and amplitude error $\eta/\sqrt{1+\eta^2}$:
 
 | $\eta$ | reported `truncerr` | measured $\|x-x_{\mathrm{trunc}}\|_2$ | amplitude / $\sqrt{\text{weight}}$ |
 |---|---|---|---|
@@ -243,7 +260,7 @@ Equation (11) is the whole conversion. `cutoff` is a *weight*, and the state err
 | $10^{-5}$ | $1.000000\times10^{-10}$ | $1.000000\times10^{-5}$ | $1.0000$ |
 | $10^{-6}$ | $1.000000\times10^{-12}$ | $1.000000\times10^{-6}$ | $1.0000$ |
 
-With `cutoff = 1e-10` and no bond cap, $\eta=10^{-4}$ is kept (discarded weight $10^{-8}$, no error) and $\eta=10^{-6}$ is discarded (weight $10^{-12}$, error $10^{-6}$). Because the truncation criterion keeps the remaining tail weight $\le\texttt{cutoff}$, any single discarded state amplitude error is at most $\sqrt{\texttt{cutoff}}=10^{-5}$.
+With `cutoff = 1e-10` and no bond cap, $\eta=10^{-4}$ is kept (discarded weight $10^{-8}$) and $\eta=10^{-6}$ is dropped (weight $10^{-12}$, error $10^{-6}$). Because the remaining tail weight stays $\le\texttt{cutoff}$, the single-bond amplitude error is bounded by $\sqrt{\texttt{cutoff}}=10^{-5}$.
 
 In canonical form the sequential truncation sweep is one line per bond:
 
@@ -259,7 +276,7 @@ In canonical form the sequential truncation sweep is one line per bond:
 > end
 > ```
 >
-> Each step is the one-bond Eckart–Young optimum *for the state as it stands*, and the error committed there is the discarded weight; the amplitude error is its square root, which is the point of the table above. Because the state changes after each step, the sweep is quasi-optimal rather than optimal, with the bound (7).
+> Each step is the one-bond Eckart–Young optimum for the current state, committing discarded weight `truncerr` and amplitude error $\sqrt{\texttt{truncerr}}$. Because each cut alters the remaining tensor, the full sweep is quasi-optimal with bound (7).
 
 **Measured, sequential versus optimal.** For 60 random four-site tensors with $d=2$ truncated to rank 1 everywhere, compared against the best rank-1 product state found by alternating least squares (12 random starts of 60 sweeps each):
 
@@ -271,13 +288,13 @@ In canonical form the sequential truncation sweep is one line per bond:
 | sequential / single-bond | $1.3452$ (worst $2.0602$) |
 | sequential / best product state | $1.0008$–$1.1202$, bound $\sqrt3=1.7321$ |
 
-So the sweep is $35\%$ worse than the one-bond optimum on average, and only $1$–$12\%$ worse than the best product state in this ensemble; the $\sqrt3$ bound was never violated. The lesson is not "the sweep is bad" but "the one-bond theorem cannot be quoted for the sweep".
-
-**Scope boundary with Part III.** How `ITensorMPS.truncate!`, canonical gauge, and `replacebond!` execute Algorithm 2.1 across MPS tensors is audited in Chapter 8; how `trapezoid_rhs` truncation (`cutoff = 1e-10`, putting a $10^{-5}$ amplitude floor ahead of a `tol = 1e-12` solve) interacts with the sweep error budget belongs to Chapter 9.
+In this ensemble, the sequential sweep stays within $1$–$12\%$ of the best product state (well inside the $\sqrt 3$ Oseledets bound) while averaging $35\%$ above the single-bond optimum—confirming that single-bond Eckart–Young cannot be cited as a global guarantee for a sweep. Chapter 8 audits how `ITensorMPS.truncate!`, canonical gauge, and `replacebond!` execute Algorithm 2.1, and Chapter 11 analyses how pre-solve `trapezoid_rhs` truncation (`cutoff = 1e-10`) interacts with the sweep error budget.
 
 ## 8. Schmidt spectrum, Rényi entropy, and rank bounds
 
-Consider any unit-norm matrix $A\in\mathbb C^{m\times n}$ ($\|A\|_F^2=1$) with singular values $\sigma_1\ge\sigma_2\ge\dots\ge\sigma_r\ge0$. Its normalised squared singular values $p_k=\sigma_k^2$ form a probability distribution, $\sum_{k=1}^r p_k=1$, equal to the eigenvalues of the positive semidefinite Gram matrix $\rho_A=AA^{*}$. Define the **von Neumann entropy** $S_1$ and, for $0<\alpha<1$, the **Rényi entropy** $S_\alpha$:
+Predicting whether an MPS can accurately represent a quantum state at tractable bond dimension $\chi$ requires bounding $\chi$ in terms of entanglement entropy. Although von Neumann entropy $S_1$ is the standard entanglement diagnostic, a small $S_1$ still allows a weak flat tail that forces arbitrarily large $\chi$ to capture weight $1-\epsilon^2$; controlling the truncation tail requires Rényi entropies $S_\alpha$ with $0<\alpha<1$.
+
+For any unit-norm matrix $A\in\mathbb C^{m\times n}$ ($\|A\|_F^2=1$) with singular values $\sigma_1\ge\sigma_2\ge\dots\ge\sigma_r\ge0$, the squared singular values $p_k=\sigma_k^2$ form a probability distribution equal to the eigenvalues of $\rho_A=AA^{*}$. Define
 
 $$
 S_1(\rho_A)=-\sum_{k=1}^r p_k\ln p_k,
@@ -287,7 +304,7 @@ S_\alpha(\rho_A)=\frac{1}{1-\alpha}\ln\!\left(\sum_{k=1}^r p_k^\alpha\right)
 \tag{12}
 $$
 
-with $0\ln 0:=0$. What governs whether $A$ is accurately approximated at rank $\chi<r$ is the discarded weight $\epsilon^2=\sum_{k>\chi}p_k$. Write $Z_\alpha=\sum_{k=1}^r p_k^\alpha=e^{(1-\alpha)S_\alpha(\rho_A)}$. Since $p_k\le p_\chi$ for every $k>\chi$ and $1-\alpha>0$,
+with $0\ln 0:=0$, and let $\epsilon^2=\sum_{k>\chi}p_k$ be the discarded weight at rank $\chi<r$. Writing $Z_\alpha=\sum_{k=1}^r p_k^\alpha=e^{(1-\alpha)S_\alpha(\rho_A)}$ and using $p_k\le p_\chi$ for $k>\chi$ with $1-\alpha>0$ gives
 
 $$
 \epsilon^2=\sum_{k>\chi}p_k
@@ -296,16 +313,16 @@ $$
 \tag{13}
 $$
 
-Meanwhile $\chi\, p_\chi^\alpha\le\sum_{k=1}^\chi p_k^\alpha\le Z_\alpha$, so $p_\chi\le(Z_\alpha/\chi)^{1/\alpha}$. Substituting this into (13) gives $\epsilon^2\le\chi^{-(1-\alpha)/\alpha} Z_\alpha^{1/\alpha}=\chi^{-(1-\alpha)/\alpha}e^{\frac{1-\alpha}{\alpha}S_\alpha(\rho_A)}$; taking logarithms and dividing by $(1-\alpha)/\alpha>0$ yields:
+Since $\chi\, p_\chi^\alpha\le\sum_{k=1}^\chi p_k^\alpha\le Z_\alpha$, we have $p_\chi\le(Z_\alpha/\chi)^{1/\alpha}$. Substituting into (13) gives $\epsilon^2\le\chi^{-(1-\alpha)/\alpha}e^{\frac{1-\alpha}{\alpha}S_\alpha(\rho_A)}$; taking logarithms yields:
 
 > [!important] Rényi–rank truncation bound (Verstraete–Cirac 2006; Schuch et al. 2008)
-> For any unit-norm matrix $A$ ($\|A\|_F=1$) with $\rho_A=AA^{*}$ and any $0<\alpha<1$, truncating to the largest $\chi$ singular values so that the discarded squared weight is at most $\epsilon^2$ satisfies
+> For any unit-norm matrix $A$ ($\|A\|_F=1$) with $\rho_A=AA^{*}$ and any $0<\alpha<1$, truncating to the largest $\chi$ singular values with discarded squared weight at most $\epsilon^2$ satisfies
 > $$
 > \ln\chi \;\le\; S_\alpha(\rho_A) + \frac{\alpha}{1-\alpha}\ln\!\left(\frac{1}{\epsilon^2}\right).
 > \tag{14}
 > $$
 
-As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while the second term $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ blows up: **a small von Neumann entropy $S_1$ does not bound $\chi$**, because a weak algebraic or flat tail can keep $S_1$ bounded while requiring an arbitrarily large rank to capture fraction $1-\epsilon^2$ of the weight. Conversely, for any fixed $0<\alpha<1$, $S_\alpha$ tightly constrains $\ln\chi$ (and hence $\chi\le e^{S_\alpha}\epsilon^{-2\alpha/(1-\alpha)}$).
+As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ diverges, confirming why $S_1$ alone gives no upper bound on $\chi$. For any fixed $0<\alpha<1$, (14) yields an explicit upper bound $\chi\le e^{S_\alpha}\epsilon^{-2\alpha/(1-\alpha)}$ that can be conservative on fast-decaying exponential spectra yet faithfully tracks $\ln\chi$ scaling (up to the additive $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ offset) on heavy-tailed spectra.
 
 **Computed.** Both regimes are verified in `checks/output/02-svd.txt` (§7):
 
@@ -320,11 +337,11 @@ As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while the second term $\
 
 As $D$ grows by four orders of magnitude, $S_1$ actually *decreases* from $0.8424$ to $0.6556$, yet the required rank $\chi$ grows linearly with $D$ from $91$ to $723\,691$; $S_{1/2}$ tracks $\ln\chi$ faithfully up to the additive $\ln(1/\epsilon^2)=\ln 100\approx 4.605$ offset of (14). In Part III (Chapter 8), $A$ is the matricised wave function across an MPS cut and (14) governs how physical critical entanglement and stage-space mixing determine $\chi(\tau)$.
 
-## 9. What this chapter does not cover
+## 9. Related topics in downstream chapters
 
-- **Eigen-decomposition of a Hermitian matrix** is Chapter 4; the SVD of a Hermitian matrix is $A=V|\Lambda|V^{*}$, which is a corollary, not a substitute: the eigenvalue perturbation theory is different (absolute for Hermitian, §5 above; relative and Jordan-sensitive for non-normal).
-- **Conditioning of the solve** is Chapter 3. The $\kappa$ in (10) is the matrix's, not the algorithm's; the two are related but distinct (a stable algorithm solves an ill-conditioned problem accurately in the backward sense).
-- **Krylov methods for the truncated problem** are Chapter 5. Truncation is a projection; whether iterating inside the projected problem helps depends on the spectrum, which is Chapter 5's subject.
+- **Hermitian eigendecomposition** is treated in Chapter 4: while a Hermitian matrix has SVD $A=V|\Lambda|V^{*}$, eigenvalue perturbation theory depends on normality (absolute for Hermitian vs. Jordan-sensitive for non-normal matrices).
+- **Linear-system conditioning** is treated in Chapter 3, separating the matrix condition number $\kappa(A)$ in (10) from algorithm backward stability.
+- **Krylov iteration on projected problems** is treated in Chapter 5, where convergence depends on the spectrum and pseudospectrum of the projected operator.
 
 ## 10. Checks
 
@@ -338,7 +355,7 @@ and the figures by `python3 checks/02-figures.py`. Environment: Julia 1.13.2, IT
 
 - $\sigma_3=2.44\times10^{-16}$ against $\sigma_1=8.706$, with $\|A-A_2\|_2=5.8\times10^{-15}$;
 - the 1.0000 ratio of amplitude to $\sqrt{\text{weight}}$ in the three MPS truncations;
-- the $6.9\times10^{-2}$ relative error of $\sigma_{\min}$ from the $\sqrt{\mathrm{eig}(A^{*}A)}$ route at $\kappa=10^8$;
+- the $6.9\times10^{-2}$ relative error of $\sigma_{\min}$ from the $\sqrt{\mathrm{eig}(A^{*}A)}$ route at $\kappa=10^8$, plus the `factorize` $\kappa=10^6$ contrast ($6.23\times 10^{-6}$ for `"eigen"` vs. $3.27\times 10^{-11}$ for `"svd"`) and multiplet-slicing jump ($1.19\times 10^{-5}$ at $k=2$ vs. $5.88\times 10^{-16}$ at $k=1$);
 - the heavy-tail Rényi check ($S_1=0.6556$, $S_{1/2}=10.51$, $\chi=723691$ at $D=10^6$, $\epsilon^2=10^{-2}$).
 
 ## 11. Summary
@@ -347,7 +364,7 @@ and the figures by `python3 checks/02-figures.py`. Environment: Julia 1.13.2, IT
 - Eckart–Young is exact for one matrix and one norm; at a bond it holds only with the orthogonality centre there, and a sweep is quasi-optimal with the $\sqrt{N-1}$ factor.
 - Perturbations move singular values absolutely (Weyl) and subspaces like $\|E\|_2/\delta$ (Wedin); a degeneracy makes the basis arbitrary while leaving the error well defined.
 - The computed SVD is backward stable through `gesdd`; the `"recursive"` fallback squares $\kappa$ and can lose the smallest singular value.
-- `cutoff` is a discarded weight; the state error is at most $\sqrt{\text{cutoff}}$. This single conversion explains most of the tolerance confusion in the source stack.
-- Truncated rank is bounded by the $\alpha<1$ Rényi entropy via (14), not by the von Neumann entropy $S_1$.
+- `cutoff` is a discarded squared weight, so state amplitude error scales as $\sqrt{\texttt{cutoff}}$ (e.g. `cutoff = 1e-10` sets a $10^{-5}$ amplitude floor, far above a `tol = 1e-12` linear solver tolerance).
+- Truncated rank is bounded by the $\alpha<1$ Rényi entropy via (14), whereas von Neumann entropy $S_1$ alone gives no upper bound on $\chi$.
 
 Next: [[docs/03-conditioning.md]] (conditioning, $\varepsilon$-pseudospectra, and attainable accuracy), then [[docs/04-hermitian.md]] (the variational principle and projection). The link back to the factorization chapter is [[docs/01-qr-householder.md]].

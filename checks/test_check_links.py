@@ -228,6 +228,13 @@ class CheckLinksTests(unittest.TestCase):
             _, _, problems = check_links.run_all_checks(tmp)
             self.assertTrue(any("contains '┌ Warning:' stderr spam" in x for x in problems), problems)
 
+    def test_four_part_chapter_mapping(self):
+        self.assertEqual(check_links.PART_FOR_CHAPTER[8], ("III", "review/part-iii"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER[9], ("III", "review/part-iii"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER[10], ("III", "review/part-iii"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER[11], ("IV", "review/part-iv"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER[14], ("IV", "review/part-iv"))
+
 
 if __name__ == "__main__":
     unittest.main()

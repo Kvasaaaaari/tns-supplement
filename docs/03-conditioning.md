@@ -53,7 +53,7 @@ $$
 \tag{3}
 $$
 
-When $Ax=b$, $\kappa(A)$ is the largest ratio of relative output error to relative input error for solving $Ax=b$ (the ratio between the maximum amplification $\|A^{-1}\|$ of the solve map $b\mapsto A^{-1}b$ and the maximum amplification $\|A\|$ of the forward map $x\mapsto Ax$, scaled by $\|b\|/\|x\|$). In the spectral norm, $\kappa_2(A)=\sigma_1(A)/\sigma_n(A)$. Three facts are immediate and often forgotten:
+When $Ax=b$, $\kappa(A)$ is the worst-case amplification from relative input perturbation to relative solution error—equivalently, the product of the maximum forward gain $\|A\|$ and maximum inverse gain $\|A^{-1}\|$, or the ratio between the largest stretching $\|A\|$ and smallest stretching $1/\|A^{-1}\|$. In the spectral norm, $\kappa_2(A)=\sigma_1(A)/\sigma_n(A)$. Three basic properties follow directly from (2) and (3):
 
 - $\kappa(A)\ge 1$, with equality for unitary multiples of the identity;
 - $\kappa_2$ is invariant under unitary transformations by (2), $\kappa_2(UAV)=\kappa_2(A)$ for square unitary $U,V$;
@@ -91,9 +91,11 @@ Its determinant is $\delta$ and its Frobenius norm squared is $4+2\delta+\delta^
 | $10^{-7}$ | $4.00\times10^{7}$ | $1.60\times10^{15}$ | $2.27\times10^{-9}$ | $2.52\times10^{-2}$ |
 | $10^{-8}$ | $4.00\times10^{8}$ | $1.60\times10^{17}$ | $1.06\times10^{-8}$ | $1.50$ |
 
-Householder QR loses $\log_{10}(4/\delta)$ digits cleanly ($\sim 8$ digits left at $\delta=10^{-8}$), whereas the normal equations lose twice as many digits and produce $150\%$ error at $\delta=10^{-8}$.
+Householder QR loses $\log_{10}(4/\delta)$ digits ($\sim 8$ digits left at $\delta=10^{-8}$), whereas the normal equations lose twice as many digits and produce $150\%$ error at $\delta=10^{-8}$.
 
-**The trapezoid operator.** For the shifted imaginary-time step $A=I+\frac{\Delta\tau}{2}(H-E_0 I)$ with $H$ the open spin-$\tfrac12$ Heisenberg Hamiltonian and $E_0$ its ground energy (so every eigenvalue $\lambda$ of $H$ satisfies $\lambda\ge E_0$), the eigenvalues of $A$ are $1+\frac{\Delta\tau}{2}(\lambda-E_0)\in[1,1+\frac{\Delta\tau}{2}\Delta E]$, with spectral bandwidth $\Delta E=E_{\max}-E_0\ge 0$. Because $A$ is Hermitian positive definite (Chapter 4), its spectral condition number equals the ratio of extreme eigenvalues:
+### 1.2 Conditioning of the trapezoid operator
+
+Turning from the $2\times 2$ toy matrix to the source project's implicit stepper, consider $A=I+\frac{\Delta\tau}{2}(H-E_0 I)$, where $H$ is the open spin-$\tfrac12$ Heisenberg Hamiltonian and $E_0$ is its ground energy (so every eigenvalue $\lambda$ of $H$ satisfies $\lambda\ge E_0$). The eigenvalues of $A$ span $[1,1+\frac{\Delta\tau}{2}\Delta E]$ with spectral bandwidth $\Delta E=E_{\max}-E_0\ge 0$. Because $A$ is Hermitian positive definite (Chapter 4), its spectral condition number equals the ratio of extreme eigenvalues:
 
 $$
 \kappa_2(A)=1+\frac{\Delta\tau}{2}\,\Delta E .
@@ -110,7 +112,7 @@ Measured on the exact open spin-$\tfrac12$ Heisenberg chain ($J=1$):
 | 7 | $-2.836240$ | $4.336240$ | $3.168$ | $22.68$ |
 | 8 | $-3.374933$ | $5.124933$ | $3.562$ | $26.62$ |
 
-The ferromagnetic state gives $E_{\max}=(N-1)/4$, while the antiferromagnetic ground energy scales as $E_0/N\to 1/4-\ln 2\approx -0.4431$ in the $J=1$ normalisation, so $\Delta E/N\to\ln 2\approx0.6931$ as $N$ grows. Crucially, this extensive scaling holds for this **gapless** chain (and for any local extensive Hamiltonian — it has nothing to do with an excitation gap). Thus $\kappa\approx1+0.347\,N\Delta\tau$; Chapter 6 extends the table to $N=12$ and places this scaling inside the discrete propagator analysis.
+The ferromagnetic state gives $E_{\max}=(N-1)/4$, while the antiferromagnetic ground energy scales as $E_0/N\to 1/4-\ln 2\approx -0.4431$ in the $J=1$ normalisation, so $\Delta E/N\to\ln 2\approx0.6931$ as $N$ grows. Because $\Delta E$ is the full spectral bandwidth of an extensive local Hamiltonian rather than an excitation gap, this linear growth holds even on a **gapless** chain, yielding $\kappa\approx1+0.347\,N\Delta\tau$ (extended to $N=12$ inside the discrete propagator analysis of Chapter 6).
 
 ## 2. How $\kappa$ bounds the error
 
@@ -142,13 +144,15 @@ The realized error is within a factor of four of the bound in each case: the wor
 
 ## 3. Backward error: what a stable algorithm guarantees
 
-The **normwise backward error** of an approximate solution $\hat x$ is the smallest $\eta$ with $(A+\Delta A)\hat x=b$, $\|\Delta A\|\le\eta\|A\|$; by the Rigal–Gaches theorem, in any consistent vector norm it is bounded above (and in the 2-norm matched closely) by
+In practice the true solution $x$ is unknown, so forward error $\|\hat x-x\|/\|x\|$ cannot be measured directly, while an unnormalised residual $\|b-A\hat x\|$ ignores matrix and solution scaling. Backward error resolves this by asking for the smallest relative data perturbation that makes $\hat x$ exact: by the Rigal–Gaches theorem, the smallest $\eta$ satisfying $(A+\Delta A)\hat x = b+\Delta b$ with $\|\Delta A\|\le\eta\|A\|$ and $\|\Delta b\|\le\eta\|b\|$ equals
 
 $$
 \eta(\hat x)=
-\frac{\|b-A\hat x\|}{\|A\|\,\|\hat x\|+\|b\|}.
+\frac{\|b-A\hat x\|}{\|A\|\,\|\hat x\|+\|b\|}
 \tag{6}
 $$
+
+exactly in any consistent vector norm (if only $A$ is perturbed with $\Delta b=0$, the exact denominator is $\|A\|\|\hat x\|$).
 
 A **componentwise** version, which respects the scaling of individual rows and entries of the data (Skeel 1979), is
 
@@ -177,15 +181,15 @@ Equation (8) separates the algorithm's job ($\eta$ small, independent of $\kappa
 | Householder QR | $1.58\times10^{-3}$ | $3.8\times10^{-16}$ | $2.9\times10^{-16}$ |
 | normal equations | $8.02$ | $4.2\times10^{-9}$ | $2.1\times10^{-9}$ |
 
-Three remarks, all used later:
+The table illustrates three patterns that recur in Parts III–IV:
 
-1. LU and QR achieve machine-precision residuals, and even the normal equations reach a residual of $4.2\times10^{-9}$ while their forward error is $8.02$: the residual understates the error by nine orders of magnitude.
-2. $\eta_{\mathrm{cw}}$ sits at $O(\varepsilon_{\mathrm{mach}})$ for LU ($1.1\times10^{-16}$) and QR ($2.9\times10^{-16}$), but degrades to $2.1\times10^{-9}\approx 0.14\sqrt{\varepsilon_{\mathrm{mach}}}$ for the normal equations: forming $A^{*}A$ loses componentwise backward stability by squaring the condition number.
-3. The realized errors ($2.07\times10^{-4}$, $1.58\times10^{-3}$) sit well below the worst-case bound $\kappa_2\varepsilon_{\mathrm{mach}}\approx3.6\times10^{-3}$, because $x=(1,\dots,1)^{\mathsf T}$ does not align solely with the smallest right singular vector. Bounds are upper bounds; the error can be smaller and still be $\kappa$-limited.
+1. LU and QR reach machine-precision residuals, and even the normal equations reach $4.2\times10^{-9}$ while their forward error is $8.02$—the residual understates the solution error by nine orders of magnitude.
+2. $\eta_{\mathrm{cw}}$ stays at $O(\varepsilon_{\mathrm{mach}})$ for LU ($1.1\times10^{-16}$) and QR ($2.9\times10^{-16}$), but degrades to $2.1\times10^{-9}\approx 0.14\sqrt{\varepsilon_{\mathrm{mach}}}$ for the normal equations because forming $A^{*}A$ squares the condition number.
+3. The realized errors ($2.07\times10^{-4}$, $1.58\times10^{-3}$) sit below the worst-case bound $\kappa_2\varepsilon_{\mathrm{mach}}\approx3.6\times10^{-3}$ because $x=(1,\dots,1)^{\mathsf T}$ does not align solely with the smallest right singular vector; an error can lie below the upper bound and still be $\kappa$-limited.
 
 ## 4. Attainable accuracy and tolerance semantics
 
-No algorithm can guarantee a forward error much below $\kappa(A)\varepsilon_{\mathrm{mach}}$ in working precision, because rounding the inputs $A$ and $b$ already perturbs the problem at $\|\Delta A\|/\|A\|\sim\varepsilon_{\mathrm{mach}}$, and (5) applies to that perturbation. Up to a problem-dependent factor of order unity (or small degree in $n$), the attainable accuracy floor is
+Rounding the inputs $A$ and $b$ into working precision already introduces backward error $\|\Delta A\|/\|A\|\sim\varepsilon_{\mathrm{mach}}$. Applying (5) sets the worst-case attainable accuracy floor in working precision:
 
 $$
 \frac{\|\hat x-x\|}{\|x\|}\gtrsim \kappa(A)\,\varepsilon_{\mathrm{mach}}
@@ -193,7 +197,7 @@ $$
 \tag{9}
 $$
 
-and iterative refinement cannot beat it: in working precision the residual is at the rounding noise level, and even when the residual is computed exactly the iteration stops at the same $\kappa\varepsilon_{\mathrm{mach}}$ floor — it removes the *algorithm's* backward error, not the problem's conditioning. Both statements are measured below.
+which iterative refinement cannot overcome: even when the residual is evaluated in extended precision, refinement removes only algorithmic backward error and stops at the problem's $\kappa\varepsilon_{\mathrm{mach}}$ floor.
 
 **Computed, refinement with an exact (BigFloat) residual.** Starting from a solution perturbed by $10^{-2}$ and refining $x\leftarrow x+LU^{-1}(b-Ax)$ on a symmetric positive definite (**SPD**) $30\times30$ matrix ($\kappa_2=10^6$) and on Hilbert $n=10$, with the residual evaluated in 256-bit `BigFloat` arithmetic:
 
@@ -202,7 +206,7 @@ and iterative refinement cannot beat it: in working precision the residual is at
 | SPD, $\kappa=10^{6}$ | $1.14\times10^{-2}$ | $1.59\times10^{-11}$ | $1.59\times10^{-11}$ | $2.2\times10^{-10}$ |
 | Hilbert $n=10$, $\kappa=1.6\times10^{13}$ | $8.38\times10^{-3}$ | $2.80\times10^{-4}$ | $2.80\times10^{-4}$ | $3.6\times10^{-3}$ |
 
-Both cases stop improving once the true residual reaches $\sim10^{-17}$; the stopping error is $\kappa$-limited, not residual-limited. In the second case the final residual is $1.4\times10^{-16}$ while the error is $2.80\times10^{-4}$: **thirteen orders of magnitude of residual reduction correspond to no further accuracy at all.** This is the single most important sentence of the chapter for reading the source project's solver logs.
+Both cases stall once the true residual reaches $\sim10^{-17}$, leaving the error capped by $\kappa$. On Hilbert $n=10$, the final residual is $1.4\times10^{-16}$ while the forward error stays at $2.80\times10^{-4}$: **thirteen orders of magnitude of residual reduction buy zero additional solution accuracy**, which directly limits what a small residual in the source project's solver logs can certify.
 
 ### 4.1 Tolerance semantics: absolute `tol`, relative `rtol`, and weight `cutoff`
 
@@ -214,7 +218,9 @@ Reading solver logs requires distinguishing three tolerance parameters that live
 | relative `rtol` | relative residual $\|b-A\hat x\|_2\le\texttt{rtol}\,\|b\|_2$ | invariant under scaling of $b$; forward error $\le\kappa\,\texttt{rtol}$ |
 | weight `cutoff` | discarded squared weight $\sum_{i>k}\sigma_i^2/\sum_i\sigma_i^2\le\texttt{cutoff}$ | state amplitude error $\le\sqrt{\texttt{cutoff}}$ (Chapter 2, Eq. (11)) |
 
-In `KrylovKit 0.10.4`, the `linsolve` entry point (`~/.julia/packages/KrylovKit/bEE7W/src/linsolve/linsolve.jl:50-66`) uses `tol` strictly as an **absolute** bound on $\|b-A\hat x\|_2$, overriding any `rtol` default unless the caller explicitly scales `tol` by $\|b\|_2$. Conversely, `ITensors`'s SVD `cutoff` (`truncate_spectrum.jl:29-106`, Chapter 2) bounds a *relative squared weight*, so `cutoff = 1e-10` commits a relative amplitude error up to $10^{-5}$. Comparing a solver tolerance of $10^{-12}$ against a truncation cutoff of $10^{-10}$ without converting both scales (and without multiplying residual bounds by $\kappa$) compares an unnormalised residual against a squared state amplitude. Notice also that an iterative solver stopping test on a *recursive* residual differs from both and requires its own floating-point analysis (Chapter 5).
+In `KrylovKit 0.10.4` (`src/linsolve/linsolve.jl:50-66`), `tol` bounds the **absolute** residual $\|b-A\hat x\|_2$, overriding any `rtol` default unless the caller scales `tol` by $\|b\|_2$. Conversely, `ITensors`'s SVD `cutoff` (`truncate_spectrum.jl:29-106`, Chapter 2) bounds a *relative squared weight*, so `cutoff = 1e-10` admits a relative amplitude error up to $10^{-5}$.
+
+Comparing a solver tolerance of $10^{-12}$ directly against `cutoff = 1e-10` without converting scales (and without multiplying residual bounds by $\kappa$) therefore mixes an unnormalised residual with a squared state amplitude. Iterative stopping tests based on *recursive* residuals differ from both and are analysed in Chapter 5.
 
 ## 5. Measuring the residual: the energy-form trap
 
@@ -232,7 +238,7 @@ $$
 \tag{11}
 $$
 
-Because the square root undoes the squaring, double precision ($\sqrt{\varepsilon_{\mathrm{mach}}}\approx 1.49\times10^{-8}$) cannot resolve a residual below roughly $10^{-8}\|b\|_2$ via (10).
+Because taking the square root halves the available digits, double precision ($\sqrt{\varepsilon_{\mathrm{mach}}}\approx 1.49\times10^{-8}$) cannot resolve residuals below $\sqrt{\varepsilon_{\mathrm{mach}}}(\|A\|_2\|\hat x\|_2+\|b\|_2)$ via (10)—which can sit far above $10^{-8}\|b\|_2$ whenever $\|A\|_2\|\hat x\|_2 \gg \|b\|_2$.
 
 **Computed.** First, on an SPD $40\times40$ matrix with $\kappa_2=10^{6}$ and $\hat x=x+10^{-9}\xi$ (where $\xi$ has i.i.d. standard normal entries, `checks/output/03-conditioning.txt`, §5):
 
@@ -250,11 +256,11 @@ Second, directly on the $N=4$ Heisenberg trapezoid operator $A=I+0.1(H-E_0I)$ ($
 | direct solve $\hat x=A\backslash b$ | $2.78\times10^{-17}$ | $0.0$ | $7.24\times10^{-17}$ |
 | perturbed $\hat x=x+10^{-9}\xi/\|\xi\|_2$ | $1.13\times10^{-9}$ | $0.0$ | $1.13\times10^{-9}$ |
 
-In both experiments the `Float64` energy form returns `0.0` even when the true residual is $9.78\times10^{-4}$ or $1.13\times10^{-9}$, because the true residual sits below the floor (11) and subtraction wipes out every significant digit. The remedy is not to tighten `tol`; it is to compute the residual vector directly as $r=b-A\hat x$ before taking norms (or use extended precision when only scalar inner products exist), and to state explicitly how every reported variance or residual was evaluated. Chapter 9 and Chapter 10 revisit this exact trap in DMRG variance and eigensolver residual checks.
+In both experiments the `Float64` energy form returns `0.0` even when the true residual is $9.78\times10^{-4}$ or $1.13\times10^{-9}$, because subtraction below the floor (11) wipes out every significant digit. Avoiding this trap requires forming the residual vector directly as $r=b-A\hat x$ before taking norms (or using extended precision when only scalar inner products exist), and recording how every reported variance or residual was evaluated. Chapter 11 and Chapter 12 revisit this exact trap in DMRG variance and eigensolver residual checks.
 
 ## 6. What $\kappa$ does not say, and $\varepsilon$-pseudospectra
 
-Three cautions govern how $\kappa$ is read, followed by the extension required for non-normal operators:
+Before extending conditioning to non-normal operators, note three limits of $\kappa(A)$:
 
 1. **$\kappa$ is not intrinsic to the operator equation.** It depends on the norm and on non-unitary row/column scaling: $\kappa_2(\operatorname{diag}(1,10^{-8}))=10^{8}$ for a system that is a rescaled identity. Measured for $A=\begin{bmatrix}1&2\\3&4\end{bmatrix}$: $\kappa_2(A)=14.93$, $\kappa_2(DA)=26.21$, $\kappa_2(AD)=50.98$ with $D=\operatorname{diag}(1,0.1)$. Equilibration can remove artificial scaling, and only the condition number in the physical norm matches the error bound.
 2. **$\kappa$ is a worst case over right-hand sides.** The bound (5) is a worst case over $b$: realized forward error can be orders of magnitude smaller when $b$ has weak projection onto the smallest left singular vectors (typical of a smooth initial state, atypical of random noise).
@@ -285,7 +291,7 @@ $$
 \tag{13}
 $$
 
-For normal matrices, $\Lambda_\varepsilon(A)$ is merely the closed $\varepsilon$-neighbourhood of the spectrum: an $\|E\|_2\le\varepsilon$ perturbation moves eigenvalues by at most $\varepsilon$ (the Hermitian case of Weyl's bound). For non-normal matrices, however, the resolvent norm can be arbitrarily larger than $1/\operatorname{dist}(z,\sigma(A))$, so $\Lambda_\varepsilon(A)$ bulges far into the complex plane and perturbations of size $\varepsilon$ produce eigenvalue shifts of size $\varepsilon^{1/m}$ or $\kappa(X)\varepsilon$.
+For normal matrices, $\Lambda_\varepsilon(A)$ is exactly the closed $\varepsilon$-neighbourhood of the spectrum: an $\|E\|_2\le\varepsilon$ perturbation moves eigenvalues by at most $\varepsilon$ (the Hermitian case of Weyl's bound). For non-normal matrices, however, the resolvent norm can be arbitrarily larger than $1/\operatorname{dist}(z,\sigma(A))$, so $\Lambda_\varepsilon(A)$ bulges far into the complex plane and perturbations of size $\varepsilon$ produce eigenvalue shifts of size $\varepsilon^{1/m}$ or $\kappa(X)\varepsilon$.
 
 **Computed (`checks/output/03-conditioning.txt`, §9).** Probing at $z=1+0.2i$ (distance $0.2$ from eigenvalue $1$, so normal resolvent norm $1/0.2=5$) under perturbation scale $\varepsilon=10^{-4}$ (both a structured lower-left corner perturbation $E=\varepsilon e_n e_1^{\mathsf T}$ and the maximum over 20 random perturbations with $\|E\|_2=\varepsilon$):
 

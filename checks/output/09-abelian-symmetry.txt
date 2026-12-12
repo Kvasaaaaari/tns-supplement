@@ -1,0 +1,67 @@
+# 09-abelian-symmetry
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- KrylovKit 0.10.4
+- BLAS threads 4; seed 20261029
+
+
+## 1. QN data model, Index equality ignoring dir, and MPS flux localization
+
+s[1] == dag(s[1]) (ignores dir)                true                      dir(s1)=Out, dir(dag(s1))=In
+Néel (Q_tot=0): flux(ψ)                        QN("Sz",0)                site fluxes = QN[QN("Sz",0), QN("Sz",0), QN("Sz",0), QN("Sz",0)]
+Néel: dir.(linkinds)                           ITensors.QuantumNumbers.Arrow[ITensors.QuantumNumbers.In, ITensors.QuantumNumbers.In, ITensors.QuantumNumbers.In]  bond1=Pair{QN, Int64}[QN("Sz",1) => 1], bond2=Pair{QN, Int64}[QN("Sz",0) => 1]
+Néel: symmetrystyle(ψ)                         ITensors.HasQNs()
+Sz=+2 state: flux(ψ)                           QN("Sz",2)                site fluxes = QN[QN("Sz",0), QN("Sz",0), QN("Sz",0), QN("Sz",2)]
+Sz=+2 after orthogonalize!(ψ, 2)               QN[QN("Sz",0), QN("Sz",2), QN("Sz",0), QN("Sz",0)]  total flux moves to ortho center
+ITensor(QN(), s1, dag(s2)): nzblocks / flux    2 / QN("Sz",0)
+ITensor(s1, dag(s2)): nzblocks / flux          0 / nothing
+
+## 2. Protection rules: setindex!, random_mps, directsum, and dag vs conj overlap
+
+wrong-flux setindex!                           REJECTED (flux mismatch)
+random_mps(s; linkdims=3) without state        REJECTED (initial state required)
+directsum(s1, dag(s1))                         REJECTED (opposite dir)
++(ψ, ψ; alg="directsum")                       OK (matching link arrows)
++(ψ, apply(H,ψ); alg="directsum")              REJECTED (opposite link arrows)  link1 dirs: ψ=In vs Hψ=Out
+overlap env: x[1] * conj(b[1])                 REJECTED (same arrow)
+overlap env: Θ - b_eff_qn                      OK (arrows match Θ)       arrow-compatible for GMRES
+overlap parity |⟨x|b⟩ - ⟨Θ|b_eff⟩|             0.000000e+00
+
+## 3. Block-sparse decompositions, combiner, and dense vs QN dimer multiplet protection
+
+combiner(s1, s2) merged QN blocks              3 blocks: Pair{QN, Int64}[QN("Sz",-2) => 1, QN("Sz",0) => 2, QN("Sz",2) => 1]
+N=8 evolved dimer: maxlinkdim (dense vs QN)    8 vs 8
+center cut multiplet split at k=2 (σ=4.706210e-02)
+  dense sliced inside multiplet ‖ΔΘ‖_F         6.552087e-02              O(1e-15) -> O(σ_k) jump
+  QN intact spectrum (cutoff=1e-14) ‖ΔΘ‖_F     6.860346e-15              zero cross-sector leakage
+  QN block-sparse SVD checkflux                passed (flux = QN("Sz",0))
+
+## 4. Zero-charge QN() Stage-MPO construction and dense parity (N=8, p=4)
+
+Stage-MPO QN vs dense (N=8, p=4, cutoff=0)
+  linkdims dense                               [4, 8, 16, 32, 16, 8, 4, 2]
+  linkdims QN()                                [4, 8, 16, 28, 16, 8, 4, 2]  center bond pruned 32 -> 28
+  |E_QN - E_dense| on |c₀⟩                     2.575717e-14
+  infidelity 1 - |⟨c₀_QN|c₀_d⟩|²               2.220446e-16
+
+## 5. Unshifted-MPO QN densitymatrix trace inflation & c²-cancellation (n-inversion)
+
+N=12 extensive offset: E0 = -55.142, σ_H² = 1.720943e-04 2ε E₀²/σ_H² ≈ 3.533703e-01 per substep
+n = 2 (c = 1.0, Tr(ρ)≈6082.3)                  unshifted err = 1.058341e-02  shifted MPO err = 5.678646e-04
+n = 4 (c = 0.5, Tr(ρ)≈1521.3)                  unshifted err = 9.838082e-03  shifted MPO err = 2.166069e-04
+n = 8 (c = 0.25, Tr(ρ)≈381.1)                  unshifted err = 9.225253e-03  shifted MPO err = 2.300611e-04
+n = 16 (c = 0.125, Tr(ρ)≈96.0)                 unshifted err = 8.483245e-03  shifted MPO err = 4.898354e-04
+
+## 6. Fermionic grading, removeqns bug, and QN block fragmentation profile
+
+Electron site1 space (negative modulus = fermionic) Pair{QN, Int64}[QN(("Nf",0,-1),("Sz",0)) => 1, QN(("Nf",1,-1),("Sz",1)) => 1, QN(("Nf",1,-1),("Sz",-1)) => 1, QN(("Nf",2,-1),("Sz",0)) => 1]
+ITensors.using_auto_fermion() default          false
+ITensorMPS.removeqns(ψ) (v0.4.2)               BUG CONFIRMED (MethodError)
+MPS([dense(T) for T in ψ]) hasqns              false                     norm = 1.000000e+00
+N=12 center QN link (dim=29)                   5 sectors, max block = 11  block dims = [2, 7, 11, 7, 2]
+
+---
+
+end of 09-abelian-symmetry.jl

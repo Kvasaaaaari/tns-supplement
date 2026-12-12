@@ -1,0 +1,37 @@
+# 10-mpo-compression
+
+- Julia 1.13.2
+- ITensors 0.9.32
+- ITensorMPS 0.4.2
+- BLAS threads 4; seed 20261029
+
+
+## 1. Exact minimal MPO bond dimensions across benchmark models (Abelian ITensorMPS)
+
+1D Heisenberg (N=12) dense / QN U(1)           5 / 5                     exact Abelian D = 5 (Id_done, Id_ready, Sz, S+, S-)
+1D Heisenberg (N=12) distributed shift QN      5                         rank invariant under -(s/N)*Id
+1D TFIM (N=12)                                 3                         exact D = 3
+1D Hubbard (N=8, U(1)_N x U(1)_Sz)             6                         Abelian D = 6 (vs SU(2) D = 4)
+Single-orbital AIM Wilson chain (N=10, QN)     6                         Abelian D = 6 (vs SU(2) D = 4)
+Single-orbital AIM Star geometry (N=10, QN)    6                         exact D = 6 independent of bath size N
+
+## 2. Bipartite-cut SVD compression of long-range two-body couplings (N=20)
+
+3-exponential C_ij (N=20, 190 terms)           mid-cut SVD rank r = 3, MPO D = 5  exact 2 + r = 5 (100 crossing terms -> 3)
+power-law |i-j|⁻² (N=20, cutoff=1.0e-14)       bipartite SVD r = 6, MPO D = 8  expected 2 + r = 8
+power-law |i-j|⁻² (N=20, cutoff=1.0e-10)       bipartite SVD r = 5, MPO D = 7  expected 2 + r = 7
+power-law |i-j|⁻² (N=20, cutoff=1.0e-6)        bipartite SVD r = 4, MPO D = 6  expected 2 + r = 6
+
+## 3. Scale-hierarchy truncation trap in per-bond svdMPO & extensive Jordan scaling
+
+scale-hierarchy Sz-Sz (J_nn=1e4, J_lr=1e-3)
+  cutoff=0.0  MPO D / long-range ⟨H_lr⟩        6 / 6.253798e-04
+  cutoff=1e-12 MPO D / long-range ⟨H_lr⟩       3 / 3.750000e-04          rel. loss = 4.003644e-01 (tail silently dropped)
+Heisenberg operator Schmidt (N = 8)            extensive σ₁,σ₂ = 0.75, 0.75  intensive σ₃..₅ = 0.25 (ratio σ₁/σ₃ = 3.0)
+Heisenberg operator Schmidt (N = 16)           extensive σ₁,σ₂ = 1.146, 1.146  intensive σ₃..₅ = 0.25 (ratio σ₁/σ₃ = 4.58)
+Heisenberg operator Schmidt (N = 32)           extensive σ₁,σ₂ = 1.677, 1.677  intensive σ₃..₅ = 0.25 (ratio σ₁/σ₃ = 6.71)
+Heisenberg operator Schmidt (N = 64)           extensive σ₁,σ₂ = 2.411, 2.411  intensive σ₃..₅ = 0.25 (ratio σ₁/σ₃ = 9.64)
+
+---
+
+end of 10-mpo-compression.jl

@@ -1,13 +1,13 @@
-# 09-dmrg-linsolve.jl — checks for Chapter 9 (two-site DMRG linsolve, CG vs GMRES, stage sweeps).
+# 11-dmrg-linsolve.jl — checks for Chapter 11 (two-site DMRG linsolve, parameter sizing, CG vs GMRES, stage sweeps).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/09-dmrg-linsolve.jl > checks/output/09-dmrg-linsolve.txt 2>&1
+#     julia --project=checks checks/11-dmrg-linsolve.jl > checks/output/11-dmrg-linsolve.txt 2>&1
 
 include(joinpath(@__DIR__, "common.jl"))
 using ITensors, ITensorMPS, KrylovKit, LinearAlgebra, Random, Printf
 
-banner("09-dmrg-linsolve")
+banner("11-dmrg-linsolve")
 
 """A = a0 + a1*(H - s) as an MPO, with H the open Heisenberg chain."""
 function step_mpo(sites, N, c, s)
@@ -335,10 +335,14 @@ end
 
 function run_stage_step(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real;
                         p::Int = 4, maxdim::Int = 8, cutoff::Real = 1e-10,
-                        nsweeps::Int = 4, krylovdim::Int = 20, tol::Real = 1e-12,
+                        nsweeps::Int = 4, nsweeps_1site::Int = 0, krylovdim::Int = 20, tol::Real = 1e-12,
                         init_guess::Symbol = :auto, endpoint::Symbol = :quadrature,
-                        solver::Symbol = :coupled)
+                        solver::Symbol = :coupled, collocation::Symbol = :gauss_legendre)
     rule = spectral_rule(p)
+    S_leg = copy(rule.S_leg)
+    if collocation === :radau_iia
+        S_leg[p, p] += 1.0 / (2p - 1)
+    end
     c = h / 2
     eff_init = if init_guess === :auto
         (c * stiff_scale > 1.0) ? (maxlinkdim(ψ) == 1 ? :damped : :rhs) : :euler
@@ -355,8 +359,8 @@ function run_stage_step(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real
     local ψb::MPS
 
     if solver === :coupled
-        A_m = Matrix{Float64}(I, p, p) - c * shift * rule.S_leg
-        B_m = c * rule.S_leg
+        A_m = Matrix{Float64}(I, p, p) - c * shift * S_leg
+        B_m = c * S_leg
         t = Index(p, "Stage")
         M = combined_mpo(H, t, A_m, B_m)
         e1 = zeros(p); e1[1] = 1.0
@@ -364,7 +368,7 @@ function run_stage_step(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real
         init = if eff_init === :rhs
             copy(rhs)
         else
-            tg = rule.S_leg[:, 1]
+            tg = S_leg[:, 1]
             +(stage_mps(t, ψ, e1 .+ (c_eff * shift) .* tg),
               stage_mps(t, Hψ, (-c_eff) .* tg); alg = "densitymatrix", maxdim, cutoff)
         end
@@ -372,6 +376,12 @@ function run_stage_step(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real
                                 nsweeps = nsweeps, maxdim = maxdim, cutoff = cutoff,
                                 updater_kwargs = (; krylovdim, maxiter = 1, tol, verbosity = 0),
                                 outputlevel = 0)
+        if nsweeps_1site > 0
+            Ψ = ITensorMPS.linsolve(M, rhs, Ψ, 0.0, 1.0;
+                                    nsweeps = nsweeps_1site, nsite = 1, maxdim = maxdim, cutoff = cutoff,
+                                    updater_kwargs = (; krylovdim, maxiter = 1, tol, verbosity = 0),
+                                    outputlevel = 0)
+        end
         chi_stage = maxlinkdim(Ψ)
         stage_res = direct_relres(M, Ψ, rhs)
         if endpoint === :modal
@@ -380,13 +390,23 @@ function run_stage_step(H::MPO, ψ::MPS, h::Real, shift::Real, stiff_scale::Real
             first = (Ψ[1] * ones_t) * Ψ[2]
             ψb = MPS(vcat(ITensor[first], [Ψ[j] for j in 3:length(Ψ)]))
             truncate!(ψb; maxdim, cutoff)
+        elseif endpoint === :hw
+            ITensorMPS.orthogonalize!(Ψ, 1)
+            alpha = ITensor(0.0, dag(t))
+            for m in 1:p
+                ((m - 1) % 2 == (p - 1) % 2) && (alpha[dag(t) => m] = 2.0)
+            end
+            first = (Ψ[1] * alpha) * Ψ[2]
+            delta_ψ = MPS(vcat(ITensor[first], [Ψ[j] for j in 3:length(Ψ)]))
+            sgn = iseven(p) ? 1.0 : -1.0
+            ψb = +(sgn * ψ, delta_ψ; alg = "densitymatrix", maxdim, cutoff)
         else
             c0 = extract_coeff(Ψ, t, 1)
             Hc0 = apply(H, c0; alg = "densitymatrix", maxdim, cutoff)
             ψb = +(ψ, (h * shift) * c0, (-h) * Hc0; alg = "densitymatrix", maxdim, cutoff)
         end
     else
-        Sch = schur(rule.S_leg)
+        Sch = schur(S_leg)
         Z, T = Sch.Z, Sch.T
         g = Z' * vcat([1.0], zeros(p - 1))
         y_blocks = Vector{MPS}(undef, p)
@@ -459,18 +479,60 @@ for (Ns, md_cap, h_step) in ((4, 4, 4.0), (6, 6, 4.0), (6, 64, 4.0))
     psi_in = tdvp(Hm, -0.5, neel; time_step = -0.25, nsteps = 2, maxdim = md_cap, cutoff = 1e-12, nsite = 2, normalize = true, outputlevel = 0)
     vin = vec(Array(contract(psi_in), ss...))
     vex = F.vectors * (exp.(-h_step .* (F.values .- E0s)) .* (F.vectors' * vin))
-    for (solv, ig, ep) in ((:coupled, :euler, :quadrature),
-                           (:coupled, :auto, :quadrature),
-                           (:coupled, :auto, :modal),
-                           (:schur, :auto, :modal))
+    for (solv, ig, ep, coll, nsw, n1s) in ((:coupled, :euler, :quadrature, :gauss_legendre, 4, 0),
+                                           (:coupled, :auto, :quadrature, :gauss_legendre, 4, 0),
+                                           (:coupled, :auto, :hw, :gauss_legendre, 4, 0),
+                                           (:coupled, :auto, :modal, :gauss_legendre, 4, 0),
+                                           (:coupled, :auto, :modal, :radau_iia, 4, 0),
+                                           (:coupled, :auto, :hw, :gauss_legendre, 2, 2),
+                                           (:schur, :auto, :modal, :gauss_legendre, 4, 0))
         ψb, chi_st, chi_end, sres = run_stage_step(Hm, psi_in, h_step, E0s, dEs;
                                                    p = 4, maxdim = md_cap, cutoff = 1e-10,
-                                                   nsweeps = 4, krylovdim = 20, tol = 1e-12,
-                                                   init_guess = ig, endpoint = ep, solver = solv)
+                                                   nsweeps = nsw, nsweeps_1site = n1s,
+                                                   krylovdim = 20, tol = 1e-12,
+                                                   init_guess = ig, endpoint = ep,
+                                                   solver = solv, collocation = coll)
         vb = vec(Array(contract(ψb), ss...))
         serr = norm(vb .- vex) / norm(vex)
-        row("N=$Ns maxdim=$md_cap h=$h_step $solv/$ig/$ep",
+        tag = coll === :radau_iia ? "radau/$ig/$ep" : (n1s > 0 ? "$solv/$ig/$ep(2+2)" : "$solv/$ig/$ep")
+        row("N=$Ns maxdim=$md_cap h=$h_step $tag",
             "err = $(fmt(serr)), stage_res = $(fmt(sres))",
             "χ_stage = $chi_st, χ_state = $chi_end")
     end
 end
+
+# ---------------------- §9 Stage sweep propagation & hybrid 1+2 vs 2+1 vs 3+0 threshold
+sec("9. Stage sweep-count propagation (N=6, p=6, h=4.0 from Neel) and hybrid 2s/1s threshold")
+
+let Ns = 6, h_step = 4.0, p = 6
+    ss = siteinds("S=1/2", Ns)
+    Hm = heisenberg_mpo(ss, Ns)
+    Hd = dense_heisenberg(Ns)
+    F = eigen(Symmetric(Hd))
+    E0s = F.values[1]
+    dEs = F.values[end] - E0s
+    neel = MPS(ss, [isodd(j) ? "Up" : "Dn" for j in 1:Ns])
+    vin = vec(Array(contract(neel), ss...))
+    vex = F.vectors * (exp.(-h_step .* (F.values .- E0s)) .* (F.vectors' * vin))
+    for (nsw, n1s, label) in ((1, 0, "1x2s + 0x1s"),
+                              (2, 0, "2x2s + 0x1s"),
+                              (3, 0, "3x2s + 0x1s"),
+                              (4, 0, "4x2s + 0x1s"),
+                              (1, 2, "1x2s + 2x1s (premature lock)"),
+                              (2, 1, "2x2s + 1x1s (hybrid polish)"))
+        ψb, chi_st, chi_end, sres = run_stage_step(Hm, neel, h_step, E0s, dEs;
+                                                   p = p, maxdim = 64, cutoff = 1e-10,
+                                                   nsweeps = nsw, nsweeps_1site = n1s,
+                                                   krylovdim = 20, tol = 1e-8,
+                                                   init_guess = :rhs, endpoint = :hw,
+                                                   solver = :coupled, collocation = :gauss_legendre)
+        vb = vec(Array(contract(ψb), ss...))
+        serr = norm(vb .- vex) / norm(vex)
+        row("N=6 p=6 h=4.0 (:rhs/:hw) $label",
+            "err = $(fmt(serr)), stage_res = $(fmt(sres))",
+            "χ_stage = $chi_st, χ_state = $chi_end")
+    end
+end
+
+sep()
+println("\nend of 11-dmrg-linsolve.jl")
