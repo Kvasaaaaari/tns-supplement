@@ -27,7 +27,9 @@ Enforced invariants:
    number in a chapter's `## Checks` section matches `checks/output/NN-*.txt` within 5%.
 9. Source-project anchors & Manifest pins: cited `../imaginary_time_evo/<path>` (:line-range)
    paths resolve when the sibling repo is present; cited package versions match `checks/Manifest.toml`.
-10. Static Julia checks (`checks/NN-*.jl`): must include `common.jl` and call `banner(...)`
+10. Layering: core chapters (`NN-*.md`) must not cite case chapters (`Chapter Xn`, `[[docs/Xn-...]]`)
+    or case source projects (`CASE_SOURCE_TOKENS`); case chapters may cite the core.
+11. Static Julia checks (`checks/NN-*.jl`): must include `common.jl` and call `banner(...)`
     before RNG calls; forbids expanded quadratic-form residuals unless `# trap-demo:`;
     forbids `isposdef = true` in non-normal stage scripts unless `# trap-demo:`.
 """
@@ -126,6 +128,29 @@ INTERNAL_HELPER_RE = re.compile(
     r"assert_solver_compatible|balanced_stage_tol)\b"
 )
 META_LEAK_RE = re.compile(r"\b(PROJECT\.md)\b")
+CASE_SOURCE_TOKENS = {
+    "A": re.compile(r"imaginary_time_evo|\bsrc/(?:trapezoid|spectral|heun)\.jl\b"),
+}
+CASE_POINTER_RE = re.compile(r"(?:Chapters?|Ch\.)\s+(?:[^.;|\n]{0,25}?\b)?[A-Z]\d+\b|\[\[docs/[A-Z]\d-")
+
+
+def check_layering(chapters):
+    """Core chapters must not depend on case modules (pointers or source-project anchors)."""
+    problems = []
+    for cid, info in chapters.items():
+        if cid[:1].isalpha():
+            continue
+        for line_no, line in enumerate(info["text"].split("\n"), 1):
+            m = CASE_POINTER_RE.search(line)
+            if m:
+                problems.append(f"{info['rel']}:{line_no}: core chapter points to a case chapter ('{m.group(0)}')")
+            for case, rx in CASE_SOURCE_TOKENS.items():
+                t = rx.search(line)
+                if t:
+                    problems.append(
+                        f"{info['rel']}:{line_no}: core chapter cites case {case} source '{t.group(0)}'"
+                    )
+    return problems
 
 
 def md_files(root):
@@ -806,6 +831,7 @@ def run_all_checks(root, sync_mode=False, verbose=False, ca_mode=False, run_juli
     problems.extend(check_language_purity(root))
     problems.extend(check_checks_parity(root, chapters))
     problems.extend(check_prose_leaks(chapters))
+    problems.extend(check_layering(chapters))
     problems.extend(check_manifest_and_source_anchors(root, chapters))
     problems.extend(check_julia_scripts(root))
     if run_julia:

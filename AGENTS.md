@@ -1,6 +1,6 @@
 # Project instructions
 
-Standalone numerical-linear-algebra review in two layers: project-agnostic core chapters (`docs/NN-*.md`) and case modules (`docs/Xn-*.md`; Case A = `../imaginary_time_evo/`), with Julia scripts in `checks/` named by the same prefix. Case chapters may cite core chapters; core chapters must not cite cases (lint-enforced from restructure step 5). Restructure plan: `reviews/restructure-plan.md`.
+Standalone numerical-linear-algebra review in two layers: project-agnostic core chapters (`docs/NN-*.md`) and case modules (`docs/Xn-*.md`; Case A = `../imaginary_time_evo/`), with Julia scripts in `checks/` named by the same prefix. Case chapters may cite core chapters; core chapters must not cite cases (enforced by `check_links.py`, rule 10). Restructure plan: `reviews/restructure-plan.md`.
 
 Run after edits:
 ```bash

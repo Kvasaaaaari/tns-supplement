@@ -247,11 +247,11 @@ class CheckLinksTests(unittest.TestCase):
                 .replace('chapters: "2"', 'chapters: "A1"')
                 .replace("See [[docs/01-alpha.md]].", "See [[docs/01-alpha.md]] and Chapter 2, §1, Eq. (1).")
             )
-            (root / "docs" / "A1-case.md").write_text(case, encoding="utf-8")
-            p = root / "docs" / "01-alpha.md"
-            p.write_text(p.read_text(encoding="utf-8") + "\nUsed by [[docs/A1-case.md]].\n", encoding="utf-8")
-            for name, extra in (("000_Index_MOC.md", "| A1. Case | [[docs/A1-case.md]] | final | q3 |\n"),
-                                ("README.md", "| [docs/A1-case.md](docs/A1-case.md) | c3 | final |\n")):
+            (root / "docs" / "A1-case.md").write_text(case + "\nNext [[docs/A2-case.md]].\n", encoding="utf-8")
+            case2 = case.replace('chapters: "A1"', 'chapters: "A2"').replace("Chapter 2, §1, Eq. (1).", "[[docs/A1-case.md]].")
+            (root / "docs" / "A2-case.md").write_text(case2, encoding="utf-8")
+            for name, extra in (("000_Index_MOC.md", "| A1. Case | [[docs/A1-case.md]] | final | q3 |\n| A2. Case | [[docs/A2-case.md]] | final | q4 |\n"),
+                                ("README.md", "| [docs/A1-case.md](docs/A1-case.md) | c3 | final |\n| [docs/A2-case.md](docs/A2-case.md) | c4 | final |\n")):
                 f = root / name
                 f.write_text(f.read_text(encoding="utf-8").rstrip("\n") + "\n" + extra, encoding="utf-8")
             (root / "checks" / "A1-stage.jl").write_text(
@@ -260,15 +260,28 @@ class CheckLinksTests(unittest.TestCase):
             (root / "checks" / "output" / "A1-stage.txt").write_text(VALID_OUT, encoding="utf-8")
             _, chapters, problems = check_links.run_all_checks(tmp)
             self.assertEqual(problems, [])
-            self.assertEqual(list(chapters), ["1", "2", "A1"])
+            self.assertEqual(list(chapters), ["1", "2", "A1", "A2"])
 
             txt = (root / "docs" / "A1-case.md").read_text(encoding="utf-8")
             (root / "docs" / "A1-case.md").write_text(txt + "\nSee Chapter A1, §9 and Algorithm A1.1.\n", encoding="utf-8")
-            (root / "docs" / "A3-gap.md").write_text(case.replace('chapters: "A1"', 'chapters: "A3"'), encoding="utf-8")
+            (root / "docs" / "A4-gap.md").write_text(case.replace('chapters: "A1"', 'chapters: "A4"'), encoding="utf-8")
             _, _, problems = check_links.run_all_checks(tmp)
             self.assertTrue(any("broken pointer 'Chapter A1, §9'" in x for x in problems), problems)
             self.assertTrue(any("'Algorithm A1.1'" in x for x in problems), problems)
             self.assertTrue(any("case A chapter numbers not sequential" in x for x in problems), problems)
+
+    def test_core_must_not_cite_case_layer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            p = root / "docs" / "01-alpha.md"
+            p.write_text(
+                p.read_text(encoding="utf-8")
+                + "\nSee Chapter A2, §1 and `../imaginary_time_evo/src/spectral.jl`.\n",
+                encoding="utf-8",
+            )
+            _, _, problems = check_links.run_all_checks(tmp)
+            self.assertTrue(any("core chapter points to a case chapter" in x for x in problems), problems)
+            self.assertTrue(any("core chapter cites case A source" in x for x in problems), problems)
 
 if __name__ == "__main__":
     unittest.main()
