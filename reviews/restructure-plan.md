@@ -11,8 +11,10 @@ Status: approved 2026-12-12. Work on branch `restructure/core-cases`.
 | 6101ab8 | Telum appendices returned (ITE docs already contain them); stale ITE anchors fixed |
 | 47fcfa4 | Step 2a: ITE sections moved (Ch. 6 §5.1 -> A2 §1.2; Ch. 8 §5.1–5.2 -> A2 §1.2, A1 §3.1; Ch. 10 §4.1, §8, §9 -> A2 §4.3, §4.4, A3 §8.1) |
 | a7a4d31 | Step 2b part 1: Ch. 2, 7, 8, 9 free of ITE anchors |
+| 050f959 | Step 2b part 2: Ch. 1 §5 introduces the local-problem classes; Ch. 1, 3, 4, 5, 6, 10, 11 free of Case A; Ch. 10 §2.1 -> A3 §8.2 |
+| e6cc612 | Step 5 (brought forward): lint rule 10 enforces core/case layering by filename prefix (no `layer:` frontmatter needed) |
 
-Remaining in step 2b: Ch. 1, 3, 4, 5, 6, 10, 11 (ITE running examples and anchors; core still cites Case A). Ch. 10 §2.1 (white-box reference solver, ITE `ref/custom_linsolver`) and the Padé comparison paragraph of Ch. 11 §6 move to A3.
+Step 2 is complete. Next: step 3 (core Ch. 12 non-Abelian, Ch. 13 generic synthesis; Case A interface card), then step 4 (writing pass).
 
 Deferred until a Julia run is available: split `checks/` scripts along the new chapter boundaries (`06-mps-geometry.jl` §5, `08-abelian-symmetry.jl` §4–5, `10-dmrg-linsolve.jl` §8–9 measure Case A material). Prose already cites those transcripts by file and section.
 
@@ -76,7 +78,7 @@ Returned to the ITE repository: old Appendix A (Telum symmetry audit and porting
 
 - Decouple from the **project**, not from **mathematics**: the core may use any mathematical object (Gauss–Legendre (V, S), Heisenberg chain, cancellation patterns). Forbidden in core: project code paths, project defaults, project parameter recommendations, project benchmarks (e.g. L = 100 cluster runs).
 - One-way references: case -> core by chapter/equation number; core -> case forbidden. The MOC carries the reverse "used by" index.
-- Frontmatter `layer: core | case` (+ `case: ite`). Lint rejects `imaginary_time_evo`, `src/*.jl` tokens in `layer: core` files (blacklist per case).
+- Layer is read from the filename prefix (`NN-` core, `Xn-` case). Lint rule 10 rejects case pointers and case source tokens (`CASE_SOURCE_TOKENS`, one blacklist per case) in core files.
 - Layout is flat with a letter prefix (`docs/A1-*.md`, `checks/A1-*.jl`) instead of subdirectories: keeps `include(joinpath(@__DIR__, "common.jl"))`, `--project=checks`, and wikilink resolution unchanged. A future client project becomes Case B (`B1-*`).
 - Each case module opens with an interface card: which local-problem classes it uses, where truncation enters, the rank structure of right-hand sides.
 
