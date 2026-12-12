@@ -97,24 +97,11 @@ Because alternating bond updates couple neighbouring sites only through the movi
 
 The sweep reaches its truncated fixed point in **one pass**, with further sweeps unchanged to all reported digits (`1.44e-4`). Starting from $|b\rangle$ on a smooth near-eigenstate trapezoid step ($c\Delta E \approx 41.5$), one forward–backward pass settles the two-site approximation, explaining why `nsweeps = 1` suffices on the trapezoid path (`src/trapezoid.jl:206`).
 
-### 4.1 Sweep-1 environment lag, stage propagation, and `nsweeps` sizing
+### 4.1 Sweep-1 environment lag and initial-guess contamination
 
 Why can `nsweeps = 1` fail badly even when every local GMRES solve reaches `1e-12` (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §1.3)? At bond $(j, j+1)$, the projected equation $A_{\mathrm{loc}}\Theta = b_{\mathrm{loc}}$ is exact only relative to the *current* left and right environment bases $X_L^{[1..j-1]}(x)$ and $X_R^{[j+2..L]}(x)$:
 
 - **Sweep-1 lag and `init_guess` contamination:** throughout the first forward pass ($j = 1 \to L-1$), all right environments $R^{[j+2]}, R_b^{[j+2]}$ belong to the initial guess $x_0$. When $x_0$ is uncontaminated (`copy(ψ)` on stiff trapezoid steps), tangent-space rotation per step stays bounded, so `nsweeps = 1–2` reaches the truncation floor (`max_chi = 108`, `err = 7.6e-5` on $L=100$). When an unguarded `x0` multiplies $\hat H_s|\psi\rangle$ by $c = h/2$ in the stiff regime ($c|E_0| \gg 1$), it injects an $O(c\Lambda)$ ultraviolet entanglement cloud across the entire chain that one sweep cannot clear.
-- **Why coupled `Spectral` requires `nsweeps >= 3–4` (and at least two 2-site sweeps before 1-site polishing):** in the $(L+1)$-site stage MPS, the `Stage` site sits at position `1` while the uncontaminated `:rhs` initial guess $\mathbf e_1\otimes|\psi_a\rangle$ has **rank 1** on bond `(Stage, Site 1)`. Discovering the remaining $p - 1$ Legendre mode states $|c_1\rangle,\dots,|c_{p-1}\rangle$ and propagating their spatial entanglement across all $L$ physical bonds via two-site sweeps requires multiple full passes. Locking bond dimensions after only one two-site sweep (`1×2s + 2×1s`) freezes an under-expanded stage bond profile.
-
-Measured on $N = 6, p = 6, h = 4.0$ starting from the rank-1 Néel state (`:coupled / :rhs / :hw`, `maxdim = 64, cutoff = 1e-10, tol = 1e-8`, `checks/10-dmrg-linsolve.jl` §9):
-
-| sweep schedule | state error | direct stage residual | $\chi_{\mathrm{stage}}$ | $\chi_{\mathrm{state}}$ |
-|---|---:|---:|---:|---:|
-| `1×2s + 0×1s` | `8.057e-2` | `5.582e-2` | 10 | 8 |
-| `1×2s + 2×1s` (premature lock) | `7.296e-2` | `2.925e-2` | 10 | 8 |
-| `2×2s + 0×1s` | **`2.828e-3`** | **`6.736e-9`** | **14** | 8 |
-| `2×2s + 1×1s` (hybrid polish) | **`2.828e-3`** | **`6.736e-9`** | **14** | 8 |
-| `3×2s + 0×1s` / `4×2s + 0×1s` | `2.828e-3` | `6.735e-9` | 14 | 8 |
-
-Prematurely locking bond ranks after one 2-site sweep traps `χ_stage = 10` (instead of `14`) and leaves a **`25.8×` larger error** (`7.30e-2` vs. `2.83e-3`), matching the $L = 16$ prototype (`1×2s + 2×1s` failing at `1.96e-2` vs. `2×2s + 1×1s` holding `1.71e-4`) and $L = 100$ cluster run (`2×2s + 1×1s` with loose first-sweep `tol_sweep1 = 1e-4` and `gmres_tol = 1e-6` reaching `220.96 s`, `peak χ_stage = 145`, `1.05e-4` final; `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 4).
 
 ## 5. What decides the accuracy: the measured $(\text{tol},\text{cutoff})$ map
 
@@ -215,51 +202,11 @@ $$
 
 In practice, imaginary-time damping suppresses high-energy entangled components, so actual rank growth stays far below (7): on $N=12$ (`checks/10-dmrg-linsolve.jl` §§1–2), $\chi_b = 32$ grows only to $\chi_{x_{\mathrm{ref}}} = 40$ (a factor of $1.25$, well below `maxdim = 200`).
 
-## 8. Step-truncation coupling, stiffness-free endpoints, and hybrid 1-site polishing
+## 8. Hybrid two-site expansion and one-site polishing
 
-On the non-normal Gauss–Legendre stage system (`src/spectral.jl:419-895`), Chapter A2 analysed why unguarded `:euler` initial guesses, `:quadrature` endpoints, and Real Schur back-substitution inject $O(h\Delta E)$ perturbations. Inside a two-site sweep with active `maxdim` saturation on stiff panels ($c\Delta E \gg 1$, $c = h/2$), those perturbations couple into a feedback loop because diagonal Padé reflects stiff modes ($R_p(\infty) = (-1)^p$, Chapter A1). Four production controls govern this regime:
+Two-site sweeps adapt the bond dimensions but pay an $O(\chi^3 d^3)$ SVD per bond; one-site sweeps (`nsite = 1`) keep the bond profile fixed and replace the SVD by a QR gauge shift. A hybrid schedule runs a few two-site sweeps until the bond-rank profile stops growing, then switches to fixed-rank one-site Galerkin sweeps that polish the tensor coefficients at lower contraction cost. The switch is safe only after the two-site phase has populated every bond to its converged rank: one-site updates stay in the tangent space of the fixed-rank manifold (Chapter 6, §2) and cannot add Schmidt directions, so a premature switch freezes an under-expanded profile, after which further sweeps no longer reduce the error. The check is the same headroom test used for truncation: the bond dimensions must be unchanged between the last two two-site sweeps and must stay below `maxdim`.
 
-1. **Initial guess (`init_guess = :auto`, `src/spectral.jl:495-518`):** `:euler` scales high-energy components by $c\Delta E$ and injects artificial ultraviolet (UV) rank into $|\Psi_{\mathrm{init}}\rangle$ before sweeps begin; `:auto` switches to `:rhs` ($\mathbf e_1 \otimes |\psi_a\rangle$) when $c\Lambda > 1$ and $\chi > 1$, or `:damped` ($c_{\mathrm{eff}} = c / (1 + c\Lambda)$) on rank-1 product states.
-2. **Endpoint hierarchy (`:quadrature` vs. `:hw` vs. `:modal` and `Radau IIA`, `src/spectral.jl:419-544`):** under `maxdim` truncation, `:quadrature` multiplies error in $|c_0\rangle$ by $h\Delta E$; Hairer–Wanner (`:hw`, Chapter A2 Eq. (11)) eliminates the post-solve $\hat H$ application at full order $2p$ while keeping $|R_p(\infty)|=1$; `:modal` adds $O(1/z)$ $L$-damping at order $p-1$ (combined adaptively in `:hw_auto`); and opt-in `collocation = :radau_iia` makes `:modal` exact at order $2p-1$ with stronger $L$-damping.
-3. **Hybrid two-site expansion plus one-site polishing (`nsweeps_1site`, `src/spectral.jl:573-615`):** running a small number of two-site sweeps establishes the optimal bond-rank profile organically, after which fixed-rank one-site Galerkin sweeps (`nsite = 1`, QR gauge shift without $O(\chi^3 d^3)$ two-site SVDs) polish the tensor coefficients at reduced contraction cost.
-4. **Solver choice (`:coupled` vs. `:schur`, `src/spectral.jl:815-895`):** `:schur` back-substitution re-introduces explicit $-c T_{12}\hat H_s|y_2\rangle$ cancellation inside block right-hand sides (Chapter A2, §2.1).
-
-To isolate how `maxdim` saturation separates `:quadrature`, `:hw`, `:modal`, Radau IIA, and hybrid `2+2` polishing, we run small-$N$ stage sweeps (`N = 4, 6`, $p=4$, stiff panel $h=4.0$, starting from a $\tau=0.5$ Néel state against exact dense $e^{-h(\hat H-E_0)}|\psi\rangle$, `checks/10-dmrg-linsolve.jl` §8):
-
-| setup | `solver / init / endpoint` | state error | direct stage residual | peak $\chi_{\mathrm{stage}}$ | $\chi_{\mathrm{state}}$ |
-|---|---|---:|---:|---:|---:|
-| $N=6, \texttt{maxdim}=6$ (saturated) | `coupled / euler / quadrature` | `2.8347e-1` | `1.5579e-1` | 6 | 6 |
-| $N=6, \texttt{maxdim}=6$ (saturated) | `coupled / auto / quadrature` | `2.8347e-1` | `1.5579e-1` | 6 | 6 |
-| $N=6, \texttt{maxdim}=6$ (saturated) | `coupled / auto / hw` | **`3.4655e-2`** | `1.5579e-1` | 6 | 6 |
-| $N=6, \texttt{maxdim}=6$ (saturated) | `coupled / auto / modal` | `6.4147e-2` | `1.5579e-1` | 6 | 6 |
-| $N=6, \texttt{maxdim}=6$ (saturated) | `radau / auto / modal` | `3.7230e-2` | `1.4396e-1` | 6 | 6 |
-| $N=6, \texttt{maxdim}=6$ (saturated) | `coupled / auto / hw (2+2)` | `4.7254e-2` | `8.7124e-2` | 6 | 6 |
-| $N=6, \texttt{maxdim}=6$ (saturated) | `schur / auto / modal` | `5.8809e-2` | `6.1827e-2` | 6 | 6 |
-| $N=6, \texttt{maxdim}=64$ (untruncated) | `coupled / auto / quadrature` | `9.0139e-3` | `5.7520e-13` | 14 | 12 |
-| $N=6, \texttt{maxdim}=64$ (untruncated) | `coupled / auto / hw` | `9.0139e-3` | `5.7520e-13` | 14 | 8 |
-| $N=6, \texttt{maxdim}=64$ (untruncated) | `coupled / auto / hw (2+2)` | `9.0139e-3` | `5.7188e-13` | 14 | 8 |
-| $N=6, \texttt{maxdim}=64$ (untruncated) | `coupled / auto / modal` | `5.7399e-2` | `5.7520e-13` | 14 | 8 |
-| $N=6, \texttt{maxdim}=64$ (untruncated) | `radau / auto / modal` | **`5.9663e-3`** | `7.6057e-13` | 14 | 8 |
-| $N=6, \texttt{maxdim}=64$ (untruncated) | `schur / auto / modal` | `5.7399e-2` | `2.5326e-12` | 8 | 13 |
-
-Three clean separations emerge. First, when `maxdim = 6` binds ($\chi_{\mathrm{stage}} = 6$), `:quadrature`, `:hw`, and `:modal` share the identical stage residual (`1.558e-1`), yet `:hw` drops error **$8.2\times$** below `:quadrature` (`3.47e-2` vs. `2.83e-1`) and $1.85\times$ below `:modal` (`6.41e-2`) by eliminating $h\Delta E$ post-solve amplification without forfeiting order $2p$. Second, once `maxdim = 64` removes saturation, `:hw` and hybrid `2+2` polishing (`nsweeps = 2, nsweeps_1site = 2`) match `:quadrature` to all five digits (`9.0139e-3`) while reducing final state bond dimension from $12$ to $8$ by avoiding `apply(H, c0)`. Third, stiffly accurate `radau / auto / modal` reaches `5.97e-3` at `maxdim = 64` (outperforming order-$2p$ GL on this single stiff $h=4$ panel through $L$-damping) and `3.72e-2` when saturated.
-
-Same-node cluster trajectories at $L = 100$ (`maxdim = 200, cutoff = 1e-10`, `../imaginary_time_evo/docs/benchmarks_paper_L100.md` §2.1–§2.4) confirm this structure at scale. With pre-shifted $\hat H_s$ and `gmres_tol = 1e-6`, `GL (p=6, hw_auto)` (`3+0` sweeps, `krylovdim = 15`) keeps `peak χ_stage = 161` below `maxdim`, achieves the lowest peak error (**`6.93e-4`**, `6.7×` below pure `p=6 modal`'s `4.64e-3` and `3.4×` below `Trap n=16`'s `2.39e-3`), and finishes in `299.58 s` (`3.14×` faster than `Trap n=16`). In the dedicated Radau IIA comparison (§2.4), `Radau IIA (p=6, sw=3)` cuts pure-`:modal` peak error `3.7×` (`4.64e-3 -> 1.25e-3`) and beats `GL (p=4, hw_auto)` at $p=4$ (`4.12e-3` in `182.88 s` vs. `5.79e-3` in `197.74 s`), whereas `GL (p=6, hw_auto)` retains the lowest overall peak error (`6.93e-4` vs. `1.25e-3`) because even-$p$ `:hw` anchors directly to uncorrupted $|\psi_a\rangle$ on early high-decay panels while switching to `:modal` once $c\Lambda > 100$.
-
-## 9. What the source project does
-
-| setting | trapezoid (`src/trapezoid.jl:201-278`) | stage (`src/spectral.jl:700-725`) |
-|---|---|---|
-| `collocation` | `[1/1]` Padé | `:gauss_legendre` (default) or `:radau_iia` |
-| `nsweeps` (+ `1site`) | `1` | `4` (+ `nsweeps_1site = 0`) |
-| `maxdim` / `cutoff` | `200` / `1e-10` | `200` / `1e-10` |
-| `krylovdim` / `maxiter` | `10` / `1` | `20` / `1` |
-| local `tol` | `1e-12` (keyword) | `gmres_tol = 1e-12` (keyword; optional `tol_sweep1`) |
-| `init_guess` / `endpoint` / `solver` | `:auto` / — / GMRES | `:auto` / `:quadrature` (`:hw`, `:modal`, `:auto`, `:hw_auto`) / `:coupled` |
-
-In `src/spectral.jl:708`, `gmres_tol` is exposed as a keyword argument, though its default remains `1e-12` rather than `1e-6`–`1e-8` calibrated to (4).
-
-## 10. Checks
+## 9. Checks
 
 ```bash
 julia --project=checks checks/10-dmrg-linsolve.jl > checks/output/10-dmrg-linsolve.txt 2>&1
@@ -267,7 +214,7 @@ julia --project=checks checks/10-dmrg-linsolve.jl > checks/output/10-dmrg-linsol
 
 Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script reproduces the $N=12$ HPD trapezoid `(tol, cutoff)` map ($1.775165\times 10^{-3}$ at `cutoff = 1e-6` vs. $1.441440\times 10^{-4}$ at `cutoff = 1e-10`), measures silent `info.converged == 0` counts ($201/220$ at `krylovdim = 2`, $83/220$ at `krylovdim = 10`) alongside direct residual $2.258865\times 10^{-3}$ and `maxtruncerr` $1.600888\times 10^{-8}$, benchmarks CG ($1995$ matvecs) vs. GMRES ($2097$ matvecs) at $N=12$, tests $N=4, 6$ stage MPS sweeps ($2.834701\times 10^{-1}$ `:quadrature`, $3.465521\times 10^{-2}$ `:hw`, $6.414655\times 10^{-2}$ `:modal`, and $3.723003\times 10^{-2}$ Radau IIA at `maxdim = 6`; $9.013937\times 10^{-3}$ for `:quadrature`, `:hw`, and hybrid `2+2` polishing vs. $5.966313\times 10^{-3}$ for Radau IIA at `maxdim = 64`), and verifies the $N=6, p=6, h=4.0$ stage sweep propagation threshold (`8.057080e-2` for `1×2s`, `7.295658e-2` for premature-lock `1×2s + 2×1s`, and `2.827792e-3` with stage residual `6.735514e-9` for `2×2s + 1×1s`). Transcript: `checks/output/10-dmrg-linsolve.txt`.
 
-## 11. Summary
+## 10. Summary
 
 - `ITensorMPS.linsolve` runs two-site sweeps (`ReducedLinearProblem` + `alternating_update`) with local KrylovKit GMRES by default, never inspects `info.converged`, and returns only the final `MPS`.
 - On HPD trapezoid operators, exact canonical block updates minimise $\|x - x_*\|_A$, broken only by SVD retraction and inexact solves; on non-normal stage operators, no global variational functional exists.

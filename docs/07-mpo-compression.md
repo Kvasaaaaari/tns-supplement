@@ -121,7 +121,7 @@ Across the benchmark models targeted by `imaginary_time_evo`, exact Abelian `qn_
 | Coupled Stage-MPO $\hat A\otimes\hat I + \hat B\otimes\hat H_s$ | $U(1)_{S^z}$ + `QN()` stage | $D_H + 1 = 6$ | $D_H + 1 = 4$ | One trivial-sector identity channel prepended via Chapter 6, §5.1 |
 
 Two operational consequences follow directly for Parts II–III:
-1. **Distributed local shifting is free in MPO rank.** Absorbing $-E_0/N$ into every site's onsite block `(end, 1)` eliminates the $O(c|E_0|)$ `densitymatrix` trace inflation proved in Chapter 8 (§5) at **zero** increase in $D_H$ ($D = 5 \to 5$).
+1. **Distributed local shifting is free in MPO rank.** Absorbing $-E_0/N$ into every site's onsite block `(end, 1)` eliminates the $O(c|E_0|)$ `densitymatrix` trace inflation of Chapter 8, §5.2 at **zero** increase in $D_H$ ($D = 5 \to 5$).
 2. **Non-Abelian compilation hits representation-theoretic obstructions.** Because `qn_svdMPO` relies fundamentally on additive charge arithmetic (3), rank-2 charge-shifting operators, and element-wise `setindex!`, it does not carry over directly to non-Abelian $SU(2)/SU(N)$ symmetry; Chapter 12 (§4) analyses the structural obstructions and the resulting tiers (two-body compression without recoupling vs. general $k$-body coupling trees).
 
 ## 6. Checks

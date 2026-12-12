@@ -104,7 +104,7 @@ Equation (2) performs the same integration in the Legendre basis, with $S$ integ
 - *Butcher's order barrier (Butcher 1964).* An $s$-stage Runge–Kutta method has order at most $2s$ (at most $s$ if explicit). Because Gauss–Legendre attains $2s$, raising accuracy at fixed $h$ requires adding stages, each expanding the block system (2); this trade-off motivates the source project's default $p=4$.
 - *Dahlquist's second barrier (Dahlquist 1963).* No $A$-stable linear multistep method has order above $2$, whereas Gauss–Legendre one-step methods are $A$-stable at every order $2s$. Beyond order $>2$, one-step methods fit MPS workflows because they are self-starting and avoid storing and linearly combining multiple prior MPS states (each compressed sum adding SVD truncation error; Chapter 6, §5 and Chapter 10, §5).
 
-**The trade-off with stiff damping.** On an eigenmode with $z=h(\lambda-s)$, a one-step method multiplies the mode by a rational stability function $R(z)$. Among $A$-stable rational approximations ($|R(iy)|\le 1$) with $s$ poles, the order-$2s$ Gauss–Legendre method yields the diagonal Padé approximant $R_{s,s}$, which satisfies $R_{s,s}(\infty)=(-1)^s$: infinitely stiff modes are mapped to $\pm 1$ with unit modulus. Enforcing $L$-stability ($R(\infty)=0$) reduces the maximum order with $s$ stages to $2s-1$, attained by the stiffly accurate **Radau IIA** family (pinning $x_s = +1$, supported as opt-in `collocation = :radau_iia` in `src/spectral.jl:135-146,181-204` and benchmarked in Chapter A2, §4.1 and Chapter 10, §8). Gauss–Legendre trades $L$-damping for one extra order per stage.
+**The trade-off with stiff damping.** On an eigenmode with $z=h(\lambda-s)$, a one-step method multiplies the mode by a rational stability function $R(z)$. Among $A$-stable rational approximations ($|R(iy)|\le 1$) with $s$ poles, the order-$2s$ Gauss–Legendre method yields the diagonal Padé approximant $R_{s,s}$, which satisfies $R_{s,s}(\infty)=(-1)^s$: infinitely stiff modes are mapped to $\pm 1$ with unit modulus. Enforcing $L$-stability ($R(\infty)=0$) reduces the maximum order with $s$ stages to $2s-1$, attained by the stiffly accurate **Radau IIA** family (pinning $x_s = +1$, supported as opt-in `collocation = :radau_iia` in `src/spectral.jl:135-146,181-204` and benchmarked in Chapter A2, §4.1 and §4.4). Gauss–Legendre trades $L$-damping for one extra order per stage.
 
 | $s$ | nodes $\theta_i=(x_i+1)/2$ | order | $R_s(\infty)$ |
 |----:|---|---:|---:|
@@ -266,7 +266,40 @@ Realistic product initial states also approach the upper edge early in evolution
 
 Update (12) is therefore safe once $E[\psi]$ approaches $E_0$ or $\Delta\tau$ is small, and unsafe during early large-step relaxation. Furthermore, crossing (13) leaves no warning in the linear-solver residual: an indefinite operator can be solved to tight `tol` while driving the trajectory away from the ground state. Treating (13) as a hard correctness requirement is therefore necessary because no linear solver can compensate for a discretisation-level shift violation.
 
-**Dynamic-range cancellation and distributed MPO shifting.** Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar to an unshifted Hamiltonian $\hat H$ forces the trapezoid right-hand side $((1 + c E_0)\hat I - c\hat H)|\psi\rangle$ to subtract two $O(c|E_0|)$ vectors on large chains ($E_0 \propto -L$), which both cancels leading digits and inflates QN `densitymatrix` addition traces as $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$. As Chapter 8 (§5) derives via $c^2$-cancellation, that trace inflation discards a fraction $\sim 2\epsilon_{\mathrm{disc}} E_0^2/\sigma_H^2(\tau)$ of cooling directions per substep, accumulating linearly in step count $n$ and reversing convergence order (`n=16 > n=8 > n=4`). Pre-shifting the Hamiltonian MPO directly by absorbing $-E_0/L$ into each single-site identity term, $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, leaves the MPO bond dimension $D_H$ unchanged (Chapter 7, §5) while eliminating $O(c|E_0|)$ bulk cancellation everywhere.
+### 3.1 Dynamic-range cancellation in the right-hand side and distributed MPO shifting
+
+Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar to an unshifted Hamiltonian $\hat H$ forces the trapezoid right-hand side $((1 + c E_0)\hat I - c\hat H)|\psi\rangle$ to subtract two $O(c|E_0|)$ vectors on large chains ($E_0 \propto -L$), which both cancels leading digits and inflates QN `densitymatrix` addition traces as $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$. As derived below, that trace inflation discards a fraction $\sim 2\epsilon_{\mathrm{disc}} E_0^2/\sigma_H^2(\tau)$ of cooling directions per substep, accumulating linearly in step count $n$ and reversing convergence order (`n=16 > n=8 > n=4`). Pre-shifting the Hamiltonian MPO directly by absorbing $-E_0/L$ into each single-site identity term, $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, leaves the MPO bond dimension $D_H$ unchanged (Chapter 7, §5) while eliminating $O(c|E_0|)$ bulk cancellation everywhere.
+
+The mechanism is the generic cancellation of compressed MPS sums (Chapter 8, §5.2, Eq. (4)) applied to the trapezoid right-hand side.
+
+Because opposing link arrows force QN `trapezoid_rhs` onto `+(ψscaled, (-c) * Hψ; alg = "densitymatrix")` (Chapter 8, §2), `ITensorMPS` (`abstractmps.jl:1424-1449`) builds the bond reduced density matrix as an **incoherent** sum without cross-term interference:
+
+$$
+\rho_n = \operatorname{Tr}_L(\rho_1) + \operatorname{Tr}_L(\rho_2),
+\qquad
+\operatorname{Tr}(\rho_n) = \|(1 + cE_0)\psi\|^2 + \|c\hat H\psi\|^2 \approx 1 + 2(c|E_0|)^2 + c^2\sigma_H^2(\tau).
+\tag{14}
+$$
+
+When evolving an **unshifted** Hamiltonian $\hat H$ with large extensive ground-state energy $|E_0| \propto L$ and external scalar shift $s = E_0$, the two cancelling $O(c|E_0|)$ summands inflate $\operatorname{Tr}(\rho_n) \approx 2 c^2 E_0^2$ while the true cooling direction $\hat H_s|\psi\rangle$ carries squared weight $c^2\sigma_H^2(\tau)$. **Because both scale as $c^2$, the step size $c$ cancels out identically** (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 5): at discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$, each substep projects out a fraction
+
+$$
+\frac{\epsilon_{\mathrm{disc}}\,\operatorname{Tr}(\rho_n)}{c^2\sigma_H^2(\tau)} \;\approx\; \frac{2\,\epsilon_{\mathrm{disc}}\,E_0^2}{\sigma_H^2(\tau)}
+\tag{15}
+$$
+
+of the cooling signal independent of $c$, accumulating proportionally to the substep count $n$ and producing the counterintuitive **`n=16 > n=8 > n=4` error inversion** observed on $L = 100$.
+
+Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.0$ ($E_0 = -55.142$, matching an $L \approx 125$ chain) from a smooth late-$\tau$ state ($\sigma_H^2 = 1.721\times 10^{-4}$, giving $2\epsilon_{\mathrm{disc}}E_0^2/\sigma_H^2 = 0.353$ per substep at `cutoff = 1e-8`, `checks/output/08-abelian-symmetry.txt`, §5):
+
+| substeps $n$ ($\tau_{\mathrm{tot}} = 4.0$) | $c = \Delta\tau/2$ | $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$ | unshifted MPO error | distributed shifted MPO error | ratio |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 1.000 | 6082.3 | `1.058e-2` | `5.679e-4` | **18.6×** |
+| 4 | 0.500 | 1521.3 | `9.838e-3` | **`2.166e-4`** | **45.4×** |
+| 8 | 0.250 | 381.1 | `9.225e-3` | `2.301e-4` | **40.1×** |
+| 16 | 0.125 | 96.0 | `8.483e-3` | `4.898e-4` | **17.3×** |
+
+Cutting $c$ by $8\times$ shrinks $\operatorname{Tr}(\rho)$ by **$63\times$** (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ directly as predicted by (15), whereas pre-distributing $-E_0/L$ into the MPO drops error **$45.4\times$** (at zero MPO bond-dimension cost, Chapter 7 §5). Moreover, hardware-matched $L = 100$ cluster benchmarks (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2) confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is **insufficient**: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime **`2.16×`** (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error **`78–79×`** at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
 
 ## 4. Checks
 

@@ -173,7 +173,7 @@ The isometric projection stays better conditioned than $\hat A$ on every bond, r
 
 By contrast, the **non-normal stage operator** of Chapter A2 has no interlacing guarantee: because its eigenvectors are non-orthogonal, a Galerkin projection $Q^*\hat M Q$ need not preserve spectral radius, field-of-values positivity, or $\kappa_2$ monotonicity, and truncating $\chi$ can push local pseudospectral sensitivity above that of the global operator.
 
-## 5. Sweep truncation mechanics and stage-space topology
+## 5. Sweep truncation mechanics and auxiliary-leg operators
 
 Although an SVD at the orthogonality centre is Eckart–Young optimal for a single bond, a full sweep truncates $N-1$ bonds sequentially and obeys Oseledets' quasi-optimality bound rather than single-bond optimality (Chapter 2, Eq. (7) and §7). In `ITensorMPS`, `replacebond!` (`src/solvers/sweep_update.jl:330-390`) splits $\theta_{\mathrm{new}}$ by `svd` (LAPACK `gesdd` by default, falling back to `gesvd` at `NDTensors/src/linearalgebra/linearalgebra.jl:91-100`), keeps at most `maxdim` singular values, and drops the tail whose squared weight satisfies $\sum_{j>\chi}\sigma_j^2 \le \texttt{cutoff}\sum_j \sigma_j^2$, yielding
 
@@ -184,20 +184,16 @@ $$
 
 Here `maxtruncerr` returned by `sweep_update` records only the largest discarded squared-weight ratio on a single bond. Because it omits the $\sqrt{N-1}$ accumulation and square-root amplitude scaling, `maxtruncerr` can sit orders of magnitude below the recomputed global state error $\|\psi_{\mathrm{new}} - \psi_{\mathrm{exact}}\|_2$.
 
-Truncation error also propagates differently depending on whether it precedes or follows operator application in the two production steppers:
-- **Trapezoid path (`src/trapezoid.jl:55-144`):** `trapezoid_rhs` forms $(\hat I - c\hat H_s)|\psi\rangle$ via `apply(..., alg="densitymatrix", maxdim, cutoff)` and compresses the sum, tightening `add_cutoff` inversely with $(1+c s)^2\|\psi\|^2$ whenever `shift != 0` on an unshifted MPO (or eliminating trace inflation altogether when the shift is pre-distributed inside $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, §5.1). This introduces **pre-solve** truncation error into the right-hand side before `linsolve` runs, on top of the **post-solve** sweep truncation inside `linsolve`.
-- **Stage path (`src/spectral.jl:419-544, 700-810`):** The right-hand side $\mathbf e_1\otimes|\psi_a\rangle$ has exact bond dimension $\chi_a$ and requires no MPO application. Truncation enters during the stage sweep (`linsolve`) and again at endpoint reconstruction: `:quadrature` evaluates $|\psi_b\rangle = |\psi_a\rangle - h(\hat H - s)|c_0\rangle$, amplifying any `maxdim`-truncation error in $|c_0\rangle$ by $O(h\Delta E)$ before compressing the sum; `:hw` avoids $\hat H$ via a parity combination of $|\psi_a\rangle$ and solved modes at full order $2p$; and `:modal` sums $\sum_{\mu=0}^{p-1}|c_\mu\rangle$ directly with $O(1/z)$ $L$-damping (Chapter A2, §4.1).
+### 5.1 Auxiliary-leg Kronecker-sum operators: block-MPO channels and component rank
 
-### 5.1 Stage-site star topology, block-MPO channels, $r_{\mathrm{mode}}$ rank, and symmetry pruning
-
-To reuse `ITensorMPS.linsolve`'s standard 1D two-site sweep on the coupled $p$-stage linear system, `spectral_step` (`src/spectral.jl:219-302, 770-810`) packs all $p$ Legendre modes into a single extended $(L+1)$-site MPS by prepending a $p$-dimensional stage index at position 0 (`[Stage, Site 1, ..., Site L]`):
+Several client problems couple a small dense $p\times p$ structure to the many-body operator: block systems $\hat M=\hat A\otimes\hat I+\hat B\otimes\hat H_s$ with $\hat A,\hat B\in\mathbb C^{p\times p}$, which arise from implicit Runge–Kutta stage systems, multi-target or multi-frequency correction vectors, and block right-hand sides. A standard 1D two-site sweep solves such a system unchanged if the $p$ components are packed into one extended $(L+1)$-site MPS with a $p$-dimensional auxiliary index at position 0 (`[Aux, Site 1, ..., Site L]`):
 
 $$
-|\Psi\rangle = \sum_{\mu=0}^{p-1} |\mu\rangle \otimes |c_\mu\rangle, \qquad \chi_{\mathrm{stage}}(\tau) \le r_{\mathrm{mode}}(\tau)\,\chi_{\mathrm{state}}(\tau), \qquad \Delta S_{\mathrm{stage}} \le \ln r_{\mathrm{mode}}(\tau),
+|\Psi\rangle = \sum_{\mu=0}^{p-1} |\mu\rangle \otimes |c_\mu\rangle, \qquad \chi_{\mathrm{ext}} \le r\,\chi_{\mathrm{state}}, \qquad \Delta S_{\mathrm{ext}} \le \ln r,
 \tag{10}
 $$
 
-where $r_{\mathrm{mode}}(\tau) \le p$ is the effective number of linearly independent Legendre mode states $\{|c_\mu\rangle\}$ active on the panel. Given the $L$-site Hamiltonian MPO $\hat H_s = W^{[1]} W^{[2]} \cdots W^{[L]}$ (of virtual dimensions $1 \times D_1$, $D_{n-1} \times D_n$, and $D_{L-1} \times 1$), `combined_mpo` (`src/spectral.jl:219-302`) represents the coupled Kronecker-sum operator $\hat M = \hat A \otimes \hat I + \hat B \otimes \hat H_s$ *exactly* on sites $0, 1, \dots, L$ by prepending a single rank-$1$ identity channel:
+where $r \le p$ is the number of linearly independent component states $\{|c_\mu\rangle\}$ and $\chi_{\mathrm{state}}$ is the bond dimension of a single component. Given the $L$-site MPO $\hat H_s = W^{[1]} W^{[2]} \cdots W^{[L]}$ (of virtual dimensions $1 \times D_1$, $D_{n-1} \times D_n$, and $D_{L-1} \times 1$), the Kronecker-sum operator $\hat M$ is represented *exactly* on sites $0, 1, \dots, L$ by prepending a single rank-$1$ identity channel:
 
 $$
 M^{[0]} = \begin{pmatrix} \hat A & \hat B \end{pmatrix}_{1\times 2},
@@ -211,28 +207,18 @@ M^{[n]} = \begin{pmatrix} \hat I_n & 0_{1\times D_n} \\ 0_{D_{n-1}\times 1} & W^
 M^{[L]} = \begin{pmatrix} \hat I_L \\ W^{[L]}_{D_{L-1}\times 1} \end{pmatrix}_{(1+D_{L-1})\times 1}.
 $$
 
-Direct block multiplication yields $M^{[0]} M^{[1]} \cdots M^{[L]} = \hat A\otimes\hat I + \hat B\otimes\hat H_s$ with bulk MPO bond dimension raised by **only $+1$** ($w = D_H + 1$ rather than $p D_H$). Because site 0 couples identically to every physical site $1\dots L$, every physical bond sits on the path between the stage site and the rest of the chain; this **star-like** coupling carries up to $r_{\mathrm{mode}}$ correlated mode branches across every physical bond. Substituting $\chi_{\mathrm{stage}} \le r_{\mathrm{mode}}\chi_{\mathrm{state}}$ and $D_{\mathcal M} = D_H + 1$ into §3's two-site matvec and SVD costs yields the per-panel stage-sweep complexity:
+Direct block multiplication yields $M^{[0]} M^{[1]} \cdots M^{[L]} = \hat A\otimes\hat I + \hat B\otimes\hat H_s$ with bulk MPO bond dimension raised by **only $+1$** ($w = D_H + 1$ rather than $p D_H$). Because site 0 couples identically to every physical site $1\dots L$, every physical bond sits on the path between the auxiliary site and the rest of the chain; this **star-like** coupling carries up to $r$ correlated component branches across every physical bond. Substituting $\chi_{\mathrm{ext}} \le r\,\chi_{\mathrm{state}}$ and $D_{\mathcal M} = D_H + 1$ into §3's two-site matvec and SVD costs yields the per-solve complexity:
 
 $$
-\text{Cost}_{\mathrm{panel}} = O\!\Bigl(N_{\mathrm{sw}}\, m_K\, L\bigl(D_{\mathcal M}\,\chi_{\mathrm{stage}}^3 d^2 + D_{\mathcal M}^2\,\chi_{\mathrm{stage}}^2 d^3\bigr) + N_{\mathrm{sw}}\, L\,\chi_{\mathrm{stage}}^3 d^3\Bigr) + O\!\Bigl(N_{\mathrm{sw}}\, m_K\, D_{\mathcal M}\bigl(p d \chi_{\mathrm{stage}}^2 + p d^2 \chi_{\mathrm{stage}} + p^2 d \chi_{\mathrm{stage}}\bigr)\Bigr),
+\text{Cost}_{\mathrm{solve}} = O\!\Bigl(N_{\mathrm{sw}}\, m_K\, L\bigl(D_{\mathcal M}\,\chi_{\mathrm{ext}}^3 d^2 + D_{\mathcal M}^2\,\chi_{\mathrm{ext}}^2 d^3\bigr) + N_{\mathrm{sw}}\, L\,\chi_{\mathrm{ext}}^3 d^3\Bigr) + O\!\Bigl(N_{\mathrm{sw}}\, m_K\, D_{\mathcal M}\bigl(p d \chi_{\mathrm{ext}}^2 + p d^2 \chi_{\mathrm{ext}} + p^2 d \chi_{\mathrm{ext}}\bigr)\Bigr),
 \tag{11}
 $$
 
-where $N_{\mathrm{sw}}$ is the sweep count and $m_K$ is the local GMRES Krylov dimension. The second term is the subleading boundary cost on `(Stage, Site 1)`: because the outer left virtual dimension is $\chi_{-1} = 1$ and the stage-to-site-1 MPO link has dimension $2$, there is **no** $p^2 \chi_{\mathrm{stage}}^3$ bulk term, while the bulk $\chi_{\mathrm{stage}}^3 \propto (r_{\mathrm{mode}}\chi_{\mathrm{state}})^3$ term explains why collapsing $r_{\mathrm{mode}}$ dominates stage-solver efficiency.
+where $N_{\mathrm{sw}}$ is the sweep count and $m_K$ is the local GMRES Krylov dimension. The second term is the subleading boundary cost on `(Aux, Site 1)`: because the outer left virtual dimension is $\chi_{-1} = 1$ and the auxiliary-to-site-1 MPO link has dimension $2$, there is **no** $p^2 \chi_{\mathrm{ext}}^3$ bulk term, while the bulk $\chi_{\mathrm{ext}}^3 \propto (r\,\chi_{\mathrm{state}})^3$ term explains why a small effective component rank $r$ dominates efficiency.
 
-On this extended chain, truncation behaviour and bond rank are controlled by four mechanisms (`checks/06-mps-geometry.jl` §5):
+Two generic consequences follow for truncation on the extended chain. First, one uniform relative `cutoff` treats the rank-$\le p$ boundary bond `(Aux, Site 1)` like every interior bond, so the component a client reads out afterwards receives no extra protection. Second, when $\hat H_s$ conserves an Abelian charge, the auxiliary index and the prepended identity channel carry the trivial charge (Chapter 8, §5.1), so block-sparse SVD keeps exact charge structure across every physical bond and removes roundoff tails in forbidden sectors.
 
-1. **`(Stage, Site 1)` cutoff misalignment.** The boundary bond `(Stage, Site 1)` carries rank $\le p$, whereas interior physical bonds carry the physical entanglement rank $\chi_{\mathrm{stage}}$. Applying one uniform relative `cutoff` across every bond gives $|c_0\rangle$ no extra protection over higher modes $|c_{\mu\ge 1}\rangle$, even though `:quadrature` reconstructs $|\psi_b\rangle = |\psi_a\rangle - h(\hat H-s)|c_0\rangle$ from $|c_0\rangle$ alone (Chapter A2, Eq. (9)) and amplifies any truncation error in $|c_0\rangle$ by $h(\hat H - s)$.
-2. **Legendre mode-basis collapse ($r_{\mathrm{mode}} \to 1$).** Preconditioning the stage operator by $V^{-1}$ ($\tilde S = V^{-1} S$, Chapter A2 Eq. (4)) places both ket and bra stage legs in the orthogonal Legendre polynomial basis $\{P_\mu\}$. As $|\psi(\tau)\rangle$ relaxes toward an eigenstate at late $\tau$, $|c_{\mu \ge 1}\rangle \to 0$ and the stage-cut singular values collapse onto $|c_0\rangle$. Measured on $N=8, p=4, h=1.0$ (`cutoff = 1e-12`):
 
-| regime | $S_{\mathrm{stage}}$ | $r_{\mathrm{mode}}$ ($\sigma_\mu/\sigma_1 > 10^{-3}$) | $\sigma_\mu / \sigma_1$ on `(Stage, Site 1)` |
-|---|---:|---:|---|
-| early (Néel, $\tau=0$) | $4.00\times 10^{-1}$ | 4 | $[1.00,\; 3.76\times 10^{-1},\; 6.76\times 10^{-2},\; 9.19\times 10^{-3}]$ |
-| mid ($\tau=1.0$) | $9.26\times 10^{-2}$ | 4 | $[1.00,\; 1.36\times 10^{-1},\; 1.51\times 10^{-2},\; 1.21\times 10^{-3}]$ |
-| late ($\tau=16.0$) | $3.00\times 10^{-6}$ | 1 | $[1.00,\; 4.26\times 10^{-4}]$ |
-
-3. **Zero-charge $U(1)$ symmetry pruning (`QN()`).** When $\hat H$ conserves $S^z_{\mathrm{tot}}$, `combined_mpo` and `spectral_step` (`src/spectral.jl:236-248, 780`) assign zero $U(1)$ charge to every stage basis state (`t = Index([QN() => p], "Stage"; dir = ITensors.Out)`) and zero charge to the prepended identity channel in $M^{[1]},\dots,M^{[L]}$ (block-sparse arrow and insertion-order mechanics are derived in Chapter 8, §5). Because all $p$ stage states carry `QN(0)`, block-sparse SVD enforces exact $S^z_{\mathrm{tot}} = 0$ across every physical bond and eliminates $S^z_{\mathrm{tot}}\ne 0$ floating-point roundoff singular-value tails. Measured on $N=8, p=4, \tau=1.0$ with `cutoff = 0.0`: dense stage `linsolve` fills the centre bond to the full unpruned product rank $4\times 2^3 = 32$ (`[4, 8, 16, 32, 16, 8, 4, 2]`), whereas zero-charge `QN()` pruning caps the exact symmetry-allowed centre rank at **28** (`[4, 8, 16, 28, 16, 8, 4, 2]`).
-4. **Distributed local MPO shifting.** Under block-sparse `QN` arithmetic, `directsum` MPS addition fails whenever summands carry opposite link arrows, falling back to density-matrix sum compression ($\rho = \operatorname{Tr}_{\mathrm{env}}(|\psi_1\rangle\langle\psi_1|) + \operatorname{Tr}_{\mathrm{env}}(|\psi_2\rangle\langle\psi_2|)$). On unshifted $\hat H$, forming $((1+cE_0)\hat I - c\hat H)|\psi\rangle$ inflates $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$, which cancels $c^2$ against the cooling signal and causes $n$-inversion (proved in Chapter 8, §5). Absorbing $-E_0/L$ directly into the on-site identity entries of $W^{[n]}$ ($\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$) leaves $D_H$ invariant (Chapter 7, §5) and eliminates bulk trace inflation at its source.
 
 ## 6. Physical entanglement evolution $S_{\mathrm{phys}}(\tau)$
 
@@ -278,14 +264,14 @@ Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ 
 julia --project=checks checks/06-mps-geometry.jl > checks/output/06-mps-geometry.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies mixed-canonical gauge errors ($1.630296\times 10^{-15}$ left, $1.278663\times 10^{-15}$ right), confirms $\kappa_{\mathrm{orth}} \le \kappa_2(\hat A) = 6.124933$ vs. raw pencil inflation ($522.4877$ at bond 4, $\chi=4$) and tangent-space containment ($\|v - QQ^*v\| \le 5.622850\times 10^{-16}$), measures $c=1$ ground-state entanglement ($S_1 = 0.6345731$, $S_{1/2} = 1.051992$ at $N=20$) and the $N=12$ Néel ITE trajectory, and verifies `QN()` stage bond pruning (`32 -> 28`) plus late-time $r_{\mathrm{mode}} \to 1$ collapse ($S_{\mathrm{stage}} = 2.998215\times 10^{-6}$ at $\tau=16.0$). Transcript: `checks/output/06-mps-geometry.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies mixed-canonical gauge errors ($1.630296\times 10^{-15}$ left, $1.278663\times 10^{-15}$ right), confirms $\kappa_{\mathrm{orth}} \le \kappa_2(\hat A) = 6.124933$ vs. raw pencil inflation ($522.4877$ at bond 4, $\chi=4$) and tangent-space containment ($\|v - QQ^*v\| \le 5.622850\times 10^{-16}$), measures $c=1$ ground-state entanglement ($S_1 = 0.6345731$, $S_{1/2} = 1.051992$ at $N=20$) and the $N=12$ Néel ITE trajectory, and verifies trivial-sector auxiliary-leg bond pruning (`32 -> 28`) plus late-time collapse of the component rank to $r = 1$ (auxiliary-cut entropy $2.998215\times 10^{-6}$ at $\tau=16.0$). Transcript: `checks/output/06-mps-geometry.txt`.
 
 ## 10. Summary
 
 - Three distinct spaces govern Part III solvers: the fixed-rank manifold $\mathcal M_{\boldsymbol\chi}$, the 1-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ (1-site TDVP), and the two-site enriched subspace $V_{i,i+1}$ followed by truncated SVD retraction (`linsolve`, `dmrg`, 2-site TDVP).
 - The local linear problem is $A_{\mathrm{loc}}\theta_{\mathrm{new}} = b_{\mathrm{loc}}$ with $A_{\mathrm{loc}} = P^*\hat A P$ and $b_{\mathrm{loc}} = P^*|b\rangle$ (the projected target state, distinct from $P^*\hat H|\psi\rangle$), contracted matrix-free via `ProjMPO` and `ProjMPS` at $O(\chi^3 d^2 w + \chi^2 d^3 w^2)$ per matvec and $O(\chi^3 d w + \chi^2 d^2 w^2)$ per environment shift.
 - In mixed-canonical gauge, HPD problems obey $\kappa_2(Q^*\hat A Q)\le\kappa_2(\hat A)$ ($0.44$–$0.78\times$ measured), whereas non-isometric gauge inflates the raw matrix up to $85.3\times$; non-normal stage operators lack interlacing.
-- Stage-space star coupling scales per-panel complexity as $r_{\mathrm{mode}}^3$; Legendre mode preconditioning collapses $r_{\mathrm{mode}}\to 1$ at late time, and zero-charge `QN()` pruning eliminates non-zero-$S^z$ roundoff singular-value tails ($32\to 28$ on $N=8$).
+- An auxiliary-leg Kronecker sum $\hat A\otimes\hat I+\hat B\otimes\hat H_s$ costs one extra MPO channel ($w=D_H+1$), while its star coupling scales the sweep cost with the cube of the effective component rank $r$; a trivial-charge auxiliary index keeps block-sparse structure exact.
 - The spin-$1/2$ Heisenberg chain is a gapless $c=1$ Luttinger liquid ($S_1 \sim \tfrac{1}{6}\ln\min(v\tau, L)$, $\chi_{\mathrm{gs}} \sim \mathrm{poly}(N)$).
 
 ---

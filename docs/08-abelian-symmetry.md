@@ -85,47 +85,26 @@ For a QN MPO (`ITensorMPS/src/mpo.jl`), site $j$ carries `(dag(l[j-1]), dag(s_j)
 
 **Fermionic grading (`ITensors/src/fermions/fermions.jl`).** Fermionic anticommutation signs are decoupled from the Abelian block structure via negative-modulus QNs (`Electron` sites carry `QN(("Nf", n, -1), ("Sz", ±1))`, verified in §6). `fparity(qn)` sums fermionic charges mod 2, and `NDTensors.permfactor` computes parity-odd permutation signs—but only when `ITensors.enable_auto_fermion()` or `with_auto_fermion()` is turned on; **`using_auto_fermion()` defaults to `false`**, leaving spin chains unaffected and requiring `Op("F", n)` Jordan–Wigner strings in standard fermionic MPOs (Chapter 7, §2).
 
-## 5. Production QN mechanics and runtime pitfalls
+## 5. QN mechanics and runtime pitfalls
 
-### 5.1 Zero-charge stage index and insertion-order MPO layout
+### 5.1 Auxiliary indices in the trivial sector and insertion-order MPO layout
 
-Extending the coupled $(L+1)$-site stage solver (`../imaginary_time_evo/src/spectral.jl:182-302, 499-639`) to QN-conserving chains without losing block sparsity relies on four low-level `ITensors` invariants:
+Extending a block-sparse solver to an auxiliary-leg Kronecker-sum operator (Chapter 6, §5.1) without losing block sparsity relies on three low-level `ITensors` invariants:
 
-1. **Zero-charge stage space:** Legendre modes $\mu \in \{0,\dots,p-1\}$ carry no physical symmetry charge, so `spectral_step` assigns `t = Index([QN() => p], "Stage"; dir = ITensors.Out)` and `b0 = Index([QN() => 2], "Link,stage"; dir = ITensors.Out)`.
-2. **Insertion-order preservation in `combined_mpo`:** each physical link is built as `Index(vcat([QN() => 1], space(aH)), "Link,spec,l=$j"; dir = dir(aH))`. Because `Index(::QNBlocks)` stores blocks in **exact insertion order without merging duplicate QNs** (`ITensors/src/qn/qnindex.jl:128-133`), the prepended identity channel remains permanently at index `1` and Hamiltonian channel `a` at `1 + a`.
-3. **Zero-skipping `setindex!` and arrow-consistent slicing:** every assignment into `ITensor(QN(), inds...)` is guarded with `iszero(val) || ...` so forbidden blocks are never written; modal slicing contracts `onehot(dag(t) => m)` to oppose `t`'s `Out` arrow.
-4. **Verified parity and bond pruning (`checks/output/08-abelian-symmetry.txt`, §4):** on $N = 8, p = 4, h = 1.0, \texttt{cutoff} = 0.0$, QN and dense `spectral_step` agree on $|c_0\rangle$ to $|E_{\mathrm{QN}} - E_{\mathrm{dense}}| = 2.58\times 10^{-14}$ and infidelity $2.22\times 10^{-16}$, while structural $S^z = 0$ blocking prunes the centre bond from `32` (`[4, 8, 16, 32, 16, 8, 4, 2]`) to **`28`** (`[4, 8, 16, 28, 16, 8, 4, 2]`).
+1. **Trivial-charge auxiliary space:** the $p$ auxiliary components carry no physical symmetry charge, so the auxiliary index is built as `Index([QN() => p], "Aux"; dir = ITensors.Out)` and the boundary MPO link as `Index([QN() => 2], "Link,aux"; dir = ITensors.Out)`.
+2. **Insertion-order preservation in the block MPO:** each physical link is built as `Index(vcat([QN() => 1], space(aH)), "Link,l=$j"; dir = dir(aH))`. Because `Index(::QNBlocks)` stores blocks in **exact insertion order without merging duplicate QNs** (`ITensors/src/qn/qnindex.jl:128-133`), the prepended identity channel remains permanently at index `1` and Hamiltonian channel `a` at `1 + a`.
+3. **Zero-skipping `setindex!` and arrow-consistent slicing:** every assignment into `ITensor(QN(), inds...)` is guarded with `iszero(val) || ...` so forbidden blocks are never written; extracting component $m$ contracts `onehot(dag(t) => m)` to oppose the auxiliary index's `Out` arrow.
 
-### 5.2 Unshifted-MPO incoherent density-matrix trace inflation and $c^2$-cancellation
+### 5.2 Cancellation in compressed MPS sums under a relative cutoff
 
-Because opposing link arrows force QN `trapezoid_rhs` onto `+(ψscaled, (-c) * Hψ; alg = "densitymatrix")` (§2), `ITensorMPS` (`abstractmps.jl:1424-1449`) builds the bond reduced density matrix as an **incoherent** sum without cross-term interference:
+Because opposing link arrows can force an MPS sum $|\psi_1\rangle+|\psi_2\rangle$ onto `alg = "densitymatrix"` (§2), `ITensorMPS` (`abstractmps.jl:1424-1449`) builds each bond reduced density matrix as an **incoherent** sum $\rho = \operatorname{Tr}_L(\rho_1)+\operatorname{Tr}_L(\rho_2)$, without the cross terms that encode cancellation between the summands. Its trace is $\|\psi_1\|^2+\|\psi_2\|^2$, not $\|\psi_1+\psi_2\|^2$. A relative discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$ is applied to that inflated trace, so the fraction of the true sum that truncation may discard is
 
 $$
-\rho_n = \operatorname{Tr}_L(\rho_1) + \operatorname{Tr}_L(\rho_2),
-\qquad
-\operatorname{Tr}(\rho_n) = \|(1 + cE_0)\psi\|^2 + \|c\hat H\psi\|^2 \approx 1 + 2(c|E_0|)^2 + c^2\sigma_H^2(\tau).
+\frac{\epsilon_{\mathrm{disc}}\bigl(\|\psi_1\|^2+\|\psi_2\|^2\bigr)}{\|\psi_1+\psi_2\|^2}.
 \tag{4}
 $$
 
-When evolving an **unshifted** Hamiltonian $\hat H$ with large extensive ground-state energy $|E_0| \propto L$ and external scalar shift $s = E_0$, the two cancelling $O(c|E_0|)$ summands inflate $\operatorname{Tr}(\rho_n) \approx 2 c^2 E_0^2$ while the true cooling direction $\hat H_s|\psi\rangle$ carries squared weight $c^2\sigma_H^2(\tau)$. **Because both scale as $c^2$, the step size $c$ cancels out identically** (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 5): at discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$, each substep projects out a fraction
-
-$$
-\frac{\epsilon_{\mathrm{disc}}\,\operatorname{Tr}(\rho_n)}{c^2\sigma_H^2(\tau)} \;\approx\; \frac{2\,\epsilon_{\mathrm{disc}}\,E_0^2}{\sigma_H^2(\tau)}
-\tag{5}
-$$
-
-of the cooling signal independent of $c$, accumulating proportionally to the substep count $n$ and producing the counterintuitive **`n=16 > n=8 > n=4` error inversion** observed on $L = 100$.
-
-Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.0$ ($E_0 = -55.142$, matching an $L \approx 125$ chain) from a smooth late-$\tau$ state ($\sigma_H^2 = 1.721\times 10^{-4}$, giving $2\epsilon_{\mathrm{disc}}E_0^2/\sigma_H^2 = 0.353$ per substep at `cutoff = 1e-8`, `checks/output/08-abelian-symmetry.txt`, §5):
-
-| substeps $n$ ($\tau_{\mathrm{tot}} = 4.0$) | $c = \Delta\tau/2$ | $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$ | unshifted MPO error | distributed shifted MPO error | ratio |
-|---:|---:|---:|---:|---:|---:|
-| 2 | 1.000 | 6082.3 | `1.058e-2` | `5.679e-4` | **18.6×** |
-| 4 | 0.500 | 1521.3 | `9.838e-3` | **`2.166e-4`** | **45.4×** |
-| 8 | 0.250 | 381.1 | `9.225e-3` | `2.301e-4` | **40.1×** |
-| 16 | 0.125 | 96.0 | `8.483e-3` | `4.898e-4` | **17.3×** |
-
-Cutting $c$ by $8\times$ shrinks $\operatorname{Tr}(\rho)$ by **$63\times$** (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ directly as predicted by (5), whereas pre-distributing $-E_0/L$ into the MPO drops error **$45.4\times$** (at zero MPO bond-dimension cost, Chapter 7 §5). Moreover, hardware-matched $L = 100$ cluster benchmarks (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2) confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is **insufficient**: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime **`2.16×`** (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error **`78–79×`** at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
+When the summands are large and nearly cancel, (4) can approach or exceed one even at a tight `cutoff`, and the lost fraction does not shrink with the size of the summands. Tightening `cutoff` by the trace ratio only treats the symptom; the cure is to avoid forming the cancelling pair at all, for example by absorbing a large scalar offset into the operator's MPO instead of adding it as a separate term (Chapter 7, §5).
 
 ### 5.3 Block-sparse multithreading anti-scaling and upstream library gotchas
 

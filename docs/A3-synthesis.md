@@ -44,13 +44,13 @@ Each row is a way the stack can mislead the user without raising an error or war
 | 3 | Wasted matvecs with zero gain | Sweep `gmres_tol` vs. `cutoff` | `tol = 1e-12` sits $10^7\times$ below $\sqrt{\texttt{cutoff}} = 10^{-5}$ | Calibrate `gmres_tol` $\sim \kappa_2\sqrt{\texttt{cutoff}}$ (e.g. `1e-6`–`1e-8`) | Ch. 10 §5; Ch. 6 §5 |
 | 4 | Converged local solves, stalled energy | Rebuild environments from centre | Stale `ProjMPO` / `ProjMPS` cache after local tensor change | Invalidate $L_i, R_{i+1}$ on every modified side | Ch. 6 §7 |
 | 5 | Inflated $\kappa_{\mathrm{loc}}$ ($85\times$ measured) | Measure $\|L^*L-I\|$, $\|RR^*-I\|$ | Non-orthonormal gauge turns Galerkin into raw matrix $P^*\hat A P$ | Maintain canonical form via `orthogonalize!` | Ch. 6 §2, §4 |
-| 6 | Stage-bond `maxdim` lockup; peak error hump | Check $\chi_{\mathrm{stage}} / \texttt{maxdim}$ and `c\|s\|` | Star coupling + `:euler` init + `:quadrature` $h\Delta E$ amplification injects UV rank | Use `init_guess=:auto` + `endpoint=:hw_auto` (or `:modal` / `Radau IIA`) | Ch. 6 §5.1; Ch. 10 §8 |
-| 7 | `schur` solver fails worse than `coupled` | Compare `stage_res` and $\chi_{\mathrm{state}}$ | Upper-triangular $-c T_{12}\hat H_s|y_2\rangle$ RHS subtraction cancels $O(c\Delta E)$ | Keep `solver = :coupled` with Legendre $\tilde S = V^{-1}S$ | Ch. A2 §2.1; Ch. 10 §8 |
+| 6 | Stage-bond `maxdim` lockup; peak error hump | Check $\chi_{\mathrm{stage}} / \texttt{maxdim}$ and `c\|s\|` | Star coupling + `:euler` init + `:quadrature` $h\Delta E$ amplification injects UV rank | Use `init_guess=:auto` + `endpoint=:hw_auto` (or `:modal` / `Radau IIA`) | Ch. A2 §1.2, §4.4 |
+| 7 | `schur` solver fails worse than `coupled` | Compare `stage_res` and $\chi_{\mathrm{state}}$ | Upper-triangular $-c T_{12}\hat H_s|y_2\rangle$ RHS subtraction cancels $O(c\Delta E)$ | Keep `solver = :coupled` with Legendre $\tilde S = V^{-1}S$ | Ch. A2 §2.1, §4.4 |
 | 8 | GMRES plateau with small `krylovdim` | Inspect `info.normres` per cycle | Non-normal stage operator stagnates across short restarts | Keep `krylovdim = 20`–`30` (`maxiter = 1`), never `CG` on stage | Ch. 5 §5; Ch. A2 §3.1 |
 | 9 | Norm $10^{10}$ blowup or `cutoff` instability | Check `reverse_step` and `cutoff` vs. $\Delta\tau$ | `reverse_step=false` integrates $N\Delta\tau$; `true` amplifies SVD error by $e^{+\Delta\tau\lambda_{\max}}$ | Keep `reverse_step=true`, tighten `cutoff`, cap $\Delta\tau$ | Ch. 11 §3–§4 |
 | 10 | Variance prints `0.00` while residual is $10^{-11}$ | Compute $\|\hat H\psi - E\psi\|_2$ directly | $\langle\hat H^2\rangle - \langle\hat H\rangle^2$ cancels at $\sqrt{\varepsilon_{\mathrm{mach}}}\|\hat H\|_2$ | Replace variance with direct MPO residual (Ch. 9 Eq. (5)) | Ch. 3 §5; Ch. 9 §4 |
 | 11 | $O(\sqrt{\texttt{cutoff}})$ state jump at $\|\Delta E\|=0$ | Compare dense vs. QN SVD or tighten `cutoff` | Dense SVD slices inside degenerate $SU(2)$ multiplet ($\delta=0$, Wedin) | Enforce QN / $SU(2)$ symmetry blocking or tighten `cutoff` past multiplet gap | Ch. 2 §5.1; Ch. 8 §3; Ch. 10 §2.1 |
-| 12 | `n=16 > n=8 > n=4` trapezoid error inversion in QN | Check $\operatorname{Tr}(\rho) \approx 1 + 2(c\|E_0\|)^2$ | Incoherent QN `densitymatrix` sum cancels $c^2$ against cooling weight $c^2\sigma_H^2$ | Use distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (`shift=0`) | Ch. A1 §3; Ch. 8 §5.2; Ch. 7 §5 |
+| 12 | `n=16 > n=8 > n=4` trapezoid error inversion in QN | Check $\operatorname{Tr}(\rho) \approx 1 + 2(c\|E_0\|)^2$ | Incoherent QN `densitymatrix` sum cancels $c^2$ against cooling weight $c^2\sigma_H^2$ | Use distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (`shift=0`) | Ch. A1 §3.1; Ch. 8 §5.2; Ch. 7 §5 |
 | 13 | QN runs `12–31×` slower than sequential; `removeqns` crashes | Inspect block dims $\chi_b$ and threading flags | Fragmented $\chi \le 200$ blocks hit task overhead; v0.4.2 `removeqns` namespace bug | Keep `threaded_blocksparse` off for $\chi \le 200$ (`BLAS=1`, `Strided` off); use `MPS([dense(T)...])` | Ch. 8 §5.3 |
 | 14 | Silent uncontracted leg / wrong `cutoff` / crash on `Telum.jl` | Audit contraction legs, `get_lists`, `VectorInterface` | `Base.:*` skips space-mismatched legs; CGTSVD `cutoff` is amplitude ratio; `AbstractTLArray <: AbstractArray` | Use `contract(...; verify_legs=true)`, `get_lists=true` weight formula, and dedicated `VectorInterface` | `../imaginary_time_evo/ref/telum_symmetry_comparison.md` §2.5, §2.7, §4 |
 
@@ -80,13 +80,13 @@ $$
 \tag{1}
 $$
 
-Sizing `nsweeps` and `krylovdim` properly targets $\varepsilon_{\mathrm{loc}} \ll \varepsilon_{\mathrm{sweep}} \lesssim \min(\varepsilon_{\mathrm{time}}, \varepsilon_{\mathrm{trunc}})$ (Chapter 10, §4.1 and §6.3): `krylovdim = 10` (`nsweeps = 1–2`) on HPD trapezoid versus `krylovdim = 15–25` (`nsweeps = 3–4`, or hybrid `2×2s + 1×1s` with `tol_sweep1 = 1e-4`) on coupled non-normal stage systems. For TDVP, the third term carries the backward amplification factor $e^{+\Delta\tau\lambda_{\max}}$ (Chapter 11, Eq. (6)). Measured scales from Chapters 6–11 and A1–A3:
+Sizing `nsweeps` and `krylovdim` properly targets $\varepsilon_{\mathrm{loc}} \ll \varepsilon_{\mathrm{sweep}} \lesssim \min(\varepsilon_{\mathrm{time}}, \varepsilon_{\mathrm{trunc}})$ (Chapter 10, §4.1 and §6.3; Chapter A2, §4.3): `krylovdim = 10` (`nsweeps = 1–2`) on HPD trapezoid versus `krylovdim = 15–25` (`nsweeps = 3–4`, or hybrid `2×2s + 1×1s` with `tol_sweep1 = 1e-4`) on coupled non-normal stage systems. For TDVP, the third term carries the backward amplification factor $e^{+\Delta\tau\lambda_{\max}}$ (Chapter 11, Eq. (6)). Measured scales from Chapters 6–11 and A1–A3:
 
 | component | mechanism | scaling | measured scale | chapter |
 |---|---|---|---|---|
 | time discretisation / stiff tail | $[1/1]$ vs. $[p/p]$ Padé $R_s(z)$ or TDVP splitting | $O(\Delta\tau^2)$ vs. $O(h^{2p})$ | `5.34e-4` ($\Delta\tau=0.1$) $\to$ `1.15e-1` ($\Delta\tau=1.0$) for `[1/1]` | Ch. A1; Ch. A3 §6 |
-| pre-solve RHS truncation | `trapezoid_rhs` MPO apply + compressed sum | $\sqrt{\texttt{cutoff}}$ | $\sim 10^{-5}$ at `cutoff = 1e-10` (absent on stage RHS) | Ch. 6 §5 |
-| post-solve endpoint amplification | `:quadrature` `apply(H, c0)` vs. `:hw` / `:modal` / `Radau` | $O(h\Delta E)\sqrt{\texttt{cutoff}}$ vs. $O(1)\sqrt{\texttt{cutoff}}$ | `2.83e-1` (`:quad`) vs. `3.47e-2` (`:hw`), `3.72e-2` (`Radau`), `6.41e-2` (`:modal`) ($N=6, \texttt{maxdim}=6, h=4$) | Ch. A2 §4.1; Ch. 10 §8 |
+| pre-solve RHS truncation | `trapezoid_rhs` MPO apply + compressed sum | $\sqrt{\texttt{cutoff}}$ | $\sim 10^{-5}$ at `cutoff = 1e-10` (absent on stage RHS) | Ch. A2 §4.2; Ch. 6 §5 |
+| post-solve endpoint amplification | `:quadrature` `apply(H, c0)` vs. `:hw` / `:modal` / `Radau` | $O(h\Delta E)\sqrt{\texttt{cutoff}}$ vs. $O(1)\sqrt{\texttt{cutoff}}$ | `2.83e-1` (`:quad`) vs. `3.47e-2` (`:hw`), `3.72e-2` (`Radau`), `6.41e-2` (`:modal`) ($N=6, \texttt{maxdim}=6, h=4$) | Ch. A2 §4.1, §4.4 |
 | sweep SVD truncation | `replacebond!` at `cutoff` / `maxdim` | $\sqrt{N-1}\sqrt{\texttt{cutoff}}$ or $\chi$ tail | `1.44e-4` ($\chi=16, N=12$); `1.78e-3` (`cutoff=1e-6`) | Ch. 6 §5; Ch. 10 §5 |
 | local linear / eigen / exp solve | `tol`, `krylovdim`, `maxiter` | absolute `tol` (if converged) | $<1\%$ of total when `krylovdim` suffices; `1.33e-4` if stalled at `k=1` | Ch. 10 §5–§6; Ch. 9 §2 |
 | TDVP reverse-step amplification | `reverse_step=false` or `true` with `cutoff` | $e^{+(N-1)\Delta\tau|E_0|}$ or $e^{+\Delta\tau\lambda_{\max}}\sqrt{\texttt{cutoff}}$ | `1.15e10` (`false`); `4.81e-4` $\to$ `9.31e-4` (`cutoff=1e-6`) | Ch. 11 §3–§4 |
@@ -142,7 +142,7 @@ The unified benchmark highlights four operational trade-offs:
 1. **Energy error hides state error.** At $\Delta\tau = 1.0$, trapezoid `[1/1]` gives $|\Delta E| = 2.71\times 10^{-3}$ and a linear residual of $5.03\times 10^{-13}$, while its state error reaches **$11.5\%$** (`1.149e-1`).
 2. **CG outperforms GMRES on HPD trapezoid.** CG matches GMRES to every printed digit while cutting local matvecs (`48 -> 42` at $\Delta\tau=0.1$, `47 -> 43` at $\Delta\tau=1.0$) and lowering warmed wall time (`3.51 -> 1.91 ms` at $\Delta\tau=1.0$, `8.30 -> 2.48 ms` at $\Delta\tau=0.1$).
 3. **`:hw` and `Radau IIA` remove `:quadrature`'s post-solve overhead.** At $\Delta\tau = 1.0$, `:hw` drops both state error (`5.036e-5 -> 3.865e-5`, matching the `cutoff = 1e-14` limit) and warmed wall time **$5.5\times$** (`110.34 -> 20.06 ms`) by eliminating `apply(H, c0)` and keeping $\chi_{\mathrm{end}} = 8$ instead of $11$; `Radau IIA` improves on GL `:modal` by **$42\times$** (`5.490e-3 -> 1.288e-4`) at identical cost (`20.81 ms`).
-4. **TDVP vs. Stage depends on bond headroom.** At $N=6$ with `maxdim = 16`, TDVP reaches exact rank $\chi = 8$ and achieves `7.94e-8` at $\Delta\tau = 1.0$ ($426$ local matvecs vs. $272$ stage matvecs at $\chi_{\mathrm{stage}} = 13$). On stiff large-$N$ logarithmic grids where `maxdim` truncates, TDVP suffers reverse-step amplification while `:hw_auto` / `Radau IIA` stage stepping stays stable (Chapter 10, §8; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`).
+4. **TDVP vs. Stage depends on bond headroom.** At $N=6$ with `maxdim = 16`, TDVP reaches exact rank $\chi = 8$ and achieves `7.94e-8` at $\Delta\tau = 1.0$ ($426$ local matvecs vs. $272$ stage matvecs at $\chi_{\mathrm{stage}} = 13$). On stiff large-$N$ logarithmic grids where `maxdim` truncates, TDVP suffers reverse-step amplification while `:hw_auto` / `Radau IIA` stage stepping stays stable (Chapter A2, §4.4; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`).
 
 ## 7. Three-pillar convergence and falsification protocol
 
@@ -159,12 +159,25 @@ Every recommendation below is strictly conditional on the measured results of Ch
 | setting | current | recommended (conditional) | empirical basis |
 |---|---|---|---|
 | trapezoid Krylov solver | GMRES | **CG** (`ishermitian=true, isposdef=true`) *strictly when* $s < E_0 + 2/\Delta\tau$ | Matches GMRES accuracy while cutting matvecs 5%–15% and storing 4 vectors (Ch. 10 §6.2; Ch. A3 §6) |
-| trapezoid shift $s$ | Rayleigh quotient / scalar shift | Distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (or fixed $s \le E_0$) | Guarantees safe HPD window $s < E_0 + 2/\Delta\tau$ and eliminates $O(c|E_0|)$ `densitymatrix` trace inflation (Ch. A1 §3; Ch. 6 §5.1) |
-| stage `gmres_tol` | `1e-12` default | `1e-6`–`1e-8` calibrated via $\kappa_2\sqrt{\texttt{cutoff}}$ (with optional `nsweeps_1site` polish) | Unchanged accuracy above `cutoff = 1e-10`; `2+2` 1-site polish matches full 2-site accuracy when unsaturated (Ch. 10 §5, §8) |
-| stage `init_guess` & `endpoint` | `:auto` / `:quadrature` | Keep `:auto` init; use `:hw_auto` at $p=6$ (or `Radau IIA` at $p=4$ / heuristic-free pure `:modal`) | `:hw` cuts `maxdim`-saturated error $8.2\times$ at $N=6$ and `GL p=6 hw_auto` achieves `6.93e-4` peak error at $L=100$ (Ch. A2 §4.1; Ch. 10 §8) |
+| trapezoid shift $s$ | Rayleigh quotient / scalar shift | Distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (or fixed $s \le E_0$) | Guarantees safe HPD window $s < E_0 + 2/\Delta\tau$ and eliminates $O(c|E_0|)$ `densitymatrix` trace inflation (Ch. A1 §3.1; Ch. 8 §5.2) |
+| stage `gmres_tol` | `1e-12` default | `1e-6`–`1e-8` calibrated via $\kappa_2\sqrt{\texttt{cutoff}}$ (with optional `nsweeps_1site` polish) | Unchanged accuracy above `cutoff = 1e-10`; `2+2` 1-site polish matches full 2-site accuracy when unsaturated (Ch. 10 §5, §8; Ch. A2 §4.4) |
+| stage `init_guess` & `endpoint` | `:auto` / `:quadrature` | Keep `:auto` init; use `:hw_auto` at $p=6$ (or `Radau IIA` at $p=4$ / heuristic-free pure `:modal`) | `:hw` cuts `maxdim`-saturated error $8.2\times$ at $N=6$ and `GL p=6 hw_auto` achieves `6.93e-4` peak error at $L=100$ (Ch. A2 §4.1, §4.4) |
 | convergence diagnostics | `info.converged` dropped; none | Log `info.converged`, `maxtruncerr`, direct residual $\|\hat H\psi - E\psi\|_2$ | Exposes silent `krylovdim` exhaustion and avoids $\sqrt{\varepsilon}$ variance trap (Ch. 10 §6.1; Ch. 9 §4) |
 | one-site / two-site TDVP | `reverse_step = true` | Keep `true`; cap $\Delta\tau$ under active `cutoff` and $\Delta\tau\Lambda \lesssim O(10)$ | `false` blows up ($1.15\times 10^{10}$); `true` amplifies SVD error by $e^{+\Delta\tau\lambda_{\max}}$ and hits tangent-splitting stiffness at $\Delta\tau\Lambda \gg 1$ (Ch. 11 §3–§4, §6) |
 | QN threading & conversion | default / `removeqns` | Sequential QN (`BLAS=1`, `Strided` off) for $\chi \le 200$; convert via `MPS([dense(T)...])` | Threaded QN is `12–31×` slower at $\chi \le 200$ while sequential QN is `4.5×` faster than dense; v0.4.2 `removeqns(::MPS)` throws `MethodError` (Ch. 8 §5.3) |
+
+### 8.1 Current linear-solver call-site settings
+
+| setting | trapezoid (`src/trapezoid.jl:201-278`) | stage (`src/spectral.jl:700-725`) |
+|---|---|---|
+| `collocation` | `[1/1]` Padé | `:gauss_legendre` (default) or `:radau_iia` |
+| `nsweeps` (+ `1site`) | `1` | `4` (+ `nsweeps_1site = 0`) |
+| `maxdim` / `cutoff` | `200` / `1e-10` | `200` / `1e-10` |
+| `krylovdim` / `maxiter` | `10` / `1` | `20` / `1` |
+| local `tol` | `1e-12` (keyword) | `gmres_tol = 1e-12` (keyword; optional `tol_sweep1`) |
+| `init_guess` / `endpoint` / `solver` | `:auto` / — / GMRES | `:auto` / `:quadrature` (`:hw`, `:modal`, `:auto`, `:hw_auto`) / `:coupled` |
+
+In `src/spectral.jl:708`, `gmres_tol` is exposed as a keyword argument, though its default remains `1e-12` rather than `1e-6`–`1e-8` calibrated to (4).
 
 ## 9. What the stack does well, and open questions
 
