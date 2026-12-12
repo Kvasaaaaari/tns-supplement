@@ -194,7 +194,7 @@ When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multip
 | $k = 1$ (below triplet, $\delta \approx 1$) | $5.880\times 10^{-16}$ | separated spectral gap |
 | $k = 4$ (full triplet retained) | $7.238\times 10^{-16}$ | intact multiplet |
 
-This exact phenomenon appears in production dense MPS solves of $SU(2)$-singlet dimer states (`../imaginary_time_evo/ref/custom_linsolver.md`, §9 Test 4): at `cutoff = 1e-10`, slicing inside degenerate spin multiplets produces a $9.97\times 10^{-6}$ state discrepancy between roundoff-equivalent solvers (at $|\Delta E| = 0$), which disappears once tighter `cutoff = 1e-14` or symmetry-protected block-sparse / non-Abelian multiplets (Chapter 8 and [[docs/appendix-a-telum-symmetry.md]]) keep complete multiplets together.
+This exact phenomenon appears in production dense MPS solves of $SU(2)$-singlet dimer states (`../imaginary_time_evo/ref/custom_linsolver.md`, §9 Test 4): at `cutoff = 1e-10`, slicing inside degenerate spin multiplets produces a $9.97\times 10^{-6}$ state discrepancy between roundoff-equivalent solvers (at $|\Delta E| = 0$), which disappears once tighter `cutoff = 1e-14` or symmetry-protected block-sparse / non-Abelian multiplets (Chapter 8; non-Abelian multiplets in Chapter 12) keep complete multiplets together.
 
 ## 6. Computing the SVD, and the three ITensors routes
 

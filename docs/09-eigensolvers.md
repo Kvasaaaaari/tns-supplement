@@ -20,7 +20,7 @@ chapters: "9"
 
 ## 1. The eigenproblem in the stack
 
-The source project computes ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ for three purposes: setting the spectral shift $s = E_0$, normalising imaginary-time trajectories, and generating exact benchmarks (`../imaginary_time_evo/test/fig/compare_heisenberg.jl:12`). Because exact diagonalisation in $\mathbb C^{2^N}$ becomes infeasible beyond $N \approx 12$ (and matrix-free sector Lanczos beyond $N \approx 24$), production runs delegate ground-state extraction to alternating two-site Rayleigh–Ritz sweeps via `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
+The source project computes ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ for three purposes: setting the spectral shift $s = E_0$, normalising imaginary-time trajectories, and generating exact benchmarks (`../imaginary_time_evo/scripts/compare_heisenberg.jl:12`). Because exact diagonalisation in $\mathbb C^{2^N}$ becomes infeasible beyond $N \approx 12$ (and matrix-free sector Lanczos beyond $N \approx 24$), production runs delegate ground-state extraction to alternating two-site Rayleigh–Ritz sweeps via `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
 
 ```
 dmrg(H, ψ0; nsweeps, maxdim, cutoff, eigsolve_tol = 1e-14,

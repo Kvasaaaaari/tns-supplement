@@ -123,7 +123,7 @@ L_{b,\,a_i\bar a_i}^{[i+1]} = \sum_{a_{i-1}, \bar a_{i-1}, s_i} L_{b,\,a_{i-1}\b
 R_{b,\,a_{i-1}\bar a_{i-1}}^{[i-1]} = \sum_{a_i, \bar a_i, s_i} b_{\bar a_{i-1}\bar a_i}^{[i]\,s_i}\, (A^{s_i}_{i,\,a_{i-1} a_i})^*\, R_{b,\,a_i\bar a_i}^{[i]}.
 $$
 
-Assembling $b_{\mathrm{loc}}$ once per bond costs $O(\chi^3 d)$ flops with no MPO contraction involved. Keeping the virtual bond spaces of $|x\rangle$ and $|b\rangle$ strictly distinct inside $(L_b, R_b)$ is handled automatically by unique runtime IDs in `ITensors.jl` (with arrow-consistent `dag(prime(b[k], "Link"))` contractions audited in Chapter 8, §2), and becomes an explicit namespace-isolation requirement in non-Abelian backends such as `Telum.jl` ([[docs/appendix-a-telum-symmetry.md]]).
+Assembling $b_{\mathrm{loc}}$ once per bond costs $O(\chi^3 d)$ flops with no MPO contraction involved. Keeping the virtual bond spaces of $|x\rangle$ and $|b\rangle$ strictly distinct inside $(L_b, R_b)$ is handled automatically by unique runtime IDs in `ITensors.jl` (with arrow-consistent `dag(prime(b[k], "Link"))` contractions audited in Chapter 8, §2), and becomes an explicit requirement in tensor libraries without unique index identities (Chapter 12).
 
 ### 3.1 The sweep, and where its error enters
 
@@ -270,7 +270,7 @@ Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ 
 - **Gauge and decomposition:** `ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659` (`orthogonalize!`); `ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877` (`factorize`, `svd`).
 - **Projected operators and sweeps:** `ITensorMPS 0.4.2`, `src/solvers/reducedlinearproblem.jl:3-63`, `src/abstractprojmpo/projmpo.jl:20-34`, `src/abstractprojmpo/projmps.jl:1-53, 85-100`, `src/solvers/sweep_update.jl:61-175, 330-390` (`region_update!`, `replacebond!`).
 - **Production steppers:** `../imaginary_time_evo/src/trapezoid.jl:55-144` (`trapezoid_rhs` pre-solve truncation); `../imaginary_time_evo/src/spectral.jl:219-302, 419-544, 700-810` (`combined_mpo`, `QN()` stage index, `:quadrature` / `:hw` / `:modal` endpoints).
-- **Explicitly out of scope for the Abelian `ITensorMPS` audit:** Single-site subspace expansion (`3S`, Hubig et al. 2015) and global MPO/MPS preconditioners (e.g. inverse MPO approximations) are outside the production `ITensorMPS 0.4.2` stack; the planned non-Abelian $SU(2)$ port to `Telum.jl` is quarantined separately as an unbenchmarked architectural specification in [[docs/appendix-a-telum-symmetry.md]].
+- **Explicitly out of scope for the Abelian `ITensorMPS` audit:** Single-site subspace expansion (`3S`, Hubig et al. 2015) and global MPO/MPS preconditioners (e.g. inverse MPO approximations) are outside the production `ITensorMPS 0.4.2` stack; non-Abelian symmetry is treated in Chapter 12.
 
 ## 9. Checks
 

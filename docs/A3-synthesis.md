@@ -52,7 +52,7 @@ Each row is a way the stack can mislead the user without raising an error or war
 | 11 | $O(\sqrt{\texttt{cutoff}})$ state jump at $\|\Delta E\|=0$ | Compare dense vs. QN SVD or tighten `cutoff` | Dense SVD slices inside degenerate $SU(2)$ multiplet ($\delta=0$, Wedin) | Enforce QN / $SU(2)$ symmetry blocking or tighten `cutoff` past multiplet gap | Ch. 2 §5.1; Ch. 8 §3; Ch. 10 §2.1 |
 | 12 | `n=16 > n=8 > n=4` trapezoid error inversion in QN | Check $\operatorname{Tr}(\rho) \approx 1 + 2(c\|E_0\|)^2$ | Incoherent QN `densitymatrix` sum cancels $c^2$ against cooling weight $c^2\sigma_H^2$ | Use distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (`shift=0`) | Ch. A1 §3; Ch. 8 §5.2; Ch. 7 §5 |
 | 13 | QN runs `12–31×` slower than sequential; `removeqns` crashes | Inspect block dims $\chi_b$ and threading flags | Fragmented $\chi \le 200$ blocks hit task overhead; v0.4.2 `removeqns` namespace bug | Keep `threaded_blocksparse` off for $\chi \le 200$ (`BLAS=1`, `Strided` off); use `MPS([dense(T)...])` | Ch. 8 §5.3 |
-| 14 | Silent uncontracted leg / wrong `cutoff` / crash on `Telum.jl` | Audit contraction legs, `get_lists`, `VectorInterface` | `Base.:*` skips space-mismatched legs; CGTSVD `cutoff` is amplitude ratio; `AbstractTLArray <: AbstractArray` | Use `contract(...; verify_legs=true)`, `get_lists=true` weight formula, and dedicated `VectorInterface` | [[docs/appendix-a-telum-symmetry.md]] §4, §6 |
+| 14 | Silent uncontracted leg / wrong `cutoff` / crash on `Telum.jl` | Audit contraction legs, `get_lists`, `VectorInterface` | `Base.:*` skips space-mismatched legs; CGTSVD `cutoff` is amplitude ratio; `AbstractTLArray <: AbstractArray` | Use `contract(...; verify_legs=true)`, `get_lists=true` weight formula, and dedicated `VectorInterface` | `../imaginary_time_evo/ref/telum_symmetry_comparison.md` §2.5, §2.7, §4 |
 
 ## 3. Tolerance hierarchy
 
@@ -178,7 +178,7 @@ Every recommendation below is strictly conditional on the measured results of Ch
 - `ITensorMPS` provides no built-in a posteriori global error estimator across sweeps.
 - Reconciling strict Euclidean coercivity ($\tilde S_{\mathrm{ortho}} = W^{1/2}\tilde S W^{-1/2}$, Chapter A2 §1.1) with unweighted MPS SVD truncation (where $1/\sqrt{2\mu+1}$ mode scaling currently degrades trajectory accuracy) remains open, as do low-rank MPS preconditioners for the non-normal stage system.
 - Reporting amplitude-scale $\sqrt{\texttt{cutoff}}$ alongside discarded weight would prevent factor-of-$10^5$ misreadings.
-- **Scaling beyond Abelian $U(1)$ symmetry:** On long critical chains and vectorized operator extensions (`tanTRG`, $d \mapsto d^2$), runtime hits the bulk $\chi^3$ ceiling of (3). The source-verified non-Abelian $SU(2)$ `Telum.jl` symmetry comparison and porting architecture are quarantined in [[docs/appendix-a-telum-symmetry.md]], and the non-Abelian MPO / `OpSum` feasibility assessment (Tier A `build_mpo` vs. Tier B `PairOpSum` vs. Tier C general $k$-body obstructions) lives in [[docs/appendix-b-nonabelian-mpo.md]].
+- **Scaling beyond Abelian $U(1)$ symmetry:** On long critical chains and vectorized operator extensions (`tanTRG`, $d \mapsto d^2$), runtime hits the bulk $\chi^3$ ceiling of (3). The source-verified non-Abelian $SU(2)$ `Telum.jl` symmetry comparison and porting architecture are maintained in the source project (`../imaginary_time_evo/ref/telum_symmetry_comparison.md`, `../imaginary_time_evo/docs/telum_migration.md`), and the non-Abelian MPO / `OpSum` feasibility assessment (Tier A `build_mpo` vs. Tier B `PairOpSum` vs. Tier C general $k$-body obstructions) in `../imaginary_time_evo/ref/opsum_mpo_design.md`; the library-agnostic theory is Chapter 12.
 
 ## 10. Checks
 
@@ -194,4 +194,4 @@ In production MPS imaginary-time evolution, accuracy and solver stability follow
 
 ---
 
-**Links:** [[docs/01-qr-householder.md]] · [[docs/02-svd.md]] · [[docs/03-conditioning.md]] · [[docs/04-hermitian.md]] · [[docs/05-krylov.md]] · [[docs/A1-time-stepping.md]] · [[docs/A2-stage-systems.md]] · [[docs/06-mps-geometry.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/07-mpo-compression.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/09-eigensolvers.md]] · [[docs/11-krylov-exponentiation.md]] · [[docs/appendix-a-telum-symmetry.md]] · [[docs/appendix-b-nonabelian-mpo.md]]
+**Links:** [[docs/01-qr-householder.md]] · [[docs/02-svd.md]] · [[docs/03-conditioning.md]] · [[docs/04-hermitian.md]] · [[docs/05-krylov.md]] · [[docs/A1-time-stepping.md]] · [[docs/A2-stage-systems.md]] · [[docs/06-mps-geometry.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/07-mpo-compression.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/09-eigensolvers.md]] · [[docs/11-krylov-exponentiation.md]]

@@ -2,7 +2,7 @@
 
 > **Scope.** This vault is a standalone review of the numerical linear algebra behind tensor-network sweep algorithms, in two layers: a project-agnostic **core** (Chapters 1–13, four parts) and **case modules** (Chapters A1–A3 for Case A, the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md)). Case chapters cite the core; the core does not cite cases. It also contains [[README.md]], executable checks/tests in `checks/`, the restructure plan [[reviews/restructure-plan.md]], and historical records in `reviews/archive/`.
 >
-> **Restructure in progress.** Step 1 (whole-chapter moves) is complete. Core Chapters 6–11 still use Case A operators as running examples until step 2; Chapters 12 (non-Abelian symmetry) and 13 (generic synthesis) are planned. The former Telum appendices are parked in `exports/ite/` for return to the source project.
+> **Restructure in progress.** Step 1 (whole-chapter moves) is complete. Core Chapters 6–11 still use Case A operators as running examples until step 2; Chapters 12 (non-Abelian symmetry) and 13 (generic synthesis) are planned. The former Telum appendices were returned to the source project (its `ref/telum_symmetry_comparison.md`, `docs/telum_migration.md`, and `ref/opsum_mpo_design.md` already contain their content).
 >
 > **Status.** Canonical chapter state (`status` and `sr`) lives in each `docs/NN-*.md` / `docs/Xn-*.md` YAML frontmatter and is synced automatically into the tables below via `python3 checks/check_links.py --sync --ca`.
 
@@ -90,16 +90,16 @@ These are the canonical Case A notes and code paths the review cites. The review
 | Source | What it provides | Chapters |
 |---|---|---|
 | [docs/algorithm_overview.md](../imaginary_time_evo/docs/algorithm_overview.md) | Concise end-to-end design progression overview | all |
-| [ref/algorithm_tutorial.md](../imaginary_time_evo/ref/algorithm_tutorial.md) | Top-down pedagogical bottleneck tutorial (companion narrative) | 6, 10, A1, A2, `exports/ite/` |
+| [ref/algorithm_tutorial.md](../imaginary_time_evo/ref/algorithm_tutorial.md) | Top-down pedagogical bottleneck tutorial (companion narrative) | 6, 10, A1, A2, A3 |
 | [ref/mps_solvers_and_stiffness.md](../imaginary_time_evo/ref/mps_solvers_and_stiffness.md) | Parameter sizing (`nsweeps`, `krylovdim`), Multi-MPS decoupling, five stiffness traps, $\chi$ dynamics | 6, 8, 10, 11, A2, A3 |
 | [ref/custom_linsolver.md](../imaginary_time_evo/ref/custom_linsolver.md) | Handwritten two-site DMRG-GMRES solver, QN overlap arrows, multiplet slicing, delegation equivalence | 2, 5, 8, 10 |
 | [ref/itensor_symmetry.md](../imaginary_time_evo/ref/itensor_symmetry.md) | Source-verified `ITensors.jl`/`ITensorMPS.jl` QN protection, `factorize`, threading anti-scaling, `removeqns` | 2, 8 |
-| [ref/telum_symmetry_comparison.md](../imaginary_time_evo/ref/telum_symmetry_comparison.md) | Line-by-line `Telum.jl 0.2.0` (`1e3109c`) vs. `ITensors.jl` symmetry internals and 16-dimension matrix | `exports/ite/` |
-| [ref/opsum_mpo_design.md](../imaginary_time_evo/ref/opsum_mpo_design.md) | `svdMPO`/`qn_svdMPO` walkthrough, non-Abelian obstructions, Tier A/B/C MPO feasibility | 7, `exports/ite/` |
+| [ref/telum_symmetry_comparison.md](../imaginary_time_evo/ref/telum_symmetry_comparison.md) | Line-by-line `Telum.jl 0.2.0` (`1e3109c`) vs. `ITensors.jl` symmetry internals and 16-dimension matrix | A3 |
+| [ref/opsum_mpo_design.md](../imaginary_time_evo/ref/opsum_mpo_design.md) | `svdMPO`/`qn_svdMPO` walkthrough, non-Abelian obstructions, Tier A/B/C MPO feasibility | 7, A3 |
 | [docs/trapezoid.md](../imaginary_time_evo/docs/trapezoid.md) | Trapezoid derivation, shifted system, solver settings, §6 shift update, benchmarks | 10, A1, A2, A3 |
 | [docs/spectral.md](../imaginary_time_evo/docs/spectral.md) | Gauss–Legendre & Radau IIA stage matrices, $\tilde S=V^{-1}S$, `:hw` / `:modal` / `:schur` variants | 6, 10, A1, A2 |
 | [docs/benchmarks_paper_L100.md](../imaginary_time_evo/docs/benchmarks_paper_L100.md) | $L=100$ cluster benchmarks (`:auto` init, `:hw_auto`, `:modal`, Radau IIA, TDVP/Heun) | 6, 8, 10, 11, A2, A3 |
-| [docs/telum_migration.md](../imaginary_time_evo/docs/telum_migration.md) | Non-Abelian `Telum.jl` API capability matrix, `TLArray` symmetry rules, porting spec | `exports/ite/` |
+| [docs/telum_migration.md](../imaginary_time_evo/docs/telum_migration.md) | Non-Abelian `Telum.jl` API capability matrix, `TLArray` symmetry rules, porting spec | A3 |
 | [src/trapezoid.jl](../imaginary_time_evo/src/trapezoid.jl) | Production trapezoid step, RHS truncation, `init_guess`, and `linsolve` call | 6, 8, 10, A1, A2 |
 | [src/heun.jl](../imaginary_time_evo/src/heun.jl) | Explicit second-order Heun stepper used as conditional-stability contrast | A1 |
 | [src/spectral.jl](../imaginary_time_evo/src/spectral.jl) | Production Gauss–Legendre stage solve (`_modal_endpoint`, `:schur`, QN stage index) | 6, 7, 8, 10, A1, A2 |

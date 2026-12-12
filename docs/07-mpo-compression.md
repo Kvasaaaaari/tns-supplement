@@ -14,7 +14,7 @@ part: "II"
 chapters: "7"
 ---
 
-*Part II, Chapter 7 — How symbolic many-body Hamiltonians become minimal-rank matrix product operators. Chapter 6 took an MPO of bond dimension $w$ as given and Chapter 8 established Abelian block-sparse tensor storage. This chapter dissects how `ITensorMPS.jl` compiles an `OpSum` into a compressed MPO via bipartite-cut SVD (`svdMPO` and `qn_svdMPO`), exposes two numerical-linear-algebra traps of per-bond SVD compression (intra-sector scale-hierarchy dropping and extensive-versus-intensive Jordan-block Schmidt scaling), connects them to Hubig et al. (2017) and Parker–Cao–Zaletel (2020) balanced truncation, and tabulates exact minimal bond dimensions across the source project's models before handing off non-Abelian obstructions to [[docs/appendix-b-nonabelian-mpo.md]].*
+*Part II, Chapter 7 — How symbolic many-body Hamiltonians become minimal-rank matrix product operators. Chapter 6 took an MPO of bond dimension $w$ as given and Chapter 8 established Abelian block-sparse tensor storage. This chapter dissects how `ITensorMPS.jl` compiles an `OpSum` into a compressed MPO via bipartite-cut SVD (`svdMPO` and `qn_svdMPO`), exposes two numerical-linear-algebra traps of per-bond SVD compression (intra-sector scale-hierarchy dropping and extensive-versus-intensive Jordan-block Schmidt scaling), connects them to Hubig et al. (2017) and Parker–Cao–Zaletel (2020) balanced truncation, and tabulates exact minimal bond dimensions across the source project's models before handing off non-Abelian obstructions to Chapter 12.*
 
 # 7. MPO construction as low-rank operator compression
 
@@ -108,9 +108,9 @@ As $N \to \infty$, naive Frobenius MPO truncation increasingly weights the exten
 
 ## 5. Minimal-rank structured MPOs in the source stack
 
-Across the benchmark models targeted by `imaginary_time_evo`, exact Abelian `qn_svdMPO` bond dimensions compare with the non-Abelian $SU(2)$ minimal bond dimensions (derived in [[docs/appendix-b-nonabelian-mpo.md]]) as follows (`checks/output/07-mpo-compression.txt`, §1):
+Across the benchmark models targeted by `imaginary_time_evo`, exact Abelian `qn_svdMPO` bond dimensions compare with the non-Abelian $SU(2)$ minimal bond dimensions (derived in Chapter 12, §4) as follows (`checks/output/07-mpo-compression.txt`, §1):
 
-| model | Abelian symmetry (`ITensorMPS`) | Abelian $D$ (measured) | $SU(2)$ $D$ (Appendix B) | structural reason |
+| model | Abelian symmetry (`ITensorMPS`) | Abelian $D$ (measured) | $SU(2)$ $D$ (Chapter 12) | structural reason |
 |---|---|---:|---:|---|
 | 1D TFIM ($N=12$) | none / $\mathbb Z_2$ | 3 | 3 | 1 active $\hat S^z$ channel |
 | 1D Heisenberg ($N=12$) | $U(1)_{S^z}$ | 5 | 3 | Abelian splits $\hat S^z, \hat S^+, \hat S^-$; $SU(2)$ fuses into one $j=1$ IROP |
@@ -122,7 +122,7 @@ Across the benchmark models targeted by `imaginary_time_evo`, exact Abelian `qn_
 
 Two operational consequences follow directly for Parts II–III:
 1. **Distributed local shifting is free in MPO rank.** Absorbing $-E_0/N$ into every site's onsite block `(end, 1)` eliminates the $O(c|E_0|)$ `densitymatrix` trace inflation proved in Chapter 8 (§5) at **zero** increase in $D_H$ ($D = 5 \to 5$).
-2. **Non-Abelian compilation hits representation-theoretic obstructions.** Because `qn_svdMPO` relies fundamentally on additive charge arithmetic (3), rank-2 charge-shifting operators, and element-wise `setindex!`, it does not carry over directly to non-Abelian $SU(2)/SU(N)$ backends (`Telum.jl`); [[docs/appendix-b-nonabelian-mpo.md]] analyses all four structural obstructions and the resulting three-tier MPO architecture (site-heterogeneous `oplus` factories vs. two-body scalar-SVD `PairOpSum` vs. general $k$-body infeasibility).
+2. **Non-Abelian compilation hits representation-theoretic obstructions.** Because `qn_svdMPO` relies fundamentally on additive charge arithmetic (3), rank-2 charge-shifting operators, and element-wise `setindex!`, it does not carry over directly to non-Abelian $SU(2)/SU(N)$ symmetry; Chapter 12 (§4) analyses the structural obstructions and the resulting tiers (two-body compression without recoupling vs. general $k$-body coupling trees).
 
 ## 6. Checks
 
@@ -141,4 +141,4 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, seed 20261029. The
 
 ---
 
-**Links:** [[docs/06-mps-geometry.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/02-svd.md]] · [[docs/appendix-b-nonabelian-mpo.md]]
+**Links:** [[docs/06-mps-geometry.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/02-svd.md]]

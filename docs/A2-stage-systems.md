@@ -163,7 +163,7 @@ $$
 
 where $T$ is real quasi-upper-triangular with $1\times 1$ and $2\times 2$ diagonal blocks (`src/spectral.jl:815-895`). Setting $\mathbf y=(Z^{\mathsf T}\otimes\hat I)\mathbf c$ keeps all solves real under an orthogonal stage transform and sweeps backward from block $p$ down to block $1$.
 
-Under compressed MPS evolution, however, `solver = :schur` degrades severely (`../imaginary_time_evo/reports/paper-L100-phase1-ablations-2026-12-04.md`: error `6.80e-2` at $\tau=1$, `χ_state = 200`, `558.5 s`). Back-substituting an upper block requires forming its coupled right-hand side explicitly:
+Under compressed MPS evolution, however, `solver = :schur` degrades severely (`../imaginary_time_evo/reports/paper-L100-ablations-2026-12-04.md`: error `6.80e-2` at $\tau=1$, `χ_state = 200`, `558.5 s`). Back-substituting an upper block requires forming its coupled right-hand side explicitly:
 
 $$
 \mathbf r_{\mathrm{blk}}

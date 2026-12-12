@@ -6,7 +6,7 @@ tags:
   - concept/projector-splitting
   - concept/truncation
   - review/part-iii
-source: "imaginary_time_evo: test/fig/compare_tdvp.jl, test/fig/compare_heisenberg.jl:9-15; ITensorMPS 0.4.2 src/solvers/tdvp.jl, sweep_update.jl:263-330, applyexp.jl; KrylovKit 0.10.4 src/matrixfun/exponentiate.jl"
+source: "imaginary_time_evo: test/fig/compare_tdvp.jl, scripts/compare_heisenberg.jl:9-29; ITensorMPS 0.4.2 src/solvers/tdvp.jl, sweep_update.jl:263-330, applyexp.jl; KrylovKit 0.10.4 src/matrixfun/exponentiate.jl"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
@@ -144,7 +144,7 @@ At $N=6$, 1-site QR cannot expand $\chi$ beyond $4$, so its projection error gro
 - **`"exponentiate"` (default):** `KrylovKit.exponentiate` (`KrylovKit 0.10.4`, `src/matrixfun/exponentiate.jl`) runs Lanczos for Hermitian operators and Arnoldi for non-Hermitian ones, achieving error `7.54e-15` on $N=6, \Delta\tau=0.125$ (`checks/11-tdvp.jl` §4).
 - **`"applyexp"`:** `ITensorMPS.applyexp` (`src/solvers/applyexp.jl:27-129`, defaults `maxiter = 30, tol = 1.0e-12, normcutoff = 1.0e-7`) gives error `7.98e-12` on the same test. Unlike `KrylovKit.exponentiate`, `applyexp` prints a stdout warning if `iter == maxiter` without convergence (`applyexp.jl:116-117`) and returns `ApplyExpInfo(nmatvec, converged)`. Its **`normcutoff = 1e-7`** parameter (`applyexp.jl:34, 71-77`) is the Lanczos happy-breakdown threshold on the orthogonalised direction norm $\beta_j = \|w_j\|_2$: whenever $|\beta_j| < \texttt{normcutoff}$, `applyexp` terminates early on the invariant subspace (`checks/11-tdvp.jl` §6 verifies `numops = 1, converged = 1` on a 4-site ground eigenstate).
 
-For version provenance, the earlier `compare_tdvp.jl` script in the source project targeted standalone `ITensorTDVP` pinned to `ITensors 0.6.23`, whereas `../imaginary_time_evo/test/fig/compare_heisenberg.jl:21-28` and this review run the merged `ITensorMPS.tdvp` in `ITensorMPS 0.4.2` / `ITensors 0.9.32`.
+For version provenance, the earlier `compare_tdvp.jl` script in the source project targeted standalone `ITensorTDVP` pinned to `ITensors 0.6.23`, whereas `../imaginary_time_evo/scripts/compare_heisenberg.jl:20-29` and this review run the merged `ITensorMPS.tdvp` in `ITensorMPS 0.4.2` / `ITensors 0.9.32`.
 
 ## 6. Three-term error decomposition and comparison to Padé steps
 
