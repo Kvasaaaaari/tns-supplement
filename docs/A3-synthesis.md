@@ -49,7 +49,7 @@ Each row is a way the stack can mislead the user without raising an error or war
 | 8 | GMRES plateau with small `krylovdim` | Inspect `info.normres` per cycle | Non-normal stage operator stagnates across short restarts | Keep `krylovdim = 20`–`30` (`maxiter = 1`), never `CG` on stage | Ch. 5 §5; Ch. A2 §3.1 |
 | 9 | Norm $10^{10}$ blowup or `cutoff` instability | Check `reverse_step` and `cutoff` vs. $\Delta\tau$ | `reverse_step=false` integrates $N\Delta\tau$; `true` amplifies SVD error by $e^{+\Delta\tau\lambda_{\max}}$ | Keep `reverse_step=true`, tighten `cutoff`, cap $\Delta\tau$ | Ch. 11 §3–§4 |
 | 10 | Variance prints `0.00` while residual is $10^{-11}$ | Compute $\|\hat H\psi - E\psi\|_2$ directly | $\langle\hat H^2\rangle - \langle\hat H\rangle^2$ cancels at $\sqrt{\varepsilon_{\mathrm{mach}}}\|\hat H\|_2$ | Replace variance with direct MPO residual (Ch. 9 Eq. (5)) | Ch. 3 §5; Ch. 9 §4 |
-| 11 | $O(\sqrt{\texttt{cutoff}})$ state jump at $\|\Delta E\|=0$ | Compare dense vs. QN SVD or tighten `cutoff` | Dense SVD slices inside degenerate $SU(2)$ multiplet ($\delta=0$, Wedin) | Enforce QN / $SU(2)$ symmetry blocking or tighten `cutoff` past multiplet gap | Ch. 2 §5.1; Ch. 8 §3; Ch. 10 §2.1 |
+| 11 | $O(\sqrt{\texttt{cutoff}})$ state jump at $\|\Delta E\|=0$ | Compare dense vs. QN SVD or tighten `cutoff` | Dense SVD slices inside degenerate $SU(2)$ multiplet ($\delta=0$, Wedin) | Enforce QN / $SU(2)$ symmetry blocking or tighten `cutoff` past multiplet gap | Ch. 2 §5.1; Ch. 8 §3; Ch. A3 §8.2 |
 | 12 | `n=16 > n=8 > n=4` trapezoid error inversion in QN | Check $\operatorname{Tr}(\rho) \approx 1 + 2(c\|E_0\|)^2$ | Incoherent QN `densitymatrix` sum cancels $c^2$ against cooling weight $c^2\sigma_H^2$ | Use distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (`shift=0`) | Ch. A1 §3.1; Ch. 8 §5.2; Ch. 7 §5 |
 | 13 | QN runs `12–31×` slower than sequential; `removeqns` crashes | Inspect block dims $\chi_b$ and threading flags | Fragmented $\chi \le 200$ blocks hit task overhead; v0.4.2 `removeqns` namespace bug | Keep `threaded_blocksparse` off for $\chi \le 200$ (`BLAS=1`, `Strided` off); use `MPS([dense(T)...])` | Ch. 8 §5.3; Ch. A3 §8.1 |
 | 14 | Silent uncontracted leg / wrong `cutoff` / crash on `Telum.jl` | Audit contraction legs, `get_lists`, `VectorInterface` | `Base.:*` skips space-mismatched legs; CGTSVD `cutoff` is amplitude ratio; `AbstractTLArray <: AbstractArray` | Use `contract(...; verify_legs=true)`, `get_lists=true` weight formula, and dedicated `VectorInterface` | `../imaginary_time_evo/ref/telum_symmetry_comparison.md` §2.5, §2.7, §4 |
@@ -179,12 +179,31 @@ Every recommendation below is strictly conditional on the measured results of Ch
 
 In `src/spectral.jl:708`, `gmres_tol` is exposed as a keyword argument, though its default remains `1e-12` rather than `1e-6`–`1e-8` calibrated to (4).
 
+### 8.2 White-box reference solver and delegation equivalence
+
+Before delegation to `ITensorMPS.linsolve`, `src/trapezoid.jl` ran a from-scratch two-site/one-site DMRG-GMRES engine now preserved as a white-box reference in `../imaginary_time_evo/ref/custom_linsolver.md` (`ref/custom_linsolver.jl`). Both implementations solve the identical problem $(a_0\hat I + a_1\hat H)|x\rangle = |b\rangle$, mapping one-to-one across every algorithmic stage:
+
+| sweep stage | white-box reference (`ref/custom_linsolver.jl`) | production library (`ITensorMPS.linsolve`) |
+|---|---|---|
+| canonical state & gauge | single initial `orthogonalize!(x, 1)`; incremental reuse of `L`/`R` & `Lb`/`Rb` across half-sweeps (`setleftlim!`/`setrightlim!` restored at exit) | `state[b] * state[b+1]` managed via `position!(ProjMPO, …)` |
+| projected operator | explicit `L`, `R` environments; `a0*Θ + a1*mapprime(L*H[j]*Θ*H[j+1]*R, 1=>0)` | `ProjMPO` + `contract(ProjMPO, Θ)` inside `ReducedLinearProblem` |
+| projected RHS | `Lb`, `Rb` built with `dag(prime(b[j], "Link"))` + outer `dag(...)` for QN arrow parity (Chapter 8, §2) | `ReducedConstantTerm.makeL!/makeR!` |
+| local linear solve | Givens-QR `gmres_solve` (MGS + 1 reorthogonalisation pass, dynamic complex promotion, `b=0` with `x0≠0` guard, Chapter 5 §5.1) | `KrylovKit.linsolve` with `GMRES()` (or `CG()` when `ishermitian & isposdef`) |
+| split & truncation | `svd(Θ; maxdim, mindim, cutoff)` (`nsite=2`) or `factorize` (`nsite=1`) | `replacebond!(…; maxdim, cutoff)` / `orthogonalize!` |
+| returned diagnostics | `maxlocalres`, `maxdiscarded`, `nmatvec`, `nsweeps`, `nsite`, `maxlinkdim` | final `MPS` only |
+
+Across 8 verification groups (`../imaginary_time_evo/ref/custom_linsolver.md`, §9: dense & QN single steps, stiff $\Delta\tau \in \{0.1, 2, 16, 128\}$, schedules, `nsite = 1`, complex `(a0, a1)`, and $p = 4$ stage MPOs), the reference and delegated solvers agree to `2.7e-16`–`1.4e-11`. The sole exception—Test 4 on a **dense** $SU(2)$-singlet dimer state at `cutoff = 1e-10` (`rel_diff = 9.97e-6` at $|\Delta E| = 0$)—traces directly to dense SVD **multiplet slicing** across degenerate spin multiplets (Chapter 2, §5.1), disappearing at `cutoff = 1e-14` (`1.34e-12`) or under QN symmetry blocking (Chapter 8, §3).
+
+The generic call chain and its silent-failure points are in Chapter 10, §2.
+
 **QN threading on the production steppers.** Measured on $N = 20$ with `BLAS = 1` and `Strided` disabled (`../imaginary_time_evo/ref/itensor_symmetry.md`, §8.3), block-sparse threading (Chapter 8, §5.3) slows both steppers down:
 
 - `spectral_step` ($\chi = 51$): sequential QN **`0.808 s`** vs. threaded QN **`9.848 s`** (**12.2× slower**);
 - `trapezoid_step` ($\chi = 150$): sequential QN **`0.423 s`** vs. threaded QN **`13.141 s`** (**31.1× slower**), whereas sequential QN already runs **`4.5×` faster than single-threaded dense** (`1.915 s`).
 
 Production runs therefore disable block-sparse threading by default (`BLAS.set_num_threads(1)`, `NDTensors.Strided.disable_threads()`, `ITE_THREADED_BLOCKSPARSE = 0`).
+
+**TDVP splitting stiffness on the production chain.** On the $L = 100$ Heisenberg chain ($\Lambda \approx 68.9$), two-site TDVP error jumps from $\sim 10^{-3}$ at $\Delta\tau = 1.0$ to $0.27\text{–}0.64$ at $\Delta\tau = 2.0$ ($\Delta\tau\,\Lambda \approx 138$; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`, §3.2; mechanism in `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.1, and Chapter 11, §6), which is why the logarithmic grid hands stiff panels to the Padé / Radau IIA steppers. The benchmark scripts run the merged `ITensorMPS.tdvp` with `nsite = 2`, `reverse_step = true`, `maxdim = 200`, `cutoff = 1e-10` (`../imaginary_time_evo/scripts/compare_heisenberg.jl:20-29`).
 
 ## 9. What the stack does well, and open questions
 

@@ -2,7 +2,7 @@
 
 > **Scope.** This vault is a standalone review of the numerical linear algebra behind tensor-network sweep algorithms, in two layers: a project-agnostic **core** (Chapters 1–13, four parts) and **case modules** (Chapters A1–A3 for Case A, the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md)). Case chapters cite the core; the core does not cite cases. It also contains [[README.md]], executable checks/tests in `checks/`, the restructure plan [[reviews/restructure-plan.md]], and historical records in `reviews/archive/`.
 >
-> **Restructure in progress.** Step 1 (whole-chapter moves) is complete. Core Chapters 6–11 still use Case A operators as running examples until step 2; Chapters 12 (non-Abelian symmetry) and 13 (generic synthesis) are planned. The former Telum appendices were returned to the source project (its `ref/telum_symmetry_comparison.md`, `docs/telum_migration.md`, and `ref/opsum_mpo_design.md` already contain their content).
+> **Restructure in progress.** Steps 1–2 are complete: core Chapters 1–11 are written against the local-problem classes of Chapter 1, §5 and no longer cite Case A. Chapters 12 (non-Abelian symmetry) and 13 (generic synthesis) are planned. The former Telum appendices were returned to the source project (its `ref/telum_symmetry_comparison.md`, `docs/telum_migration.md`, and `ref/opsum_mpo_design.md` already contain their content).
 >
 > **Status.** Canonical chapter state (`status` and `sr`) lives in each `docs/NN-*.md` / `docs/Xn-*.md` YAML frontmatter and is synced automatically into the tables below via `python3 checks/check_links.py --sync --ca`.
 
@@ -12,23 +12,23 @@
 
 **Core**
 
-- [[docs/01-qr-householder.md]] — Chapter 1: QR, Gram–Schmidt, projector $P_j$, Householder reflectors, backward stability, and least squares vs. normal equations.
+- [[docs/01-qr-householder.md]] — Chapter 1: QR, Gram–Schmidt, projector $P_j$, Householder reflectors, backward stability, least squares vs. normal equations, and the five local-problem classes (E, L+, L±, L~, X) that organise the review.
 - [[docs/02-svd.md]] — Chapter 2: singular values, Eckart–Young and its scope, perturbation bounds, dense multiplet slicing, `ITensors.factorize` dispatch, Rényi vs. von Neumann truncation bounds, and `cutoff` weight-to-amplitude conversion.
 - [[docs/03-conditioning.md]] — Chapter 3: induced norms, $\kappa$, backward vs. forward error, attainable accuracy, the energy-form residual floor, tolerance semantics, and $\varepsilon$-pseudospectra.
 - [[docs/04-hermitian.md]] — Chapter 4: spectral theorem, Courant–Fischer, subspace interlacing, isometric $\kappa_2(V^*AV)\le\kappa_2(A)$, Rayleigh–Ritz, Céa, power/shift-and-invert iteration, and the non-Hermitian contrast.
 - [[docs/05-krylov.md]] — Chapter 5: Arnoldi, MGS-GMRES backward stability (and MGS reorthogonalisation), Lanczos three-term recurrence, CG/MINRES, non-normal bounds, and $f(A)b$.
-- [[docs/06-mps-geometry.md]] — Chapter 6: MPS/MPO geometry hub separating $\mathcal{M}_\chi$, 1-site tangent space $T_{|\psi\rangle}\mathcal{M}_\chi$, and two-site enriched subspaces $V_{i,i+1}$, dual-environment recursions, block Stage-MPO channels, and physical $c=1$ entanglement scaling.
+- [[docs/06-mps-geometry.md]] — Chapter 6: MPS/MPO geometry hub separating $\mathcal{M}_\chi$, 1-site tangent space $T_{|\psi\rangle}\mathcal{M}_\chi$, and two-site enriched subspaces $V_{i,i+1}$, dual-environment recursions, auxiliary-leg Kronecker-sum MPOs, and $c=1$ entanglement scaling.
 - [[docs/07-mpo-compression.md]] — Chapter 7: MPO construction via bipartite-cut SVD (`svdMPO` / `qn_svdMPO`), scale-hierarchy dropping, extensive Jordan-block operator Schmidt scaling, Hubig/Parker balanced truncation, and exact minimal bond dimensions.
-- [[docs/08-abelian-symmetry.md]] — Chapter 8: Abelian QN data model, directional flux conservation, arrow-guarded contractions and overlap environments, block-sparse SVD and multiplet protection, zero-charge `QN()` Stage-MPO, $c^2$-cancellation trace inflation, and multithreading / `removeqns` pitfalls.
+- [[docs/08-abelian-symmetry.md]] — Chapter 8: Abelian QN data model, directional flux conservation, arrow-guarded contractions and overlap environments, block-sparse SVD and multiplet protection, trivial-charge auxiliary indices, cancellation in compressed MPS sums, and multithreading / `removeqns` pitfalls.
 - [[docs/09-eigensolvers.md]] — Chapter 9: DMRG as alternating Rayleigh–Ritz, 3-vector local Lanczos, variance floor vs. direct residual, and the $S^z=0$ sparse Lanczos reference tier ($N=16, 20$).
-- [[docs/10-dmrg-linsolve.md]] — Chapter 10: two-site DMRG `linsolve`, white-box reference equivalence, `krylovdim`/`nsweeps` sizing theory, HPD CG vs. GMRES, `krylovdim=2` silent stalls, `:hw` / Radau IIA endpoints, hybrid 2-site/1-site polishing, and step-truncation coupling.
+- [[docs/10-dmrg-linsolve.md]] — Chapter 10: two-site DMRG `linsolve` for classes L+, L± and L~, silent-failure points of the call chain, `krylovdim`/`nsweeps` sizing theory, CG vs. GMRES on class L+, `krylovdim=2` silent stalls, and hybrid 2-site/1-site polishing.
 - [[docs/11-krylov-exponentiation.md]] — Chapter 11: Krylov exponentials, `applyexp` / `normcutoff`, separated 1-site (QR) vs. 2-site (SVD) TDVP, reverse-step amplification, and tangent-space splitting stiffness.
 
 **Case A — implicit imaginary-time evolution**
 
 - [[docs/A1-time-stepping.md]] — Chapter A1: sliding low-pass filter, logarithmic panel grids, explicit RK wall, trapezoid $[1/1]$ and Gauss–Legendre $[p/p]$ Padé, and the dominance-based safe-shift window.
-- [[docs/A2-stage-systems.md]] — Chapter A2: non-normal stage systems, exact tridiagonal $\tilde S=V^{-1}S$, $W$-metric vs. Euclidean coercivity, stage normal equations, Real Schur vs. Multi-MPS block sweeps vs. coupled solves, and `:quadrature` / `:hw` / `:modal` / Radau IIA endpoints.
-- [[docs/A3-synthesis.md]] — Chapter A3: three-path solver-selection decision table, fourteen-mode failure matrix, corrected cost models, five-part error budget, convergence protocol, and the unified 6-site benchmark.
+- [[docs/A2-stage-systems.md]] — Chapter A2: non-normal stage systems, exact tridiagonal $\tilde S=V^{-1}S$, $W$-metric vs. Euclidean coercivity, stage normal equations, Real Schur vs. Multi-MPS block sweeps vs. coupled solves, and `:quadrature` / `:hw` / `:modal` / Radau IIA endpoints, packing the stages into one MPS, stage-sweep sizing, and endpoint behaviour under `maxdim` saturation.
+- [[docs/A3-synthesis.md]] — Chapter A3: three-path solver-selection decision table, fourteen-mode failure matrix, corrected cost models, five-part error budget, convergence protocol, the unified 6-site benchmark, production call-site settings, and the white-box reference solver.
 
 **Reading paths.** Core: Part I → Part II → Part III → Part IV, in chapter order. Case A: [[docs/A1-time-stepping.md]] → [[docs/A2-stage-systems.md]] → [[docs/A3-synthesis.md]], pulling in core chapters as they are cited.
 
@@ -50,9 +50,9 @@ Part II builds the representation-level foundations: canonical geometry and enta
 
 | Chapter | Note | Status | What it answers |
 |---|---|---|---|
-| 6. MPS/MPO geometry: gauge, subspaces, and entanglement | [[docs/06-mps-geometry.md]] | final | How do gauge, 1-site tangent vs. 2-site enriched subspaces, contractions, and $c=1$ / stage entanglement govern cost and rank? |
+| 6. MPS/MPO geometry: gauge, subspaces, and entanglement | [[docs/06-mps-geometry.md]] | final | How do gauge, 1-site tangent vs. 2-site enriched subspaces, contractions, auxiliary legs, and $c=1$ entanglement govern cost and rank? |
 | 7. MPO construction as low-rank operator compression | [[docs/07-mpo-compression.md]] | final | How do `svdMPO` and `qn_svdMPO` compress Hamiltonians via bipartite SVD, where do scale traps and Jordan blocks enter, and what are exact minimal ranks? |
-| 8. Abelian symmetry protection and block-sparse linear algebra | [[docs/08-abelian-symmetry.md]] | final | How do QN flux conservation, arrow algebra, block-sparse SVD, `densitymatrix` $c^2$-cancellation, and QN threading govern correctness and performance? |
+| 8. Abelian symmetry protection and block-sparse linear algebra | [[docs/08-abelian-symmetry.md]] | final | How do QN flux conservation, arrow algebra, block-sparse SVD, cancellation in `densitymatrix` sums, and QN threading govern correctness and performance? |
 
 ## 4. Part III — Sweep solvers
 
@@ -61,7 +61,7 @@ Part III runs the three sweep solvers in increasing generality: the variational 
 | Chapter | Note | Status | What it answers |
 |---|---|---|---|
 | 9. Eigensolvers | [[docs/09-eigensolvers.md]] | final | How do Lanczos and DMRG find ground states, and how do they compare against sparse $S^z=0$ references? |
-| 10. Two-site DMRG `linsolve` | [[docs/10-dmrg-linsolve.md]] | final | How do sweeps, white-box internals, `krylovdim`/`nsweeps` sizing, local CG vs. GMRES, and hybrid 1-site polishing behave on both operator classes? |
+| 10. Two-site DMRG `linsolve` | [[docs/10-dmrg-linsolve.md]] | final | How do sweeps, `krylovdim`/`nsweeps` sizing, local CG vs. GMRES, and hybrid 1-site polishing behave on each linear-system class? |
 | 11. Krylov exponentiation and TDVP | [[docs/11-krylov-exponentiation.md]] | final | How do `applyexp`, 1-site (QR) vs. 2-site (SVD) TDVP, reverse-step amplification, and tangent-splitting stiffness work without forming a global matrix? |
 | 12. Non-Abelian symmetry: lifting the sweep stack | planned | planned | What changes in storage, metric, truncation, MPO construction, environments, and eig/linsolve/TDVP when Abelian QN blocks become Wigner–Eckart reduced tensors? |
 

@@ -6,7 +6,7 @@ tags:
   - concept/gauss-seidel
   - concept/truncation
   - review/part-iii
-source: "imaginary_time_evo: src/trapezoid.jl:201-278, src/spectral.jl:419-903, ref/custom_linsolver.md, ref/mps_solvers_and_stiffness.md, docs/benchmarks_paper_L100.md; ITensorMPS 0.4.2; KrylovKit 0.10.4"
+source: "ITensorMPS 0.4.2; KrylovKit 0.10.4"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
@@ -14,22 +14,22 @@ part: "III"
 chapters: "10"
 ---
 
-*Part III, Chapter 10 — Two-site alternating linear solver for MPS/MPO imaginary-time steps. Both the HPD trapezoid system (Chapter A1) and the non-normal Gauss–Legendre stage system (Chapter A2) are solved by two-site alternating sweeps (`ITensorMPS.linsolve`), running a small Krylov solve at each bond and retracting via truncated SVD. This chapter traces the call chain, separates HPD variational guarantees from non-normal Petrov–Galerkin sweeps, exposes silent `info.converged == 0` stagnation, benchmarks CG against GMRES on the HPD trapezoid path, and diagnoses truncation-driven artificial UV entanglement in stage sweeps.*
+*Part III, Chapter 10 — Two-site alternating linear solver for MPS/MPO linear systems. Shifted Hermitian systems (classes L+ and L±) and non-normal auxiliary-leg Kronecker sums (class L~, Chapter 1, §5) are solved by two-site alternating sweeps (`ITensorMPS.linsolve`), running a small Krylov solve at each bond and retracting via truncated SVD. This chapter traces the call chain, separates HPD variational guarantees from non-normal Petrov–Galerkin sweeps, exposes silent `info.converged == 0` stagnation, benchmarks CG against GMRES on class L+, and sizes the local Krylov budget by class.*
 
 # 10. The two-site DMRG linear solver
 
-## 1. The global problem across both operator classes
+## 1. The global problem across the linear-system classes
 
-Running a global Krylov method directly on an MPO–MPS system multiplies the MPS bond dimension by $w$ on every operator application ($w^k \chi_b$ after $k$ steps, §7) and requires repeated global SVD compression. To keep bond dimensions bounded without forming a global matrix, the production steppers solve one linear system per step via local two-site sweeps:
+Running a global Krylov method directly on an MPO–MPS system multiplies the MPS bond dimension by $w$ on every operator application ($w^k \chi_b$ after $k$ steps, §7) and requires repeated global SVD compression. To keep bond dimensions bounded without forming a global matrix, each linear system is solved by local two-site sweeps:
 
 $$
 \hat A\,|x\rangle = |b\rangle,
 \qquad
-\text{Trapezoid (HPD): }\hat A = \hat I + c(\hat H - s),\quad |b\rangle = \bigl[\hat I - c(\hat H - s)\bigr]|\psi\rangle,
+\text{class L+ / L}\pm\text{: }\hat A = \hat I + c(\hat H - s),\quad \text{e.g. } |b\rangle = \bigl[\hat I - c(\hat H - s)\bigr]|\psi\rangle,
 \tag{1}
 $$
 
-with $c = \Delta\tau/2$, shift $s$, physical site dimension $d$, MPO bond dimension $w$, and MPS bond dimensions $\chi_b$ for $|b\rangle$ and $\chi_x$ for $|x\rangle$ (§7; Chapters 6 and A1). On the non-normal Gauss–Legendre stage path (Chapter A2 Eq. (4)), $\hat A = \hat M \equiv K_{\mathrm{leg}}$ is the modal-preconditioned $(L+1)$-site Kronecker-sum MPO of dimension $w = D_H + 1$ acting on the extended stage MPS $|\Psi\rangle$ with $|b\rangle = \mathbf e_1\otimes|\psi_a\rangle$ (Chapter 6, §5.1).
+with $c = \Delta\tau/2$, shift $s$, physical site dimension $d$, MPO bond dimension $w$, and MPS bond dimensions $\chi_b$ for $|b\rangle$ and $\chi_x$ for $|x\rangle$ (§7; Chapter 6). The example right-hand side is that of an implicit trapezoid step. For class L~, the operator is the auxiliary-leg Kronecker-sum MPO $\hat M = A\otimes\hat I + B\otimes\hat H_s$ of dimension $w = D_H + 1$ acting on the extended $(L+1)$-site MPS $|\Psi\rangle$ of Chapter 6, §5.1, typically with a rank-1 right-hand side $|b\rangle = \mathbf e_1\otimes|\psi\rangle$.
 
 At bond $(i, i+1)$, the solver restricts updates to the two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_i)$ with $P_i = P_{i,i+1}^{(2)}$ (Chapter 6, §2–§3). Holding the outer tensors fixed reduces (1) to the local projected problem on $\theta \in \mathbb C^{\chi_{i-1} d^2 \chi_{i+1}}$ (Chapter 6, Eq. (6)):
 
@@ -53,59 +53,44 @@ KrylovKit.linsolve(A::MPO, b::MPS, x0::MPS, a0, a1; nsweeps, maxdim, cutoff, upd
                       └─ KrylovKit.linsolve on local tensor θ (GMRES by default; CG if ishermitian & isposdef)
 ```
 
-For full visibility into environments, local residuals, and discarded weights, the source project also maintains a standalone reference solver in `../imaginary_time_evo/ref/custom_linsolver.md` (`ref/custom_linsolver.jl`). Four details of the `ITensorMPS` wrapper determine what fails silently:
+A hand-written reference solver that exposes environments, local residuals, and discarded weights is the simplest way to audit this chain. Four details of the `ITensorMPS` wrapper determine what fails silently:
 
-1. **Unrestarted GMRES is the default local solver.** Because `ReducedLinearProblem` is passed without `ishermitian = true, isposdef = true`, `KrylovKit.linselector` (`KrylovKit 0.10.4`, `src/linsolve/linsolve.jl:123-151`) dispatches to `GMRES` with `maxiter = 1` (`krylovdim = 10` for trapezoid; `krylovdim = 20` for stage). Since `maxiter` counts restart cycles (Chapter 5, Algorithm 5.2), each local solve runs at most `krylovdim` Arnoldi steps.
+1. **Unrestarted GMRES is the default local solver.** Because `ReducedLinearProblem` is passed without `ishermitian = true, isposdef = true`, `KrylovKit.linselector` (`KrylovKit 0.10.4`, `src/linsolve/linsolve.jl:123-151`) dispatches to `GMRES` with `maxiter = 1` (callers typically choose `krylovdim` between 10 and 20). Since `maxiter` counts restart cycles (Chapter 5, Algorithm 5.2), each local solve runs at most `krylovdim` Arnoldi steps.
 2. **Local `tol` is an absolute residual bound.** `tol` is forwarded directly to `KrylovKit.linsolve` (`tol = max(atol, rtol * norm(b))` when unset, or exact absolute `tol` when specified, `linsolve.jl:51-57`). When $\|b_{\mathrm{loc}}\|_2 = O(1)$, `tol = 1e-12` targets near-machine precision; when $\|b_{\mathrm{loc}}\|_2 \ll 1$, an absolute `tol` relaxes the relative accuracy accordingly.
 3. **`info.converged` is discarded inside the sweep.** `linsolve_updater` (`ITensorMPS/src/solvers/linsolve.jl:3-13`) runs `x, info = linsolve(...)` and returns `x, (; info)`, while `sweep_update.jl` never inspects `info.converged`. A local solve that exhausts `krylovdim` without reaching `tol` exits silently.
 4. **The public API returns only the final `MPS`.** Neither `maxtruncerr` nor `info.converged` is surfaced unless the caller attaches a custom `observer!` or `updater` wrapper (`sweep_update.jl:154-170`).
 
-### 2.1 White-box reference solver and delegation equivalence
-
-Before delegation to `ITensorMPS.linsolve`, `src/trapezoid.jl` ran a from-scratch two-site/one-site DMRG-GMRES engine now preserved as a white-box reference in `../imaginary_time_evo/ref/custom_linsolver.md` (`ref/custom_linsolver.jl`). Both implementations solve the identical problem $(a_0\hat I + a_1\hat H)|x\rangle = |b\rangle$, mapping one-to-one across every algorithmic stage:
-
-| sweep stage | white-box reference (`ref/custom_linsolver.jl`) | production library (`ITensorMPS.linsolve`) |
-|---|---|---|
-| canonical state & gauge | single initial `orthogonalize!(x, 1)`; incremental reuse of `L`/`R` & `Lb`/`Rb` across half-sweeps (`setleftlim!`/`setrightlim!` restored at exit) | `state[b] * state[b+1]` managed via `position!(ProjMPO, …)` |
-| projected operator | explicit `L`, `R` environments; `a0*Θ + a1*mapprime(L*H[j]*Θ*H[j+1]*R, 1=>0)` | `ProjMPO` + `contract(ProjMPO, Θ)` inside `ReducedLinearProblem` |
-| projected RHS | `Lb`, `Rb` built with `dag(prime(b[j], "Link"))` + outer `dag(...)` for QN arrow parity (Chapter 8, §2) | `ReducedConstantTerm.makeL!/makeR!` |
-| local linear solve | Givens-QR `gmres_solve` (MGS + 1 reorthogonalisation pass, dynamic complex promotion, `b=0` with `x0≠0` guard, Chapter 5 §5.1) | `KrylovKit.linsolve` with `GMRES()` (or `CG()` when `ishermitian & isposdef`) |
-| split & truncation | `svd(Θ; maxdim, mindim, cutoff)` (`nsite=2`) or `factorize` (`nsite=1`) | `replacebond!(…; maxdim, cutoff)` / `orthogonalize!` |
-| returned diagnostics | `maxlocalres`, `maxdiscarded`, `nmatvec`, `nsweeps`, `nsite`, `maxlinkdim` | final `MPS` only |
-
-Across 8 verification groups (`../imaginary_time_evo/ref/custom_linsolver.md`, §9: dense & QN single steps, stiff $\Delta\tau \in \{0.1, 2, 16, 128\}$, schedules, `nsite = 1`, complex `(a0, a1)`, and $p = 4$ stage MPOs), the reference and delegated solvers agree to `2.7e-16`–`1.4e-11`. The sole exception—Test 4 on a **dense** $SU(2)$-singlet dimer state at `cutoff = 1e-10` (`rel_diff = 9.97e-6` at $|\Delta E| = 0$)—traces directly to dense SVD **multiplet slicing** across degenerate spin multiplets (Chapter 2, §5.1), disappearing at `cutoff = 1e-14` (`1.34e-12`) or under QN symmetry blocking (Chapter 8, §3).
-
 ## 3. Variationality by operator class
 
-Whether the alternating sweep minimises a global objective depends on the operator class (summarised in Chapter A3, §1):
+Whether the alternating sweep minimises a global objective depends on the operator class (Chapter 1, §5):
 
-- **HPD trapezoid ($\hat A = \hat I + c(\hat H - s)$, $s < E_0 + 1/c$).** Define the quadratic energy $J(x) = \tfrac{1}{2}\langle x|\hat A|x\rangle - \operatorname{Re}\langle b|x\rangle$, whose gradient is $\hat A|x\rangle - |b\rangle$. At the exact solution $|x_*\rangle = \hat A^{-1}|b\rangle$,
+- **Class L+ ($\hat A = \hat I + c(\hat H - s)$, $s < E_0 + 1/c$).** Define the quadratic energy $J(x) = \tfrac{1}{2}\langle x|\hat A|x\rangle - \operatorname{Re}\langle b|x\rangle$, whose gradient is $\hat A|x\rangle - |b\rangle$. At the exact solution $|x_*\rangle = \hat A^{-1}|b\rangle$,
   $$
   \|x - x_*\|_A^2 = 2\bigl(J(x) - J(x_*)\bigr).
   \tag{3}
   $$
   With exact local solves, canonical isometric bases ($P_i^*P_i = I$), and no truncation, each bond update minimises $\|x - x_*\|_A$ over $V_{i,i+1}$, making $\|x - x_*\|_A$ monotone non-increasing. **SVD retraction (`replacebond!`), inexact local solves, and GMRES restarts break global monotonicity**, so iterates plateau at the truncation floor.
-- **Non-normal stage operator ($\hat M = K_{\mathrm{leg}}$).** Because $\hat M$ is neither Hermitian nor definite (Chapter A2, §1), no energy functional (3) exists. Each local GMRES solve performs a Petrov–Galerkin projection on $V_{i,i+1}$ with no global variational principle or monotonicity guarantee; convergence depends on the fixed point of the sweep map and is sensitive to stage-bond truncation (§8).
+- **Class L~ (non-normal Kronecker sum $\hat M$).** Because $\hat M$ is neither Hermitian nor definite (Chapter 1, §5; Chapter 4, §6), no energy functional (3) exists. Each local GMRES solve performs a Petrov–Galerkin projection on $V_{i,i+1}$ with no global variational principle or monotonicity guarantee; convergence depends on the fixed point of the sweep map and is sensitive to truncation of the auxiliary bond (Chapter 6, §5.1).
 
 ## 4. How many sweeps are needed?
 
-Because alternating bond updates couple neighbouring sites only through the moving environments, the required sweep count depends on the initial guess and operator conditioning. Measured on the 12-site spin-$1/2$ Heisenberg chain, $\Delta\tau = 10$ ($c=5$, $\kappa_2(\hat A) \approx 1 + c\Delta E \approx 42.5$), HPD trapezoid $\hat A = \hat I + c(\hat H - E_0)$, `maxdim = 16`, starting from $|b\rangle$ (`checks/10-dmrg-linsolve.jl` §4):
+Because alternating bond updates couple neighbouring sites only through the moving environments, the required sweep count depends on the initial guess and operator conditioning. Measured on the 12-site spin-$1/2$ Heisenberg chain, $\Delta\tau = 10$ ($c=5$, $\kappa_2(\hat A) \approx 1 + c\Delta E \approx 42.5$), class-L+ operator $\hat A = \hat I + c(\hat H - E_0)$, `maxdim = 16`, starting from $|b\rangle$ (`checks/10-dmrg-linsolve.jl` §4):
 
 | sweeps | 1 | 2 | 3 | 5 | 8 | 12 | 20 |
 |---|---|---|---|---|---|---|---|
 | relative error vs. reference | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` |
 
-The sweep reaches its truncated fixed point in **one pass**, with further sweeps unchanged to all reported digits (`1.44e-4`). Starting from $|b\rangle$ on a smooth near-eigenstate trapezoid step ($c\Delta E \approx 41.5$), one forward–backward pass settles the two-site approximation, explaining why `nsweeps = 1` suffices on the trapezoid path (`src/trapezoid.jl:206`).
+The sweep reaches its truncated fixed point in **one pass**, with further sweeps unchanged to all reported digits (`1.44e-4`). Starting from $|b\rangle$ when the right-hand side is a smooth near-eigenstate ($c\Delta E \approx 41.5$), one forward–backward pass settles the two-site approximation, so one sweep suffices for such steps.
 
 ### 4.1 Sweep-1 environment lag and initial-guess contamination
 
-Why can `nsweeps = 1` fail badly even when every local GMRES solve reaches `1e-12` (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §1.3)? At bond $(j, j+1)$, the projected equation $A_{\mathrm{loc}}\Theta = b_{\mathrm{loc}}$ is exact only relative to the *current* left and right environment bases $X_L^{[1..j-1]}(x)$ and $X_R^{[j+2..L]}(x)$:
+Why can `nsweeps = 1` fail badly even when every local GMRES solve reaches `1e-12`? At bond $(j, j+1)$, the projected equation $A_{\mathrm{loc}}\Theta = b_{\mathrm{loc}}$ is exact only relative to the *current* left and right environment bases $X_L^{[1..j-1]}(x)$ and $X_R^{[j+2..L]}(x)$:
 
-- **Sweep-1 lag and `init_guess` contamination:** throughout the first forward pass ($j = 1 \to L-1$), all right environments $R^{[j+2]}, R_b^{[j+2]}$ belong to the initial guess $x_0$. When $x_0$ is uncontaminated (`copy(ψ)` on stiff trapezoid steps), tangent-space rotation per step stays bounded, so `nsweeps = 1–2` reaches the truncation floor (`max_chi = 108`, `err = 7.6e-5` on $L=100$). When an unguarded `x0` multiplies $\hat H_s|\psi\rangle$ by $c = h/2$ in the stiff regime ($c|E_0| \gg 1$), it injects an $O(c\Lambda)$ ultraviolet entanglement cloud across the entire chain that one sweep cannot clear.
+- **Sweep-1 lag and `init_guess` contamination:** throughout the first forward pass ($j = 1 \to L-1$), all right environments $R^{[j+2]}, R_b^{[j+2]}$ belong to the initial guess $x_0$. When $x_0$ is uncontaminated (for example the previous state on a stiff step), tangent-space rotation per step stays bounded, so `nsweeps = 1–2` reaches the truncation floor. When an explicit-predictor initial guess multiplies $\hat H_s|\psi\rangle$ by a step factor $c$ in the stiff regime ($c|E_0| \gg 1$), it injects an $O(c\Lambda)$ ultraviolet entanglement cloud across the entire chain that one sweep cannot clear.
 
 ## 5. What decides the accuracy: the measured $(\text{tol},\text{cutoff})$ map
 
-Because each bond update combines a local Krylov solve (`tol`) with SVD retraction (`cutoff`, `maxdim`), the tightest active truncation knob caps global accuracy regardless of `tol`. Measured on the same 12-site HPD trapezoid system (`maxdim = 16`, ten sweeps, reference at `maxdim = 64, cutoff = 1e-14, tol = 1e-14`, `checks/10-dmrg-linsolve.jl` §§3, 5):
+Because each bond update combines a local Krylov solve (`tol`) with SVD retraction (`cutoff`, `maxdim`), the tightest active truncation knob caps global accuracy regardless of `tol`. Measured on the same 12-site class-L+ system (`maxdim = 16`, ten sweeps, reference at `maxdim = 64, cutoff = 1e-14, tol = 1e-14`, `checks/10-dmrg-linsolve.jl` §§3, 5):
 
 | `tol` \ `cutoff` | 1e-6 ($\sqrt{\cdot}=10^{-3}$) | 1e-10 ($\sqrt{\cdot}=10^{-5}$) |
 |---|---|---|
@@ -149,11 +134,11 @@ With `maxiter = 1` and small `krylovdim`, local solves routinely exhaust their K
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `5, 1` | `4.2990e-13` | `5.6835e-13` | `0.00` | `8 / 20` | 100 |
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `10, 1` | `1.2296e-12` | `1.3379e-12` | `0.00` | `1 / 20` | 85 |
 
-Two failure modes appear in these logs. First, at `krylovdim = 1` and `2`, `20/20` ($N=6$ Néel) and `201/220` ($N=12$) local solves miss `tol = 1e-12`, and even at the trapezoid default `krylovdim = 10`, **83 of 220** solves fail to converge with zero diagnostic output. Second, `maxtruncerr` severely under-reports true error: on $N=12$, `maxtruncerr = 1.60e-8` masks a state error of $1.44\times 10^{-4}$ and direct residual of $2.26\times 10^{-3}$; on $N=6$ Néel at `krylovdim = 1`, `maxtruncerr = 0.00` while unconverged local solves leave both state error and residual at $1.3\times 10^{-4}$.
+Two failure modes appear in these logs. First, at `krylovdim = 1` and `2`, `20/20` ($N=6$ Néel) and `201/220` ($N=12$) local solves miss `tol = 1e-12`, and even at a typical `krylovdim = 10`, **83 of 220** solves fail to converge with zero diagnostic output. Second, `maxtruncerr` severely under-reports true error: on $N=12$, `maxtruncerr = 1.60e-8` masks a state error of $1.44\times 10^{-4}$ and direct residual of $2.26\times 10^{-3}$; on $N=6$ Néel at `krylovdim = 1`, `maxtruncerr = 0.00` while unconverged local solves leave both state error and residual at $1.3\times 10^{-4}$.
 
-### 6.2 CG versus GMRES on the HPD trapezoid path
+### 6.2 CG versus GMRES on class L+
 
-When the trapezoid shift stays inside the safe HPD window $s < E_0 + 2/\Delta\tau$ (Chapter A1), $\hat A = \hat I + c(\hat H - s)$ is Hermitian positive definite, and mixed-canonical projection preserves HPD structure on every bond (Chapter 6, Eq. (8)). Passing `ishermitian = true, isposdef = true` in `updater_kwargs` makes `KrylovKit.linselector` (`linsolve.jl:136-138`) dispatch to **`CG{Float64}`** with budget `krylovdim * maxiter`, storing **4 local vectors** (`x, r, p, q`, `cg.jl:1-40`) instead of GMRES's $k$ Arnoldi vectors and $O(k^2)$ orthogonalisation. Measured side by side (`checks/10-dmrg-linsolve.jl` §7):
+When the shift stays inside the HPD window $s < E_0 + 1/c$ (Chapter 1, Eq. (35)), $\hat A = \hat I + c(\hat H - s)$ is Hermitian positive definite, and mixed-canonical projection preserves HPD structure on every bond (Chapter 6, Eq. (8)). Passing `ishermitian = true, isposdef = true` in `updater_kwargs` makes `KrylovKit.linselector` (`linsolve.jl:136-138`) dispatch to **`CG{Float64}`** with budget `krylovdim * maxiter`, storing **4 local vectors** (`x, r, p, q`, `cg.jl:1-40`) instead of GMRES's $k$ Arnoldi vectors and $O(k^2)$ orthogonalisation. Measured side by side (`checks/10-dmrg-linsolve.jl` §7):
 
 | system | solver (`k`) | state error | direct $\|b-\hat A x\|_2/\|b\|_2$ | total matvecs | `unconv` / solves |
 |---|---|---:|---:|---:|---:|
@@ -168,28 +153,28 @@ When the trapezoid shift stays inside the safe HPD window $s < E_0 + 2/\Delta\ta
 | $N=12, \Delta\tau=10, \chi=16$ | GMRES (`30`) | `1.4414e-4` | `2.2589e-3` | 2097 | `0 / 220` |
 | $N=12, \Delta\tau=10, \chi=16$ | CG (`30`) | `1.4414e-4` | `2.2589e-3` | **1995** | `0 / 220` |
 
-CG matches GMRES in accuracy across every tested regime while cutting local matvecs by **5%–15%** and removing $O(k^2)$ orthogonalisation memory. Enabling `ishermitian = true, isposdef = true` on the HPD trapezoid path is therefore safe and cheaper whenever $s < E_0 + 2/\Delta\tau$ is enforced (Chapter A1, §3; Chapter A3, §8).
+CG matches GMRES in accuracy across every tested regime while cutting local matvecs by **5%–15%** and removing $O(k^2)$ orthogonalisation memory. Enabling `ishermitian = true, isposdef = true` on class L+ is therefore safe and cheaper whenever $s < E_0 + 1/c$ is enforced (Chapter 1, Eq. (35)).
 
 ### 6.3 Quantitative `krylovdim` sizing by operator class
 
-Sizing the inner local Krylov budget `krylovdim` ($m_K$, `maxiter = 1`) follows different spectral laws on the two operator classes (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §1.2):
+Sizing the inner local Krylov budget `krylovdim` ($m_K$, `maxiter = 1`) follows different spectral laws on the two linear-system classes:
 
-- **HPD trapezoid (`A_loc` SPD):** by subspace interlacing in canonical gauge (Chapter 6, Eq. (8)), $\kappa_{\mathrm{loc}}^{\mathrm{trap}} \le 1 + \frac{\Delta\tau}{2}\Lambda_{\mathrm{loc}}$, where $\Lambda_{\mathrm{loc}} = \lambda_{\max,\mathrm{eff}} - \lambda_{\min,\mathrm{eff}} \le \Lambda$ is the excitation width visible inside the *local* environment subspace $X_L \otimes \mathbb C^{d^2} \otimes X_R$. Applying the Chebyshev SPD residual bound (Chapter 5, §4) to target local residual reduction $\eta_{\mathrm{loc}}$ gives
+- **Class L+ (`A_loc` HPD):** by subspace interlacing in canonical gauge (Chapter 6, Eq. (8)), $\kappa_{\mathrm{loc}}^{+} \le 1 + \frac{\Delta\tau}{2}\Lambda_{\mathrm{loc}}$, where $\Lambda_{\mathrm{loc}} = \lambda_{\max,\mathrm{eff}} - \lambda_{\min,\mathrm{eff}} \le \Lambda$ is the excitation width visible inside the *local* environment subspace $X_L \otimes \mathbb C^{d^2} \otimes X_R$. Applying the Chebyshev SPD residual bound (Chapter 5, §4) to target local residual reduction $\eta_{\mathrm{loc}}$ gives
 
 $$
-m_K^{\mathrm{trap}} \;\gtrsim\; \frac{1}{2}\sqrt{\kappa_{\mathrm{loc}}^{\mathrm{trap}}}\,\ln\!\left(\frac{2}{\eta_{\mathrm{loc}}}\right).
+m_K^{+} \;\gtrsim\; \frac{1}{2}\sqrt{\kappa_{\mathrm{loc}}^{+}}\,\ln\!\left(\frac{2}{\eta_{\mathrm{loc}}}\right).
 \tag{5}
 $$
 
   At small steps ($\frac{\Delta\tau}{2}\Lambda_{\mathrm{loc}} \lesssim 3$, $\kappa_{\mathrm{loc}} \lesssim 4$), $m_K \approx 7\text{–}10$ reaches $\eta_{\mathrm{loc}} \sim 10^{-6}\text{–}10^{-8}$ in one cycle; at large late-time steps ($\Delta\tau \gg 1$), once $|\psi\rangle$ sits near $|E_0\rangle$ and `init_guess` is uncontaminated, $b_{\mathrm{loc}}$ is supported mainly on low eigenvalues where $A_{\mathrm{loc}} \approx 1$, so `krylovdim = 10` remains effective.
-- **Non-normal coupled stage (`A_loc = I_p ⊗ I_loc + (h/2) S̃ ⊗ H_{s,eff}`):** under the non-normal GMRES bound (Chapter 5, §8),
+- **Class L~ (`A_loc = A ⊗ I_loc + B ⊗ H_{s,eff}`, e.g. the Gauss–Legendre pair `A = I_p`, `B = (h/2) S̃`):** under the non-normal GMRES bound (Chapter 5, §8),
 
 $$
 \frac{\|r_k\|_2}{\|r_0\|_2} \;\le\; \kappa_2(X_{\mathrm{loc}}) \cdot \min_{\substack{q_k \in \mathcal P_k \\ q_k(0) = 1}} \max_{z \in \sigma(A_{\mathrm{loc}}^{\mathrm{spec}})} |q_k(z)|,
 \tag{6}
 $$
 
-  two penalties act simultaneously: (i) the eigenvalues $1 + \frac{h}{2}\lambda_k^{\mathrm{RK}}\lambda_{\mathrm{eff}}$ fan out into a **2D complex wedge** in the right half-plane (destroying real-interval $\sqrt{\kappa}$ Chebyshev scaling and pushing worst-case convergence closer to $O(\kappa)$ while eigenvector ill-conditioning $\kappa_2(X_{\mathrm{loc}})$ delays initial decay), and (ii) on the same panel of width $h = n\Delta\tau$, `Spectral` faces a temporal multiplier $n\times$ larger than `Trapezoid` ($4\times$–$16\times$ larger $h\Lambda_{\mathrm{loc}}$). Consequently, coupled stage solves require `krylovdim` roughly **$1.5\times\text{–}2.5\times$ larger than `Trapezoid`** (`15–25` vs. `10` for $p = 4\text{–}6$, growing with $p$).
+  two penalties act simultaneously: (i) the eigenvalues $1 + \frac{h}{2}\lambda_k^{\mathrm{RK}}\lambda_{\mathrm{eff}}$ fan out into a **2D complex wedge** in the right half-plane, destroying real-interval $\sqrt{\kappa}$ Chebyshev scaling and pushing worst-case convergence closer to $O(\kappa)$; and (ii) eigenvector ill-conditioning $\kappa_2(X_{\mathrm{loc}})$ delays the initial decay. A class-L~ solve therefore needs a larger local budget than a class-L+ solve at the same spectral scale $h\Lambda_{\mathrm{loc}}$, growing with the number of stages $p$.
 
 ## 7. How large is the solution's bond dimension?
 
@@ -200,7 +185,7 @@ $$
 \tag{7}
 $$
 
-In practice, imaginary-time damping suppresses high-energy entangled components, so actual rank growth stays far below (7): on $N=12$ (`checks/10-dmrg-linsolve.jl` §§1–2), $\chi_b = 32$ grows only to $\chi_{x_{\mathrm{ref}}} = 40$ (a factor of $1.25$, well below `maxdim = 200`).
+In practice, when $|b\rangle$ is a smooth low-energy state the solution's high-energy components are suppressed, so actual rank growth stays far below (7): on $N=12$ (`checks/10-dmrg-linsolve.jl` §§1–2), $\chi_b = 32$ grows only to $\chi_{x_{\mathrm{ref}}} = 40$ (a factor of $1.25$, well below `maxdim = 200`).
 
 ## 8. Hybrid two-site expansion and one-site polishing
 
@@ -212,16 +197,16 @@ Two-site sweeps adapt the bond dimensions but pay an $O(\chi^3 d^3)$ SVD per bon
 julia --project=checks checks/10-dmrg-linsolve.jl > checks/output/10-dmrg-linsolve.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script reproduces the $N=12$ HPD trapezoid `(tol, cutoff)` map ($1.775165\times 10^{-3}$ at `cutoff = 1e-6` vs. $1.441440\times 10^{-4}$ at `cutoff = 1e-10`), measures silent `info.converged == 0` counts ($201/220$ at `krylovdim = 2`, $83/220$ at `krylovdim = 10`) alongside direct residual $2.258865\times 10^{-3}$ and `maxtruncerr` $1.600888\times 10^{-8}$, benchmarks CG ($1995$ matvecs) vs. GMRES ($2097$ matvecs) at $N=12$, tests $N=4, 6$ stage MPS sweeps ($2.834701\times 10^{-1}$ `:quadrature`, $3.465521\times 10^{-2}$ `:hw`, $6.414655\times 10^{-2}$ `:modal`, and $3.723003\times 10^{-2}$ Radau IIA at `maxdim = 6`; $9.013937\times 10^{-3}$ for `:quadrature`, `:hw`, and hybrid `2+2` polishing vs. $5.966313\times 10^{-3}$ for Radau IIA at `maxdim = 64`), and verifies the $N=6, p=6, h=4.0$ stage sweep propagation threshold (`8.057080e-2` for `1×2s`, `7.295658e-2` for premature-lock `1×2s + 2×1s`, and `2.827792e-3` with stage residual `6.735514e-9` for `2×2s + 1×1s`). Transcript: `checks/output/10-dmrg-linsolve.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script reproduces the $N=12$ class-L+ `(tol, cutoff)` map ($1.775165\times 10^{-3}$ at `cutoff = 1e-6` vs. $1.441440\times 10^{-4}$ at `cutoff = 1e-10`), measures silent `info.converged == 0` counts ($201/220$ at `krylovdim = 2`, $83/220$ at `krylovdim = 10`) alongside direct residual $2.258865\times 10^{-3}$ and `maxtruncerr` $1.600888\times 10^{-8}$, benchmarks CG ($1995$ matvecs) vs. GMRES ($2097$ matvecs) at $N=12$, tests $N=4, 6$ Gauss–Legendre class-L~ stage sweeps (reported with the case module) ($2.834701\times 10^{-1}$ `:quadrature`, $3.465521\times 10^{-2}$ `:hw`, $6.414655\times 10^{-2}$ `:modal`, and $3.723003\times 10^{-2}$ Radau IIA at `maxdim = 6`; $9.013937\times 10^{-3}$ for `:quadrature`, `:hw`, and hybrid `2+2` polishing vs. $5.966313\times 10^{-3}$ for Radau IIA at `maxdim = 64`), and verifies the $N=6, p=6, h=4.0$ stage sweep propagation threshold (`8.057080e-2` for `1×2s`, `7.295658e-2` for premature-lock `1×2s + 2×1s`, and `2.827792e-3` with stage residual `6.735514e-9` for `2×2s + 1×1s`). Transcript: `checks/output/10-dmrg-linsolve.txt`.
 
 ## 10. Summary
 
 - `ITensorMPS.linsolve` runs two-site sweeps (`ReducedLinearProblem` + `alternating_update`) with local KrylovKit GMRES by default, never inspects `info.converged`, and returns only the final `MPS`.
-- On HPD trapezoid operators, exact canonical block updates minimise $\|x - x_*\|_A$, broken only by SVD retraction and inexact solves; on non-normal stage operators, no global variational functional exists.
-- At $N=12$, one trapezoid sweep suffices and `cutoff`/`maxdim` dominate local `tol` across eight orders of magnitude (with the truncation-induced residual floor $\sim \kappa_2\sqrt{\texttt{cutoff}}$).
-- Passing `ishermitian = true, isposdef = true` dispatches KrylovKit to `CG{Float64}`, matching GMRES accuracy while cutting matvecs by 5%–15% and memory to 4 vectors whenever the shift stays strictly inside the safe HPD window.
-- Under `maxdim` saturation on stiff stage panels, `:quadrature` amplifies truncated $|c_0\rangle$ errors by $h\Delta E$, whereas `:hw` removes post-solve $\hat H$ amplification ($8.2\times$ lower error at $N=6, \texttt{maxdim}=6$), hybrid `2+2` 1-site polishing matches full 2-site accuracy when unsaturated, and `:hw_auto` / Radau IIA control late-panel UV feedback.
+- On class L+, exact canonical block updates minimise $\|x - x_*\|_A$, broken only by SVD retraction and inexact solves; on class L~, no global variational functional exists.
+- At $N=12$, one class-L+ sweep suffices and `cutoff`/`maxdim` dominate local `tol` across eight orders of magnitude (with the truncation-induced residual floor $\sim \kappa_2\sqrt{\texttt{cutoff}}$).
+- Passing `ishermitian = true, isposdef = true` dispatches KrylovKit to `CG{Float64}`, matching GMRES accuracy while cutting matvecs by 5%–15% and memory to 4 vectors whenever the shift stays strictly inside the HPD window $s<E_0+1/c$.
+- A hybrid schedule of two-site expansion followed by one-site polishing is safe only after the two-site phase has stopped changing the bond profile.
 
 ---
 
-**Links:** [[docs/06-mps-geometry.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/07-mpo-compression.md]] · [[docs/A1-time-stepping.md]] · [[docs/A2-stage-systems.md]] · [[docs/05-krylov.md]] · [[docs/03-conditioning.md]] · [[docs/09-eigensolvers.md]]
+**Links:** [[docs/06-mps-geometry.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/07-mpo-compression.md]] · [[docs/05-krylov.md]] · [[docs/03-conditioning.md]] · [[docs/09-eigensolvers.md]]

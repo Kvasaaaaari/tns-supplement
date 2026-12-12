@@ -7,7 +7,7 @@ tags:
   - concept/galerkin
   - concept/entanglement
   - review/part-ii
-source: "imaginary_time_evo: src/trapezoid.jl, src/spectral.jl; ITensorMPS 0.4.2; ITensors 0.9.32; Schollwöck 2011; Oseledets 2011; Holtz–Rohwedder–Schneider 2013; Haegeman et al. 2016"
+source: "ITensorMPS 0.4.2; ITensors 0.9.32; Schollwöck 2011; Oseledets 2011; Holtz–Rohwedder–Schneider 2013; Haegeman et al. 2016"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
@@ -15,7 +15,7 @@ part: "II"
 chapters: "6"
 ---
 
-*Part II, Chapter 6 — Shared geometric foundation for Chapters 9–11. Because forming a global $d^N\times d^N$ matrix is infeasible, both implicit operator classes (Chapter A1's HPD trapezoid operator and Chapter A2's non-normal Gauss–Legendre stage operator, synthesised in Chapter A3, §1) are projected onto local one-site or two-site subspaces along an MPS chain. This chapter separates the fixed-rank manifold, the exact one-site tangent space, and the two-site enriched subspace, derives the local projected problem and environment contraction cost, establishes the Calabrese–Cardy $c=1$ physical entanglement scaling of the gapless Heisenberg chain, and analyses stage-space rank inflation and zero-charge symmetry pruning.*
+*Part II, Chapter 6 — Shared geometric foundation for Chapters 9–11. Because forming a global $d^N\times d^N$ matrix is infeasible, every local-problem class of Chapter 1, §5 is projected onto local one-site or two-site subspaces along an MPS chain. This chapter separates the fixed-rank manifold, the exact one-site tangent space, and the two-site enriched subspace, derives the local projected problem and environment contraction cost, establishes the Calabrese–Cardy $c=1$ physical entanglement scaling of the gapless Heisenberg chain, and analyses the rank and cost of auxiliary-leg Kronecker-sum operators.*
 
 # 6. MPS/MPO geometry: gauge, subspaces, and entanglement
 
@@ -30,14 +30,14 @@ $$
 
 storing $O(N d\chi^2)$ parameters instead of $d^N$. Across bond $k$ (separating sites $1\dots k$ from $k+1\dots N$), $\chi_k$ equals the Schmidt rank of $|\psi\rangle$. Unlike a gapped system whose entanglement entropy saturates to an area law ($\chi=O(1)$), the spin-$1/2$ antiferromagnetic Heisenberg chain studied in this review is **gapless** ($c=1$ Luttinger liquid, §6), so its ground-state entanglement grows logarithmically with $N$ and $\chi_{\mathrm{gs}}$ grows polynomially in $N$.
 
-Linear operators $\hat H : \mathbb C^{d^N}\to\mathbb C^{d^N}$ of both implicit operator classes (Chapters A1 and A2) are stored as matrix product operators (MPOs),
+Linear operators $\hat H : \mathbb C^{d^N}\to\mathbb C^{d^N}$ of every class (Chapter 1, §5) are stored as matrix product operators (MPOs),
 
 $$
 \hat H=\sum_{\alpha_1\dots\alpha_{N-1}} W_1^{\alpha_1}\otimes W_2^{\alpha_1,\alpha_2}\otimes\cdots\otimes W_N^{\alpha_{N-1}},
 \tag{2}
 $$
 
-with local MPO tensors $W_k\in\mathbb C^{w_{k-1}\times d\times d\times w_k}$ and MPO bond dimension $w = \max_k w_k$ ($w_0=w_N=1$). For the nearest-neighbour spin-$1/2$ Heisenberg chain and the shifted trapezoid operator $\hat A = (1-c s)\hat I + c\hat H$ (with $c=\Delta\tau/2$ and shift $s$, Chapter A1 Eq. (1)), $w=5$ independent of $N$; for the coupled stage MPO $\hat M$ of Chapter A2 Eq. (4), $w = D_H + 1 = 6$ on the physical bonds.
+with local MPO tensors $W_k\in\mathbb C^{w_{k-1}\times d\times d\times w_k}$ and MPO bond dimension $w = \max_k w_k$ ($w_0=w_N=1$). For the nearest-neighbour spin-$1/2$ Heisenberg chain and the shifted operator $\hat A = (1-c s)\hat I + c\hat H$ (Chapter 1, Eq. (33)), $w=5$ independent of $N$; for an auxiliary-leg Kronecker sum built on it (§5.1), $w = D_H + 1 = 6$ on the physical bonds.
 
 Applying an MPO of bond dimension $w$ directly to an MPS of bond dimension $\chi$ produces an unrounded MPS of bond dimension $w\chi$ in $O(N w\chi^2 d^2)$ flops, and compressing it back to $\chi$ by sequential SVD truncation (`apply(..., alg="densitymatrix")`) costs $O(N w^3\chi^3 d)$ flops while adding rounding error on every operator application. Avoiding repeated global MPO-MPS compression is why Chapters 9–11 project the global problem onto local one- or two-site subspaces and sweep bond by bond.
 
@@ -79,7 +79,7 @@ $$
 
 where $P = P_{i,i+1}^{(2)} \in \mathbb C^{d^N \times (\chi_{i-1} d^2 \chi_{i+1})}$ has orthonormal columns ($P^* P = I$) because sites $1..i-1$ are left-isometric and sites $i+2..N$ are right-isometric.
 
-For the global linear system $\hat A |x\rangle = |b\rangle$ of Chapters A1 and A2, parameterised in `ReducedLinearProblem` (`ITensorMPS 0.4.2`, `src/solvers/reducedlinearproblem.jl:3-63`) as $\hat A = a_0 \hat I + a_1 \hat H$, Galerkin projection onto $V_{i,i+1} = \operatorname{range}(P)$ requires the residual $\hat A P \theta_{\mathrm{new}} - |b\rangle$ to be orthogonal to $\operatorname{range}(P)$. This yields the local linear system
+For a global linear system $\hat A |x\rangle = |b\rangle$ of class L+, L± or L~, parameterised in `ReducedLinearProblem` (`ITensorMPS 0.4.2`, `src/solvers/reducedlinearproblem.jl:3-63`) as $\hat A = a_0 \hat I + a_1 \hat H$, Galerkin projection onto $V_{i,i+1} = \operatorname{range}(P)$ requires the residual $\hat A P \theta_{\mathrm{new}} - |b\rangle$ to be orthogonal to $\operatorname{range}(P)$. This yields the local linear system
 
 $$
 A_{\mathrm{loc}}\,\theta_{\mathrm{new}} = b_{\mathrm{loc}}, \qquad A_{\mathrm{loc}} = P^*\hat A P = a_0 I + a_1 P^*\hat H P, \qquad b_{\mathrm{loc}} = P^*|b\rangle.
@@ -148,7 +148,7 @@ Four error sources enter along this loop:
 
 ## 4. Conditioning of the projected problem
 
-Local Krylov convergence on each bond depends on whether projecting $\hat A$ onto $V_{i,i+1}$ worsens its condition number. When $\hat A$ is Hermitian with eigenvalues $\lambda_1 \le \cdots \le \lambda_M$ (e.g. the HPD trapezoid operator $\hat A = \hat I + c(\hat H - E_0)$ of Chapter A1) and $Q\in\mathbb C^{M\times n}$ is an orthonormal basis for the local subspace ($Q^*Q = I_n$), Cauchy–Poincaré subspace interlacing (Chapter 4, Eq. (6)–(8)) confines the Ritz values $\theta_j$ of $A_{\mathrm{loc}} = Q^*\hat A Q$ to $[\lambda_1, \lambda_M]$:
+Local Krylov convergence on each bond depends on whether projecting $\hat A$ onto $V_{i,i+1}$ worsens its condition number. When $\hat A$ is Hermitian with eigenvalues $\lambda_1 \le \cdots \le \lambda_M$ (e.g. the class-L+ operator $\hat A = \hat I + c(\hat H - E_0)$ of Chapter 1, Eq. (33)) and $Q\in\mathbb C^{M\times n}$ is an orthonormal basis for the local subspace ($Q^*Q = I_n$), Cauchy–Poincaré subspace interlacing (Chapter 4, Eq. (6)–(8)) confines the Ritz values $\theta_j$ of $A_{\mathrm{loc}} = Q^*\hat A Q$ to $[\lambda_1, \lambda_M]$:
 
 $$
 \lambda_1 \le \theta_1 \le \cdots \le \theta_n \le \lambda_M, \qquad \kappa_2(Q^*\hat A Q) \le \kappa_2(\hat A).
@@ -171,7 +171,7 @@ That guarantee hinges strictly on canonical orthonormality ($P^*P = I$). Out of 
 
 The isometric projection stays better conditioned than $\hat A$ on every bond, rising from $0.44\kappa_2(\hat A)$ to $0.78\kappa_2(\hat A)$ as larger $\chi$ resolves more of the extreme spectrum. Dropping canonical gauge inflates the raw matrix to $522.5$ at bond 4 ($\chi=4$), an **$85.3\times$ jump** over $\kappa_2(\hat A) = 6.125$ caused solely by the non-isometric basis.
 
-By contrast, the **non-normal stage operator** of Chapter A2 has no interlacing guarantee: because its eigenvectors are non-orthogonal, a Galerkin projection $Q^*\hat M Q$ need not preserve spectral radius, field-of-values positivity, or $\kappa_2$ monotonicity, and truncating $\chi$ can push local pseudospectral sensitivity above that of the global operator.
+By contrast, a **non-normal class-L~ operator** has no interlacing guarantee: because its eigenvectors are non-orthogonal, a Galerkin projection $Q^*\hat M Q$ need not preserve spectral radius, field-of-values positivity, or $\kappa_2$ monotonicity, and truncating $\chi$ can push local pseudospectral sensitivity above that of the global operator.
 
 ## 5. Sweep truncation mechanics and auxiliary-leg operators
 
@@ -220,7 +220,7 @@ Two generic consequences follow for truncation on the extended chain. First, one
 
 
 
-## 6. Physical entanglement evolution $S_{\mathrm{phys}}(\tau)$
+## 6. Entanglement along an imaginary-time projection
 
 The open spin-$1/2$ antiferromagnetic Heisenberg chain is a critical $c=1$ $SU(2)_1$ Luttinger liquid with spinon velocity $v = \pi J / 2$ ($J=1$). Starting from the unentangled $S^z=0$ Néel product state ($\chi = 1$, $S_1(0) = 0$), imaginary-time evolution $e^{-\tau(\hat H - E_0)}|\psi_{\text{Néel}}\rangle$ crosses three entanglement regimes:
 
@@ -251,11 +251,10 @@ Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ 
 
 `ProjMPO` and `ReducedConstantTerm` / `ProjMPS` cache the left and right environments $L_i, R_{i+1}$. A cache is valid *only* for the MPS state and centre position at which it was built. If a site tensor changes without invalidating the environment on that side (`makeL!`/`makeR!`, `reducedlinearproblem.jl:45-59`), then $P^*\hat H P$ corresponds to a stale state rather than the current iterate: the local Krylov solve still converges to `tol`, so local residual diagnostics report success while the global energy stalls. Correctness requires invalidating or rebuilding the environment on every modified side immediately after `replacebond!`.
 
-## 8. Source-project anchors and scope boundary
+## 8. Library anchors and scope boundary
 
 - **Gauge and decomposition:** `ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659` (`orthogonalize!`); `ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877` (`factorize`, `svd`).
 - **Projected operators and sweeps:** `ITensorMPS 0.4.2`, `src/solvers/reducedlinearproblem.jl:3-63`, `src/abstractprojmpo/projmpo.jl:20-34`, `src/abstractprojmpo/projmps.jl:1-53, 85-100`, `src/solvers/sweep_update.jl:61-175, 330-390` (`region_update!`, `replacebond!`).
-- **Production steppers:** `../imaginary_time_evo/src/trapezoid.jl:55-144` (`trapezoid_rhs` pre-solve truncation); `../imaginary_time_evo/src/spectral.jl:219-302, 419-544, 700-810` (`combined_mpo`, `QN()` stage index, `:quadrature` / `:hw` / `:modal` endpoints).
 - **Explicitly out of scope for the Abelian `ITensorMPS` audit:** Single-site subspace expansion (`3S`, Hubig et al. 2015) and global MPO/MPS preconditioners (e.g. inverse MPO approximations) are outside the production `ITensorMPS 0.4.2` stack; non-Abelian symmetry is treated in Chapter 12.
 
 ## 9. Checks
@@ -264,16 +263,16 @@ Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ 
 julia --project=checks checks/06-mps-geometry.jl > checks/output/06-mps-geometry.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies mixed-canonical gauge errors ($1.630296\times 10^{-15}$ left, $1.278663\times 10^{-15}$ right), confirms $\kappa_{\mathrm{orth}} \le \kappa_2(\hat A) = 6.124933$ vs. raw pencil inflation ($522.4877$ at bond 4, $\chi=4$) and tangent-space containment ($\|v - QQ^*v\| \le 5.622850\times 10^{-16}$), measures $c=1$ ground-state entanglement ($S_1 = 0.6345731$, $S_{1/2} = 1.051992$ at $N=20$) and the $N=12$ Néel ITE trajectory, and verifies trivial-sector auxiliary-leg bond pruning (`32 -> 28`) plus late-time collapse of the component rank to $r = 1$ (auxiliary-cut entropy $2.998215\times 10^{-6}$ at $\tau=16.0$). Transcript: `checks/output/06-mps-geometry.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies mixed-canonical gauge errors ($1.630296\times 10^{-15}$ left, $1.278663\times 10^{-15}$ right), confirms $\kappa_{\mathrm{orth}} \le \kappa_2(\hat A) = 6.124933$ vs. raw pencil inflation ($522.4877$ at bond 4, $\chi=4$) and tangent-space containment ($\|v - QQ^*v\| \le 5.622850\times 10^{-16}$), measures $c=1$ ground-state entanglement ($S_1 = 0.6345731$, $S_{1/2} = 1.051992$ at $N=20$) and the $N=12$ Néel imaginary-time projection trajectory, and verifies trivial-sector auxiliary-leg bond pruning (`32 -> 28`) plus late-time collapse of the component rank to $r = 1$ (auxiliary-cut entropy $2.998215\times 10^{-6}$ at $\tau=16.0$). Transcript: `checks/output/06-mps-geometry.txt`.
 
 ## 10. Summary
 
 - Three distinct spaces govern Part III solvers: the fixed-rank manifold $\mathcal M_{\boldsymbol\chi}$, the 1-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ (1-site TDVP), and the two-site enriched subspace $V_{i,i+1}$ followed by truncated SVD retraction (`linsolve`, `dmrg`, 2-site TDVP).
 - The local linear problem is $A_{\mathrm{loc}}\theta_{\mathrm{new}} = b_{\mathrm{loc}}$ with $A_{\mathrm{loc}} = P^*\hat A P$ and $b_{\mathrm{loc}} = P^*|b\rangle$ (the projected target state, distinct from $P^*\hat H|\psi\rangle$), contracted matrix-free via `ProjMPO` and `ProjMPS` at $O(\chi^3 d^2 w + \chi^2 d^3 w^2)$ per matvec and $O(\chi^3 d w + \chi^2 d^2 w^2)$ per environment shift.
-- In mixed-canonical gauge, HPD problems obey $\kappa_2(Q^*\hat A Q)\le\kappa_2(\hat A)$ ($0.44$–$0.78\times$ measured), whereas non-isometric gauge inflates the raw matrix up to $85.3\times$; non-normal stage operators lack interlacing.
+- In mixed-canonical gauge, HPD problems obey $\kappa_2(Q^*\hat A Q)\le\kappa_2(\hat A)$ ($0.44$–$0.78\times$ measured), whereas non-isometric gauge inflates the raw matrix up to $85.3\times$; non-normal class-L~ operators lack interlacing.
 - An auxiliary-leg Kronecker sum $\hat A\otimes\hat I+\hat B\otimes\hat H_s$ costs one extra MPO channel ($w=D_H+1$), while its star coupling scales the sweep cost with the cube of the effective component rank $r$; a trivial-charge auxiliary index keeps block-sparse structure exact.
 - The spin-$1/2$ Heisenberg chain is a gapless $c=1$ Luttinger liquid ($S_1 \sim \tfrac{1}{6}\ln\min(v\tau, L)$, $\chi_{\mathrm{gs}} \sim \mathrm{poly}(N)$).
 
 ---
 
-**Links:** [[docs/A1-time-stepping.md]] · [[docs/A2-stage-systems.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/07-mpo-compression.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/02-svd.md]] · [[docs/04-hermitian.md]] · [[docs/05-krylov.md]]
+**Links:** [[docs/01-qr-householder.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/07-mpo-compression.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/02-svd.md]] · [[docs/04-hermitian.md]] · [[docs/05-krylov.md]]

@@ -315,6 +315,8 @@ Measured on $N = 6, p = 6, h = 4.0$ starting from the rank-1 Néel state (`:coup
 
 Prematurely locking bond ranks after one 2-site sweep traps `χ_stage = 10` (instead of `14`) and leaves a **`25.8×` larger error** (`7.30e-2` vs. `2.83e-3`), matching the $L = 16$ prototype (`1×2s + 2×1s` failing at `1.96e-2` vs. `2×2s + 1×1s` holding `1.71e-4`) and $L = 100$ cluster run (`2×2s + 1×1s` with loose first-sweep `tol_sweep1 = 1e-4` and `gmres_tol = 1e-6` reaching `220.96 s`, `peak χ_stage = 145`, `1.05e-4` final; `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 4).
 
+**Local Krylov budget on stage sweeps.** The class-L~ penalties of Chapter 10, §6.3 combine with a temporal one: on the same panel of width $h = n\Delta\tau$, `Spectral` faces a temporal multiplier $n\times$ larger than `Trapezoid` ($4\times$–$16\times$ larger $h\Lambda_{\mathrm{loc}}$). Consequently, coupled stage solves require `krylovdim` roughly **$1.5\times\text{–}2.5\times$ larger than `Trapezoid`** (`15–25` vs. `10` for $p = 4\text{–}6$, growing with $p$; `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §1.2).
+
 ### 4.4 Step-truncation coupling, stiffness-free endpoints, and hybrid polishing under `maxdim` saturation
 
 On the non-normal Gauss–Legendre stage system (`src/spectral.jl:419-895`), §2–§4.1 showed why unguarded `:euler` initial guesses, `:quadrature` endpoints, and Real Schur back-substitution inject $O(h\Delta E)$ perturbations. Inside a two-site sweep with active `maxdim` saturation on stiff panels ($c\Delta E \gg 1$, $c = h/2$), those perturbations couple into a feedback loop because diagonal Padé reflects stiff modes ($R_p(\infty) = (-1)^p$, Chapter A1). Four production controls govern this regime:
@@ -380,4 +382,4 @@ Part II opens in [[docs/06-mps-geometry.md]] with the MPS/MPO geometry, canonica
 ---
 
 **Links:** [[docs/A1-time-stepping.md]] · [[docs/05-krylov.md]] ·
-[[docs/03-conditioning.md]] · [[docs/06-mps-geometry.md]] · [[docs/10-dmrg-linsolve.md]]
+[[docs/03-conditioning.md]] · [[docs/06-mps-geometry.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/A3-synthesis.md]]

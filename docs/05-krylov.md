@@ -23,7 +23,7 @@ chapters: "5"
 > [!note] Where this chapter sits
 > Chapter 1 constructed orthonormal bases via the orthogonal projector $P_j$, Chapter 3 supplied $\kappa(A)$, normwise backward error $\eta(\hat x)$, and $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$, and Chapter 4 established variational Rayleigh–Ritz projection and shift-and-invert. Here all three converge into **Krylov subspace methods**: every linear solve, eigensolve, and matrix exponential in the stack reduces to projecting an operator $A$ (accessed solely through matrix–vector products $v\mapsto Av$) onto a low-dimensional Krylov subspace and applying a scalar function $f$ there.
 >
-> Chapters A1 and A2 classify the source project's two implicit time-step operators (HPD trapezoid vs. non-normal Gauss–Legendre stage system), Chapter 10 runs `linsolve` inside two-site sweeps, Chapter 9 runs Lanczos `eigsolve`, and Chapter 11 runs Krylov `exponentiate`. All four inherit their solvers, complexity, backward stability, and stopping traps from this chapter.
+> Chapter 1, §5 sorted the local problems into five classes (E, L+, L±, L~, X), Chapter 10 runs `linsolve` inside two-site sweeps, Chapter 9 runs Lanczos `eigsolve`, and Chapter 11 runs Krylov `exponentiate`. All four inherit their solvers, complexity, backward stability, and stopping traps from this chapter.
 
 ## 1. The Krylov subspace, Arnoldi, and Lanczos
 
@@ -70,7 +70,7 @@ AV_k = V_k T_k + \beta_k v_{k+1}e_k^{\mathsf T},
 \tag{2}
 $$
 
-with $\alpha_j=v_j^{*}Av_j\in\mathbb R$, $\beta_0v_0:=0$, and $\beta_j=\|Av_j-\alpha_jv_j-\beta_{j-1}v_{j-1}\|_2\ge 0$. Because only the two preceding vectors appear in (2), **Lanczos** reduces orthogonalisation cost to $O(kn)$ flops and fixed $O(n)$ vector storage per step (though finite precision eventually breaks short-recurrence orthogonality, §5). Only the Hermitian projection $T_k$ carries the variational interlacing guarantees of Chapter 4. For non-Hermitian $A$ (such as the Gauss–Legendre stage operator of Chapter A2), $\bar H_k$ remains full upper Hessenberg at $O(k^2n)$ work and $O(kn)$ storage.
+with $\alpha_j=v_j^{*}Av_j\in\mathbb R$, $\beta_0v_0:=0$, and $\beta_j=\|Av_j-\alpha_jv_j-\beta_{j-1}v_{j-1}\|_2\ge 0$. Because only the two preceding vectors appear in (2), **Lanczos** reduces orthogonalisation cost to $O(kn)$ flops and fixed $O(n)$ vector storage per step (though finite precision eventually breaks short-recurrence orthogonality, §5). Only the Hermitian projection $T_k$ carries the variational interlacing guarantees of Chapter 4. For non-Hermitian $A$ (such as a class-L~ Kronecker sum, Chapter 1, §5), $\bar H_k$ remains full upper Hessenberg at $O(k^2n)$ work and $O(kn)$ storage.
 
 The projected matrix $H_k=V_k^{*}AV_k$ compresses $A$ onto the Krylov directions excited by $b$. By Chapter 4, Eq. (8), whenever $A$ is HPD the condition number satisfies $\kappa_2(H_k)\le\kappa_2(A)$ and can be substantially smaller if $b$ has negligible weight along extreme eigenvectors — an operator-space restriction distinct from the spatial block projection $A_{\mathrm{loc}}$ of Chapter 6.
 
@@ -169,7 +169,7 @@ f(A)b \;\approx\; V_k\,f(H_k)\,V_k^{*}b ,
 \tag{6}
 $$
 
-with $f(z)=z^{-1}$ for FOM, $f(z)=e^{-\tau z}$ for the Krylov propagator of Chapter 11, and $f(z)=(1+cz)^{-1}$ or $g(z)=(1-cz)/(1+cz)$ for a trapezoid implicit step (Chapter A1). Every vector in $\mathcal K_k(A,b)$ equals $p(A)b$ for some $p\in\mathcal P_{k-1}$, and induction on (1) yields $V_k p(H_k) V_k^* b = p(A)b$ whenever $\deg p < k$. When $A$ is normal ($A=U\Lambda U^*$), bounding the error reduces to polynomial approximation on the spectrum $\sigma(A)$:
+with $f(z)=z^{-1}$ for FOM, $f(z)=e^{-\tau z}$ for the Krylov propagator of Chapter 11, and $f(z)=(1+cz)^{-1}$ or $g(z)=(1-cz)/(1+cz)$ for an implicit trapezoid step (class L+, Chapter 1, §5). Every vector in $\mathcal K_k(A,b)$ equals $p(A)b$ for some $p\in\mathcal P_{k-1}$, and induction on (1) yields $V_k p(H_k) V_k^* b = p(A)b$ whenever $\deg p < k$. When $A$ is normal ($A=U\Lambda U^*$), bounding the error reduces to polynomial approximation on the spectrum $\sigma(A)$:
 
 $$
 \|f(A)b - V_k f(H_k)V_k^{*}b\|_2
@@ -192,10 +192,10 @@ which reproduces $b^{*}p(A)b$ **exactly** for all polynomials $p\in\mathcal P_{2
 
 ### 3.1 Polynomial Krylov versus rational and Padé approximation
 
-Comparing (5) and (7) separates **polynomial Krylov** methods ($p_{k-1}(A)b$) from **rational / Padé** propagators ($r_p(A)b$) for imaginary-time evolution $e^{-\tau\hat H_s}$ on a stiff extensive spectrum $\sigma(\hat H_s)\subset[0,\Delta E]$ ($\Delta E\propto N$):
+Comparing (5) and (7) separates **polynomial Krylov** methods ($p_{k-1}(A)b$) from **rational / Padé** propagators ($r_p(A)b$) for the imaginary-time propagator $e^{-\tau\hat H_s}$ on a stiff extensive spectrum $\sigma(\hat H_s)\subset[0,\Delta E]$ ($\Delta E\propto N$):
 
 - **Polynomial Krylov ($V_k e^{-\tau T_k}V_k^*b$, Chapter 11)** uses only matvecs $\hat H_s v$ with no linear solves. However, polynomial approximation of $e^{-\tau z}$ on $[0,\Delta E]$ requires $k=O(\sqrt{\tau\Delta E})$ steps before superlinear decay begins (Hochbruck & Lubich 1997; 2010), growing as $\sqrt{N}$ or forcing small substeps when $\tau\Delta E$ is large.
-- **Rational and Padé methods (Güttel 2013; Chapters A1 and A2)** trade bare matvecs for shifted linear solves $(I+\gamma\hat H_s)^{-1}$. Because rational functions damp stiff modes across unbounded $[0,\infty)$ at fixed degree, $[1/1]$ trapezoid and $[p/p]$ Gauss–Legendre collocation remain unconditionally $A$-stable at large $\tau\Delta E$, provided MPS bond dimensions stay bounded and local $\kappa_2$ permits convergence within `krylovdim` steps. Chapter A1 derives both Padé rational functions explicitly, and Chapter A3 puts both branches on the same cost–accuracy footing.
+- **Rational and Padé methods (Güttel 2013)** trade bare matvecs for shifted linear solves $(I+\gamma\hat H_s)^{-1}$, i.e. class-L+ or class-L~ local problems. Because rational functions damp stiff modes across unbounded $[0,\infty)$ at fixed degree, the $[1/1]$ trapezoid and $[p/p]$ Gauss–Legendre propagators remain unconditionally $A$-stable at large $\tau\Delta E$, provided MPS bond dimensions stay bounded and local $\kappa_2$ permits convergence within `krylovdim` steps.
 
 ## 4. The Hermitian positive-definite case: CG
 
@@ -267,7 +267,7 @@ At $\kappa=10^{4}$, recursive residual underflows across 69 orders of magnitude 
 
 ### 5.1 MGS-GMRES backward stability (Paige–Rozložník–Strakoš)
 
-Since Householder orthogonalisation costs more storage/work in inner loops, production GMRES (including `KrylovKit`) builds $V_k$ with modified Gram–Schmidt (**MGS**). Even without reorthogonalisation, MGS-GMRES is backward stable despite losing orthogonality:
+Since Householder orthogonalisation costs more storage/work in inner loops, practical GMRES implementations (including `KrylovKit`) build $V_k$ with modified Gram–Schmidt (**MGS**). Even without reorthogonalisation, MGS-GMRES is backward stable despite losing orthogonality:
 
 > [!important] Normwise backward stability of MGS-GMRES (Paige, Rozložník & Strakoš 2006)
 > Running MGS-GMRES without reorthogonalisation loses orthogonality monotonically as $\|I_k-V_k^{*}V_k\|_2$ grows proportionally to $\varepsilon_{\mathrm{mach}}/\|r_k\|_2$; nevertheless, the algorithm remains **normwise backward stable** in the sense of Chapter 3, Eq. (6): the backward error $\eta(x_k)=\|b-Ax_k\|_2/(\|A\|_2\|x_k\|_2+\|b\|_2)$ still reaches $O(\varepsilon_{\mathrm{mach}})$ right as $\|I_k-V_k^{*}V_k\|_2$ reaches $O(1)$.
@@ -282,24 +282,24 @@ Measuring single-pass MGS-GMRES (no reorthogonalisation) on a $50\times 50$ matr
 | $50$ | $5.98\times 10^{-2}$ | $4.94\times 10^{-5}$ | $2.78\times 10^{-4}$ | $3.66\times 10^{-17}$ |
 | $55$ | $1.00$ | $4.12\times 10^{-6}$ | $3.48\times 10^{-4}$ | $4.59\times 10^{-17}$ |
 
-At $k=55$, orthogonality has collapsed ($\|V_k^{*}V_k-I_k\|_2=1.00$) and the recursive Givens estimate ($4.12\times 10^{-6}$) understates the true residual ($3.48\times 10^{-4}$) by nearly two orders of magnitude. Even so, $\eta(x_{50})=3.66\times 10^{-17}$ already reached machine backward stability before rank collapse. To prevent premature stopping when recursive Givens estimates drift, GMRES implementations recompute true residuals at restarts (Algorithm 5.2). In addition, practical Arnoldi drivers—such as the reference local solver `gmres_solve` in `../imaginary_time_evo/ref/custom_linsolver.md` (`ref/custom_linsolver.jl`)—pair modified Gram–Schmidt with one reorthogonalisation pass (Daniel–Gragg–Kaufman–Stewart, "twice is enough"), restoring $\|I_k - V_k^* V_k\|_2 = O(\varepsilon_{\mathrm{mach}})$ while guarding three edge cases: dynamic real-to-complex scalar promotion when a complex operator acts on a real right-hand side, nonzero initial guesses with $b = 0$ (avoiding premature zero-RHS short-circuiting), and happy-breakdown / Krylov-singularity exits.
+At $k=55$, orthogonality has collapsed ($\|V_k^{*}V_k-I_k\|_2=1.00$) and the recursive Givens estimate ($4.12\times 10^{-6}$) understates the true residual ($3.48\times 10^{-4}$) by nearly two orders of magnitude. Even so, $\eta(x_{50})=3.66\times 10^{-17}$ already reached machine backward stability before rank collapse. To prevent premature stopping when recursive Givens estimates drift, GMRES implementations recompute true residuals at restarts (Algorithm 5.2). In addition, practical Arnoldi drivers—such as hand-written reference local solvers—pair modified Gram–Schmidt with one reorthogonalisation pass (Daniel–Gragg–Kaufman–Stewart, "twice is enough"), restoring $\|I_k - V_k^* V_k\|_2 = O(\varepsilon_{\mathrm{mach}})$ while guarding three edge cases: dynamic real-to-complex scalar promotion when a complex operator acts on a real right-hand side, nonzero initial guesses with $b = 0$ (avoiding premature zero-RHS short-circuiting), and happy-breakdown / Krylov-singularity exits.
 
 ## 6. Symmetric indefinite: MINRES is absent, and solver dispatch
 
-In production trapezoid runs, a dynamic Rayleigh-quotient shift $s \ge E_0 + 2/\Delta\tau$ makes the shifted operator Hermitian **indefinite** (Chapter A1, §3). Theory assigns Hermitian indefinite systems to **MINRES**, which is absent from `KrylovKit 0.10.4`:
+An adaptive shift such as the Rayleigh quotient can reach $s \ge E_0 + 1/c$ and make the shifted operator (Chapter 1, Eq. (33)) Hermitian **indefinite** (Chapter 1, Eq. (35)). Theory assigns Hermitian indefinite systems to **MINRES**, which is absent from `KrylovKit 0.10.4`:
 
 - `KrylovKit.linsolve` (`KrylovKit 0.10.4`, `src/linsolve/linsolve.jl:126-152`) selects `CG` only when `ishermitian && isposdef`; otherwise it falls back to `GMRES`, carrying the explicit source comment `# TODO: implement MINRES for symmetric but not posdef; for now use GRMES`.
 - Calling CG on an indefinite problem breaks down: for $A=\operatorname{diag}(1,-1)$, $b=(1,1)^{\mathsf T}$, the first search direction has $p^{*}Ap=0$ and CG returns `NaN` (with KrylovKit warning `norm of residual = NaN`), whereas `GMRES` solves both this $2\times 2$ test and an indefinite $3\times 3$ test `diag(1,-2,3)` to machine zero (`5.44e-16` / `0.0`, §6).
 
-Across the implicit operators of Chapters A1 and A2 (summarised in Chapter A3, §1), solver eligibility splits into three cases:
+Across the linear-system classes of Chapter 1, §5, solver eligibility splits into three cases:
 
-1. **HPD trapezoid system ($A=a_0\hat I+a_1\hat H$ with safe shift $s<E_0+2/\Delta\tau$, Chapters 8 and A1):** Both $A$ and its isometric two-site block projection $A_{\mathrm{loc}}=P^{*}AP$ are **HPD** (Chapter 4, Eq. (8)). `KrylovKit` CG (`ishermitian = true, isposdef = true`) is mathematically valid and applicable, though `ITensorMPS.linsolve` leaves both flags `false` by default unless `updater_kwargs` overrides them (`src/trapezoid.jl:257-269`).
-2. **Hermitian indefinite trapezoid regime (dynamic shift $s\ge E_0+2/\Delta\tau$, Chapter A1):** $A_{\mathrm{loc}}$ becomes Hermitian indefinite. CG breaks down (`NaN`), MINRES is absent in `KrylovKit 0.10.4`, and GMRES is the only available fallback.
-3. **Gauss–Legendre stage system (Chapter A2):** The stage operator is **non-Hermitian and non-normal** with complex eigenvalues for every shift $s$; neither CG nor MINRES applies in any regime, so GMRES is mandatory.
+1. **Class L+, HPD shifted system ($A=a_0\hat I+a_1\hat H$ with $s<E_0+1/c$, Chapter 1, Eq. (35)):** Both $A$ and its isometric two-site block projection $A_{\mathrm{loc}}=P^{*}AP$ are **HPD** (Chapter 4, Eq. (8)). `KrylovKit` CG (`ishermitian = true, isposdef = true`) is mathematically valid and applicable, though `ITensorMPS.linsolve` leaves both flags `false` by default unless `updater_kwargs` overrides them (Chapter 10, §2).
+2. **Class L±, Hermitian indefinite shifted system ($s\ge E_0+1/c$):** $A_{\mathrm{loc}}$ becomes Hermitian indefinite. CG breaks down (`NaN`), MINRES is absent in `KrylovKit 0.10.4`, and GMRES is the only available fallback.
+3. **Class L~, Kronecker sum with non-normal $A,B$:** The operator is **non-Hermitian and non-normal** with complex eigenvalues (for example the Gauss–Legendre pair $A=V$, $B=\frac h2 S$ for every $p\ge 2$ and every shift $s$); neither CG nor MINRES applies in any regime, so GMRES is mandatory.
 
-## 7. What the source project actually calls
+## 7. What `ITensorMPS.linsolve` actually calls
 
-Understanding the two stopping traps of Chapters 10 and A2—absolute `tol` scaling and silent non-convergence under `maxiter = 1`—requires tracing the call stack in `../imaginary_time_evo/`:
+Understanding the two stopping traps of Chapter 10—absolute `tol` scaling and silent non-convergence under `maxiter = 1`—requires tracing the call stack of a sweep linear solve:
 
 ```
 ITensorMPS.linsolve(M, b, x0, α, β; updater_kwargs = (; krylovdim, maxiter, tol, verbosity))
@@ -309,9 +309,9 @@ ITensorMPS.linsolve(M, b, x0, α, β; updater_kwargs = (; krylovdim, maxiter, to
   → KrylovKit.linsolve(A_local, b_local; krylovdim, maxiter, tol, ishermitian, ...)
 ```
 
-Production defaults pass `gmres_maxiter = 1` and `gmres_tol = 1e-12` on both paths, with `krylovdim = 10` for trapezoid (`src/trapezoid.jl:206-209,257-269`) and `krylovdim = 20, nsweeps = 4` for stage (`src/spectral.jl:585-615,700-725`). See `../imaginary_time_evo/ref/custom_linsolver.md` for the sweep updater architecture and `KrylovKit 0.10.4` (`src/linsolve/gmres.jl`, `src/linsolve/linsolve.jl:50-66,118-152`, `src/eigsolve/lanczos.jl`, `src/matrixfun/exponentiate.jl`) for the inner drivers.
+Typical calls pass `maxiter = 1` with a small `krylovdim` (10–20) and a tight absolute `tol` such as `1e-12`. See `ITensorMPS 0.4.2` (`src/solvers/linsolve.jl`, `src/solvers/alternating_update.jl`) for the sweep updater architecture and `KrylovKit 0.10.4` (`src/linsolve/gmres.jl`, `src/linsolve/linsolve.jl:50-66,118-152`, `src/eigsolve/lanczos.jl`, `src/matrixfun/exponentiate.jl`) for the inner drivers.
 
-Two interface properties govern diagnostics in Chapters 10 and A2:
+Two interface properties govern diagnostics in Chapter 10:
 
 1. **`tol` is absolute (Chapter 3, §4.1).** `KrylovKit.linsolve` interprets `tol` strictly as an absolute residual threshold (`linsolve.jl:50-66`), so its relative stringency scales with $1/\|b_{\mathrm{local}}\|_2$.
 2. **`maxiter = 1` with silent non-convergence.** Setting `maxiter = 1` caps each local solve at one unrestarted cycle of `krylovdim` matvecs (Algorithm 5.2), making it a bounded Krylov sweep rather than a fully converged inverse, while `linsolve_updater` (`ITensorMPS/src/solvers/linsolve.jl:3-13`) discards `info.converged` without warning.
@@ -349,7 +349,7 @@ Two tools replace $\sigma(A)$ in non-normal GMRES analysis (neither yielding a s
 > \tag{12}
 > $$
 
-Unlike (7), both (11) and (12) replace $\sigma(A)$ with a larger domain ($W(A)$ or $\Lambda_\varepsilon(A)$) weighted by geometry-dependent constants; when $0\in W(A)$ or $\Lambda_\varepsilon(A)$ encloses the origin (typical of non-normal matrices with large $\kappa_2(X)$), no fast decay rate is guaranteed until $k$ reaches the dimension of the Jordan block or ill-conditioned non-normal invariant subspace. This is why the non-normal stage system of Chapter A2 cannot be analysed with CG or eigenvalue-only intuition.
+Unlike (7), both (11) and (12) replace $\sigma(A)$ with a larger domain ($W(A)$ or $\Lambda_\varepsilon(A)$) weighted by geometry-dependent constants; when $0\in W(A)$ or $\Lambda_\varepsilon(A)$ encloses the origin (typical of non-normal matrices with large $\kappa_2(X)$), no fast decay rate is guaranteed until $k$ reaches the dimension of the Jordan block or ill-conditioned non-normal invariant subspace. This is why class-L~ systems with non-normal $A,B$ cannot be analysed with CG or eigenvalue-only intuition.
 
 ## 9. Checks
 
@@ -375,8 +375,8 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029. Reproduce first:
 
 - Every Krylov method projects $A$ onto $\mathcal K_k(A,b)$ via Chapter 1's orthogonal projector $P_{j+1}$, yielding the Arnoldi relation (1) and, for Hermitian $A$, the three-term Lanczos recurrence (2).
 - Galerkin gives FOM (3) and least squares gives GMRES (4)–(5); exact-arithmetic restarted GMRES is monotone non-increasing, while MGS-GMRES achieves normwise backward stability even as orthogonality collapses (Paige–Rozložník–Strakoš).
-- Matrix functions unify via $f(A)b\approx V_kf(H_k)V_k^*b$ (6) and Gauss–Christoffel quadrature (8), contrasting $O(\sqrt{\tau\Delta E})$ polynomial barriers against rational/Padé propagators (Chapter A1).
+- Matrix functions unify via $f(A)b\approx V_kf(H_k)V_k^*b$ (6) and Gauss–Christoffel quadrature (8), contrasting $O(\sqrt{\tau\Delta E})$ polynomial barriers against rational/Padé propagators.
 - For HPD $A$, CG is the unique variational instance with Chebyshev rate (10); in finite precision, recursive residuals decouple from true residuals near $\kappa\varepsilon_{\mathrm{mach}}$.
-- `KrylovKit 0.10.4` lacks MINRES: CG applies to HPD trapezoid (if flagged), whereas dynamic-shift indefinite trapezoid and non-normal stage systems both execute GMRES, governed on non-normal operators by $W(A)$ (11) and $\Lambda_\varepsilon(A)$ (12).
+- `KrylovKit 0.10.4` lacks MINRES: CG applies to class L+ (if flagged), whereas class L± and class L~ both execute GMRES, governed on non-normal operators by $W(A)$ (11) and $\Lambda_\varepsilon(A)$ (12).
 
-Next: Case A opens with [[docs/A1-time-stepping.md]] (trapezoid vs. Heun and Gauss–Legendre collocation) and [[docs/A2-stage-systems.md]] (non-normal stage solves). Back: [[docs/01-qr-householder.md]], [[docs/02-svd.md]], [[docs/03-conditioning.md]], [[docs/04-hermitian.md]].
+Next: Part II opens with [[docs/06-mps-geometry.md]] (MPS/MPO geometry and the projected local problem). Back: [[docs/01-qr-householder.md]], [[docs/02-svd.md]], [[docs/03-conditioning.md]], [[docs/04-hermitian.md]].

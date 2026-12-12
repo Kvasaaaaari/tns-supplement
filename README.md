@@ -4,7 +4,7 @@ A standalone Obsidian review of the numerical linear algebra behind tensor-netwo
 
 The review has two layers. The **core** (Chapters 1–13) is project-agnostic and is organised by generic local-problem classes: Hermitian eigenproblems, HPD and indefinite shifted systems, auxiliary-leg Kronecker-sum systems, and matrix exponentials. **Case modules** apply the core to one client project each; Case A (Chapters A1–A3) is the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md). Case chapters cite the core; the core does not cite cases. The aim is not a catalogue of algorithms but a traceable account of what each solver guarantees, what it costs, and where it can fail.
 
-A restructure into this layout is in progress; see [reviews/restructure-plan.md](reviews/restructure-plan.md). Step 1 (whole-chapter moves) is complete; core Chapters 6–11 still use Case A operators as running examples until step 2, and Chapters 12–13 are planned.
+A restructure into this layout is in progress; see [reviews/restructure-plan.md](reviews/restructure-plan.md). Steps 1–2 are complete (core Chapters 1–11 no longer cite Case A); Chapters 12–13 are planned.
 
 ## Start here
 
@@ -21,16 +21,16 @@ A restructure into this layout is in progress; see [reviews/restructure-plan.md]
 
 | Note | What it covers | Status |
 |---|---|---|
-| [docs/01-qr-householder.md](docs/01-qr-householder.md) | QR, Gram–Schmidt, projector $P_j$, Householder reflectors, backward stability, least squares (Chapter 1) | final |
+| [docs/01-qr-householder.md](docs/01-qr-householder.md) | QR, Gram–Schmidt, projector $P_j$, Householder reflectors, backward stability, least squares, local-problem classes (Chapter 1) | final |
 | [docs/02-svd.md](docs/02-svd.md) | SVD, Eckart–Young, perturbation bounds, multiplet slicing, `factorize` dispatch, Rényi bounds, `cutoff` conversion (Chapter 2) | final |
 | [docs/03-conditioning.md](docs/03-conditioning.md) | Norms, condition numbers, backward/forward error, attainable accuracy, pseudospectra (Chapter 3) | final |
 | [docs/04-hermitian.md](docs/04-hermitian.md) | Spectral theorem, Courant–Fischer, subspace interlacing, isometric $\kappa$, Rayleigh–Ritz, power/shift-and-invert (Chapter 4) | final |
 | [docs/05-krylov.md](docs/05-krylov.md) | Arnoldi, MGS-GMRES stability & reorthogonalisation, Lanczos, CG/MINRES, $f(A)b$ (Chapter 5) | final |
-| [docs/06-mps-geometry.md](docs/06-mps-geometry.md) | MPS/MPO geometry hub, dual-environment recursions, block Stage-MPO channels, $c=1$ entanglement (Chapter 6) | final |
+| [docs/06-mps-geometry.md](docs/06-mps-geometry.md) | MPS/MPO geometry hub, dual-environment recursions, auxiliary-leg Kronecker-sum MPOs, $c=1$ entanglement (Chapter 6) | final |
 | [docs/07-mpo-compression.md](docs/07-mpo-compression.md) | Bipartite-cut `svdMPO` / `qn_svdMPO`, scale-hierarchy trap, extensive Jordan-block scaling, Hubig/Parker balanced truncation, minimal ranks (Chapter 7) | final |
-| [docs/08-abelian-symmetry.md](docs/08-abelian-symmetry.md) | Abelian QN flux conservation, arrow algebra, block-sparse SVD, zero-charge Stage-MPO, $c^2$-cancellation trace inflation, threading & `removeqns` pitfalls (Chapter 8) | final |
+| [docs/08-abelian-symmetry.md](docs/08-abelian-symmetry.md) | Abelian QN flux conservation, arrow algebra, block-sparse SVD, trivial-charge auxiliary indices, MPS-sum cancellation, threading & `removeqns` pitfalls (Chapter 8) | final |
 | [docs/09-eigensolvers.md](docs/09-eigensolvers.md) | Lanczos, DMRG eigensolver, $S^z=0$ sparse reference tier, Davidson contrasted (Chapter 9) | final |
-| [docs/10-dmrg-linsolve.md](docs/10-dmrg-linsolve.md) | Two-site sweeps, white-box equivalence, `krylovdim`/`nsweeps` sizing, local CG vs. GMRES, `:hw`/`Radau IIA` endpoints, hybrid 1-site polish (Chapter 10) | final |
+| [docs/10-dmrg-linsolve.md](docs/10-dmrg-linsolve.md) | Two-site sweeps by class, `krylovdim`/`nsweeps` sizing, local CG vs. GMRES, hybrid 1-site polish (Chapter 10) | final |
 | [docs/11-krylov-exponentiation.md](docs/11-krylov-exponentiation.md) | `applyexp`, Lanczos exponentiation, 1-site vs. 2-site TDVP, reverse-step amplification & tangent-splitting stiffness (Chapter 11) | final |
 | [docs/A1-time-stepping.md](docs/A1-time-stepping.md) | Sliding low-pass filter, log-grid panels, explicit RK wall, `[1/1]` & `[p/p]` Padé stability, safe-shift window (Chapter A1) | final |
 | [docs/A2-stage-systems.md](docs/A2-stage-systems.md) | Non-normal stage operator, tridiagonal $\tilde S$, $W$-metric vs. Euclidean coercivity, `:schur` / Multi-MPS sweeps, `:hw` / `:modal` / Radau IIA (Chapter A2) | final |

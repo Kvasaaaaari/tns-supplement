@@ -6,7 +6,7 @@ tags:
   - concept/projector-splitting
   - concept/truncation
   - review/part-iii
-source: "imaginary_time_evo: test/fig/compare_tdvp.jl, scripts/compare_heisenberg.jl:9-29; ITensorMPS 0.4.2 src/solvers/tdvp.jl, sweep_update.jl:263-330, applyexp.jl; KrylovKit 0.10.4 src/matrixfun/exponentiate.jl"
+source: "ITensorMPS 0.4.2 src/solvers/tdvp.jl, sweep_update.jl:263-330, applyexp.jl; KrylovKit 0.10.4 src/matrixfun/exponentiate.jl"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
@@ -14,13 +14,13 @@ part: "III"
 chapters: "11"
 ---
 
-*Part III, Chapter 11 — The third propagation path: applying $e^{-\Delta\tau(\hat H - s)}$ via Krylov projection and projector-splitting sweeps rather than solving an implicit linear system. Building on Chapter 6's geometric separation of the one-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ and the two-site enriched subspace $V_{i,i+1}$, this chapter states the Hermitian Lanczos quadrature bound, separates 1-site (QR) from 2-site (SVD) TDVP, explains both over-integration without `reverse_step` and forward-truncation amplification through $e^{+\Delta\tau H_{\mathrm{eff}}}$, and documents `normcutoff` in `applyexp`.*
+*Part III, Chapter 11 — Class X: applying $e^{-\Delta\tau(\hat H - s)}$ via Krylov projection and projector-splitting sweeps rather than solving an implicit linear system. Building on Chapter 6's geometric separation of the one-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ and the two-site enriched subspace $V_{i,i+1}$, this chapter states the Hermitian Lanczos quadrature bound, separates 1-site (QR) from 2-site (SVD) TDVP, explains both over-integration without `reverse_step` and forward-truncation amplification through $e^{+\Delta\tau H_{\mathrm{eff}}}$, and documents `normcutoff` in `applyexp`.*
 
 # 11. Krylov exponentiation and TDVP
 
 ## 1. The exponential as a primitive
 
-Implicit Padé steppers (Chapters 10, A1, and A2) require linear solves at every bond and pay an $r_{\mathrm{mode}}^3$ stage-space factor for high-order collocation. Krylov exponentiation avoids linear solves altogether by applying the matrix exponential directly to $|x(t)\rangle \in \mathbb C^{d^N}$ under the shifted Hermitian generator $\hat A = -(\hat H - s\hat I)$:
+Implicit rational propagators turn every step into class-L+ or class-L~ sweep solves (Chapter 10), and high-order collocation additionally pays the auxiliary-leg cost of Chapter 6, §5.1. Krylov exponentiation avoids linear solves altogether by applying the matrix exponential directly to $|x(t)\rangle \in \mathbb C^{d^N}$ under the shifted Hermitian generator $\hat A = -(\hat H - s\hat I)$:
 
 $$
 |x(t + \Delta\tau)\rangle = e^{\Delta\tau\hat A}|x(t)\rangle = e^{-\Delta\tau(\hat H - s\hat I)}|x(t)\rangle.
@@ -144,7 +144,7 @@ At $N=6$, 1-site QR cannot expand $\chi$ beyond $4$, so its projection error gro
 - **`"exponentiate"` (default):** `KrylovKit.exponentiate` (`KrylovKit 0.10.4`, `src/matrixfun/exponentiate.jl`) runs Lanczos for Hermitian operators and Arnoldi for non-Hermitian ones, achieving error `7.54e-15` on $N=6, \Delta\tau=0.125$ (`checks/11-tdvp.jl` §4).
 - **`"applyexp"`:** `ITensorMPS.applyexp` (`src/solvers/applyexp.jl:27-129`, defaults `maxiter = 30, tol = 1.0e-12, normcutoff = 1.0e-7`) gives error `7.98e-12` on the same test. Unlike `KrylovKit.exponentiate`, `applyexp` prints a stdout warning if `iter == maxiter` without convergence (`applyexp.jl:116-117`) and returns `ApplyExpInfo(nmatvec, converged)`. Its **`normcutoff = 1e-7`** parameter (`applyexp.jl:34, 71-77`) is the Lanczos happy-breakdown threshold on the orthogonalised direction norm $\beta_j = \|w_j\|_2$: whenever $|\beta_j| < \texttt{normcutoff}$, `applyexp` terminates early on the invariant subspace (`checks/11-tdvp.jl` §6 verifies `numops = 1, converged = 1` on a 4-site ground eigenstate).
 
-For version provenance, the earlier `compare_tdvp.jl` script in the source project targeted standalone `ITensorTDVP` pinned to `ITensors 0.6.23`, whereas `../imaginary_time_evo/scripts/compare_heisenberg.jl:20-29` and this review run the merged `ITensorMPS.tdvp` in `ITensorMPS 0.4.2` / `ITensors 0.9.32`.
+For version provenance, standalone `ITensorTDVP` releases targeted `ITensors 0.6.23`, whereas this review runs the merged `ITensorMPS.tdvp` in `ITensorMPS 0.4.2` / `ITensors 0.9.32`.
 
 ## 6. Three-term error decomposition and comparison to Padé steps
 
@@ -162,16 +162,16 @@ $$
 \tag{7}
 $$
 
-Relative to Chapter A1's implicit rational Padé steppers (`[1/1]` trapezoid and `[p/p]` Gauss–Legendre), TDVP needs no linear solves and avoids the $r_{\mathrm{mode}}^3$ stage-space overhead (Chapter 6, §5.1). However, in addition to the polynomial Krylov cost $k = O(\sqrt{\Delta\tau\Delta E})$ (Chapter 5, §3.1) and the backward-step truncation amplifier $e^{+\Delta\tau\lambda_{\max}}$ (5), two-site TDVP suffers a distinct **tangent-space projector-splitting stiffness** (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.1): even when $|\psi(\tau)\rangle$ has already relaxed into a smooth low-energy state, splitting $\hat H$ across non-commuting curved-manifold projectors breaks down abruptly once $\Delta\tau\,\Lambda \gg 1$ (on the $L = 100$ Heisenberg chain with $\Lambda \approx 68.9$, error jumps from $\sim 10^{-3}$ at $\Delta\tau = 1.0$ to $0.27\text{–}0.64$ at $\Delta\tau = 2.0$, $\Delta\tau\,\Lambda \approx 138$; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`, §3.2). TDVP therefore excels at moderate steps ($\Delta\tau \lesssim 0.1$–$0.5$) while yielding to implicit Padé / Radau IIA steppers on stiff logarithmic-grid jumps $\Delta\tau \gg 1$ (Chapter A3).
+Relative to implicit rational propagators (Chapter 5, §3.1), TDVP needs no linear solves and avoids the auxiliary-leg overhead of high-order collocation (Chapter 6, §5.1). However, in addition to the polynomial Krylov cost $k = O(\sqrt{\Delta\tau\Delta E})$ (Chapter 5, §3.1) and the backward-step truncation amplifier $e^{+\Delta\tau\lambda_{\max}}$ (5), two-site TDVP suffers a distinct **tangent-space projector-splitting stiffness**: even when $|\psi(\tau)\rangle$ has already relaxed into a smooth low-energy state, splitting $\hat H$ across non-commuting curved-manifold projectors breaks down abruptly once $\Delta\tau\,\Lambda \gg 1$, where $\Lambda$ is the spectral width of $\hat H_s$. TDVP therefore excels at moderate steps ($\Delta\tau\,\Lambda \lesssim O(10)$), while stiff steps favour rational propagators whose stability does not depend on $\Delta\tau\,\Lambda$.
 
-## 7. What the source project does
+## 7. What `ITensorMPS.tdvp` does by default
 
-| setting | `ITensorMPS.tdvp` (`src/solvers/tdvp.jl:55-100`) | source benchmark (`test/fig/compare_tdvp.jl`) |
-|---|---|---|
-| `nsite` / `reverse_step` | `2` / `true` | `2` / `true` |
-| `updater_backend` | `"exponentiate"` | `"exponentiate"` (pinned `ITensorTDVP`) |
-| `time_step` | `-Δτ` (imaginary time) | logarithmic / uniform grid |
-| `maxdim` / `cutoff` | caller-set | `200` / `1e-10` |
+| setting | `ITensorMPS.tdvp` (`src/solvers/tdvp.jl:55-100`) |
+|---|---|
+| `nsite` / `reverse_step` | `2` / `true` |
+| `updater_backend` | `"exponentiate"` |
+| `time_step` | `-Δτ` (imaginary time) |
+| `maxdim` / `cutoff` | caller-set |
 
 ## 8. Checks
 
@@ -191,4 +191,4 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 
 ---
 
-**Links:** [[docs/06-mps-geometry.md]] · [[docs/09-eigensolvers.md]] · [[docs/05-krylov.md]] · [[docs/A1-time-stepping.md]] · [[docs/A3-synthesis.md]]
+**Links:** [[docs/06-mps-geometry.md]] · [[docs/09-eigensolvers.md]] · [[docs/05-krylov.md]]

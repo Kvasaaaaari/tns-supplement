@@ -18,11 +18,11 @@ chapters: "1"
 *Part I, Chapter 1 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> This review is a standalone study of the linear-solver stack in the imaginary-time evolution project. Two operator classes organise the stack (synthesised in Chapter A3, [[docs/A3-synthesis.md]]): a Hermitian positive definite (HPD) implicit trapezoid system and a non-normal Gauss–Legendre collocation stage system. Both are too large to form explicitly in production, where states are matrix-product states (MPS) solved by projected local iterations; dense factorisations serve only as small-$N$ references.
+> This review is a standalone study of the numerical linear algebra inside tensor-network sweep algorithms. Its core is organised by five classes of local problems that sweeps hand to dense linear algebra (§5): Hermitian eigenproblems, Hermitian positive definite (HPD) and Hermitian indefinite shifted systems, non-normal auxiliary-leg Kronecker-sum systems, and matrix exponentials. At realistic sizes none of these operators is formed explicitly: states are matrix-product states (MPS), problems are solved by projected local iterations, and dense factorisations serve as small-$N$ references.
 >
-> This chapter builds the orthonormal-factorization vocabulary reused across Parts I–II and Case A: full and reduced QR, Gram–Schmidt and its orthogonal projector $P_j$ (which becomes the Arnoldi orthogonalisation step in Chapter 5, §1), Householder reflectors, backward stability, and linear least squares versus the normal equations.
+> This chapter builds the orthonormal-factorization vocabulary reused throughout the review: full and reduced QR, Gram–Schmidt and its orthogonal projector $P_j$ (which becomes the Arnoldi orthogonalisation step in Chapter 5, §1), Householder reflectors, backward stability, and linear least squares versus the normal equations.
 
-In production MPS runs, global matrices are never formed, yet QR returns in two places: orthogonal projectors build local Krylov (Arnoldi/GMRES) bases, and local QR factorisations maintain the MPS canonical gauge (detailed in §5 and Chapter 6). The presentation follows Lectures 7–10 and 16 of Trefethen & Bau; equation numbers in parentheses are local unless explicitly prefixed by "Trefethen–Bau".
+In MPS computations global matrices are never formed, yet QR returns in two places: orthogonal projectors build local Krylov (Arnoldi/GMRES) bases, and local QR factorisations maintain the MPS canonical gauge (detailed in §5 and Chapter 6). The presentation follows Lectures 7–10 and 16 of Trefethen & Bau; equation numbers in parentheses are local unless explicitly prefixed by "Trefethen–Bau".
 
 **Notation.** $A\in\mathbb C^{m\times n}$ with $m\ge n$; $A^*=\overline A^{\mathsf T}$ is the conjugate transpose; $\|x\|_2=(x^*x)^{1/2}$ is the Euclidean norm; $e_1=(1,0,\dots,0)^{\mathsf T}$ is the first canonical basis vector of the conformal dimension; $\varepsilon_{\mathrm{mach}}$ is unit roundoff; $\kappa_2(A)=\|A\|_2\|A^{-1}\|_2$ (for square nonsingular $A$, or $\sigma_1(A)/\sigma_n(A)$ for full-column-rank rectangular $A$) is the spectral condition number.
 
@@ -491,20 +491,30 @@ QR costs twice LU and four times Cholesky; it buys unconditional backward stabil
 
 ---
 
-## 5. Bridge to the rest of the review
+## 5. Bridge: the local problems the review solves
 
-The source project generates two linear-system classes of different character (synthesised in Chapter A3, [[docs/A3-synthesis.md]]). The first is the implicit trapezoid step (Chapter A1, §1, Eq. (1)):
+Tensor-network sweeps reduce every global task to a sequence of small local problems on one or two sites (Chapter 6, §3). Five classes of local problem recur, and the class, not the application, decides which guarantees and which Krylov method apply (Chapter 5):
+
+| class | local problem | spectral structure | Krylov method |
+|---|---|---|---|
+| E | $H\theta=E\theta$, $H$ Hermitian | real, variational | Lanczos |
+| L+ | $(a_0 I+a_1 H)x=b$, Hermitian positive definite | real, positive | CG |
+| L± | $(a_0 I+a_1 H)x=b$, Hermitian indefinite | real, both signs | MINRES (GMRES fallback) |
+| L~ | $(A\otimes I+B\otimes H)x=b$, small dense non-normal $A,B$ | complex, non-normal | GMRES |
+| X | $e^{-\tau H}b$, $H$ Hermitian | function of a real spectrum | Lanczos exponential |
+
+The shifted family behind L+ and L± is
 
 $$
 A\,|x\rangle=|b\rangle,
 \qquad
 A=a_0\hat I+a_1\hat H=\hat I+c\bigl(\hat H-s\hat I\bigr),
 \qquad
-a_0=1-cs,\quad a_1=c=\frac{\Delta\tau}{2}.
+a_0=1-cs,\quad a_1=c>0,
 \tag{33}
 $$
 
-Because $\hat H$ is Hermitian with ground-state energy $E_0=\lambda_{\min}(\hat H)$ and spectral bandwidth $\Delta E=\lambda_{\max}(\hat H)-E_0$, the operator $A$ is Hermitian with eigenvalues $1+c(\lambda_i-s)$. When the shift satisfies $s\le E_0$, every eigenvalue lies in $[1,1+c(\lambda_{\max}(\hat H)-s)]$, so $A$ is Hermitian positive definite and, at $s=E_0$,
+with shift $s$. It arises from implicit time integrators (a trapezoid or Crank–Nicolson step has $c=\Delta\tau/2$) and from shift-and-invert spectral transformations (Chapter 4, §5). Because $\hat H$ is Hermitian with ground-state energy $E_0=\lambda_{\min}(\hat H)$ and spectral bandwidth $\Delta E=\lambda_{\max}(\hat H)-E_0$, the operator $A$ is Hermitian with eigenvalues $1+c(\lambda_i-s)$. When $s\le E_0$, every eigenvalue lies in $[1,1+c(\lambda_{\max}(\hat H)-s)]$, so $A$ is HPD and, at $s=E_0$,
 
 $$
 \kappa_2(A)
@@ -515,20 +525,20 @@ $$
 \tag{34}
 $$
 
-Well-posedness is **not** unconditional in the shift $s$. Two distinct thresholds govern (33) (Chapter A1, §2, Eq. (10) and §3, Eq. (13)):
+Definiteness is **not** unconditional in the shift:
 
 $$
-A\ \text{is HPD}\iff s<E_0+\frac{1}{c}=E_0+\frac{2}{\Delta\tau},
+A\ \text{is HPD}\iff s<E_0+\frac{1}{c},
 \qquad
-|g(\lambda)|\le 1\ \text{for all}\ \lambda\ge E_0 \iff s\le E_0,
+A\ \text{is singular at}\ s=E_0+\frac1c\ \text{and Hermitian indefinite above it}.
 \tag{35}
 $$
 
-where $g(\lambda)=\bigl(1-c(\lambda-s)\bigr)/\bigl(1+c(\lambda-s)\bigr)$ is the trapezoid amplification factor. Fixed-$s=E_0$ benchmarks sit safely at $\lambda_{\min}(A)=1$, whereas a dynamic Rayleigh-quotient shift $s=E[\psi]>E_0$ (used in thermal METTS runs) remains positive definite only while $s<E_0+2/\Delta\tau$; at $c(s-E_0)=1$ the matrix is singular, and above it $A$ is indefinite. Even inside the HPD window, $\kappa_2(A)$ grows linearly in $c\,\Delta E$, so "nonsingular" and "well conditioned" remain distinct statements.
+An adaptive shift such as the Rayleigh quotient $s=E[\psi]\ge E_0$ therefore moves the problem from class L+ to class L± as soon as $E[\psi]-E_0\ge 1/c$, with no warning from the linear solver. Even inside the HPD window, $\kappa_2(A)$ grows linearly in $c\,\Delta E$, so "nonsingular" and "well conditioned" remain distinct statements.
 
-The second operator class is the $p$-stage Gauss–Legendre collocation system (`../imaginary_time_evo/src/spectral.jl:700-903`; Chapter A2, §1). Even though $\hat H$ is Hermitian, coupling $\hat H$ to the non-normal stage matrices produces a **non-normal** operator with a complex spectrum and an indefinite symmetric part in the coefficient basis. Cholesky and conjugate gradients do not apply there; GMRES (built on the Arnoldi projector (8)) is mandatory.
+Class L~ couples a small dense $p\times p$ structure to $\hat H$. On each eigenvector of $\hat H$ with eigenvalue $\lambda$ the operator reduces to the $p\times p$ block $A+\lambda B$; when $A$ and $B$ are non-normal (implicit Runge–Kutta stage matrices are the standard example), the blocks have complex eigenvalues and an indefinite symmetric part in the natural coordinates even though $\hat H$ is Hermitian. Cholesky and conjugate gradients do not apply; GMRES, built on the Arnoldi projector (8), is the default. Chapter 6, §5.1 shows how such operators are stored as an MPO with one extra channel.
 
-For small dense $\hat H$, Cholesky solves (33) when $s<E_0+1/c$ and Householder QR serves as the general fallback for small-$N$ references. At production chain lengths, global matrices are never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and each step runs two-site DMRG sweeps with local GMRES solves and truncated SVD retractions. The Householder principle—implicit $Q$ and orthonormal local updates—carries over directly: `ITensorMPS.orthogonalize!` (`ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659`) delegates gauge moves to local QR via `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877`) whenever no truncation is requested (Chapter 6, §2).
+For small dense $\hat H$, Cholesky solves (33) when $s<E_0+1/c$ and Householder QR serves as the general fallback for small-$N$ references. At realistic chain lengths global matrices are never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and each solve runs two-site sweeps with local Krylov solves and truncated SVD retractions. The Householder principle—implicit $Q$ and orthonormal local updates—carries over directly: `ITensorMPS.orthogonalize!` (`ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659`) delegates gauge moves to local QR via `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877`) whenever no truncation is requested (Chapter 6, §2).
 
 ---
 
@@ -548,7 +558,7 @@ Chapter 1 carries no standalone Julia script in `checks/`; its quantitative stat
 - Householder reflectors $F=I-2vv^*/(v^*v)$ with the long-way sign choice $v=x+\operatorname{sign}(x_1)\|x\|_2e_1$ satisfy $\|v\|_2\ge\sqrt2\|x\|_2$, making QR unconditionally backward stable ($\|\delta A\|_2/\|A\|_2=O(\varepsilon_{\mathrm{mach}})$) without pivoting at cost $2mn^2-\frac{2}{3}n^3$ ($4n^3/3$ square), with $Q$ applied implicitly in $O(mn)$ flops.
 - Backward stability guarantees a small product residual $A-\hat Q\hat R$, not small individual factor errors $\hat Q-Q$ or $\hat R-R$.
 - Reduced QR solves full-rank least squares via $\hat Rx=\hat Q^*b$ with sensitivity $\kappa_2(A)$, avoiding the $\kappa_2(A)^2$ conditioning penalty of the normal equations $A^*Ax=A^*b$.
-- In the source stack, the trapezoid operator is HPD only under the safe-shift condition $s<E_0+2/\Delta\tau$ (with $\kappa_2=1+c\Delta E$ at $s=E_0$), while the Gauss–Legendre stage operator is non-normal with complex spectrum; the Householder principle survives locally via QR-based `orthogonalize!`.
+- Five local-problem classes organise the review (E, L+, L±, L~, X). The shifted operator $I+c(H-sI)$ is HPD only for $s<E_0+1/c$ (with $\kappa_2=1+c\Delta E$ at $s=E_0$), while auxiliary-leg Kronecker sums with non-normal $A,B$ have complex spectra; the Householder principle survives locally via QR-based `orthogonalize!`.
 
 Next: [[docs/02-svd.md]] (singular values, Eckart–Young, and MPS truncation), then [[docs/05-krylov.md]] (where the projector $P_j$ drives Arnoldi and GMRES). Index: [[000_Index_MOC.md]].
 
@@ -560,4 +570,3 @@ Next: [[docs/02-svd.md]] (singular values, Eckart–Young, and MPS truncation), 
 - G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., 2013, §5.1–5.3 (Householder QR and its stability).
 - LAPACK `geqrf` (Householder QR) and `ormqr` (implicit $Q$).
 - Package source anchors: `ITensors 0.9.32` (`src/tensor_operations/matrix_decomposition.jl:572-589,761-877`); `ITensorMPS 0.4.2` (`src/abstractmps.jl:1609-1659`).
-- Source-project context: [docs/trapezoid.md](../../imaginary_time_evo/docs/trapezoid.md), [docs/spectral.md](../../imaginary_time_evo/docs/spectral.md), [ref/custom_linsolver.md](../../imaginary_time_evo/ref/custom_linsolver.md), [test/mps_bench/README.md](../../imaginary_time_evo/test/mps_bench/README.md), [AGENTS.md](../../imaginary_time_evo/AGENTS.md).

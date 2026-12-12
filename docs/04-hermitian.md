@@ -22,7 +22,7 @@ chapters: "4"
 > [!note] Where this chapter sits
 > Chapter 2 decomposed a general matrix into gains and directions (`SVD`), and Chapter 3 established norms, $\kappa_2(A)$, backward error, and formal $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$. Hermitian eigenproblems carry an extra structural guarantee: they are *variational*. Extreme eigenvalues bound every Rayleigh quotient, and eigenvalues of an isometric subspace compression interlace those of the full operator, keeping isometric projections at least as well conditioned as $A$ itself. That bracket underpins power iteration, shift-and-invert, and local Krylov solves.
 >
-> The chapter closes with the contrast that drives Case A: for a non-normal operator such as the Gauss–Legendre stage system (Chapter A2, §1), none of the variational guarantees survive.
+> The chapter closes with the contrast that separates the local-problem classes of Chapter 1, §5: for a non-normal operator such as a class-L~ Kronecker sum with non-normal $A,B$, none of the variational guarantees survive.
 
 ## 1. The spectral theorem
 
@@ -81,7 +81,7 @@ with equality exactly at eigenvectors for $\lambda_1$ or $\lambda_n$. The min–
 
 *Proof.* For the min–max form, taking $\mathcal S=\operatorname{span}\{u_1,\dots,u_k\}$ gives $\max_{x\in\mathcal S\setminus\{0\}}R(x)=\lambda_k$, so the minimum over all $k$-dimensional subspaces is at most $\lambda_k$. Conversely, any $k$-dimensional $\mathcal S$ intersects $\operatorname{span}\{u_k,\dots,u_n\}$ (dimension $n-k+1$) in at least one nonzero vector $x$, and $R(x)\ge\lambda_k$ on that span. Applying the same argument to $-A$ gives the max–min characterisation. $\square$
 
-Equation (5) yields three corollaries used across Part II and Case A:
+Equation (5) yields three corollaries used across Parts II and III:
 
 1. **Monotonicity.** If $A\le B$ in the Loewner order ($x^*Ax\le x^*Bx$ for all $x$), then $R_A(x)\le R_B(x)$, so $\lambda_k(A)\le\lambda_k(B)$ for every $k$.
 2. **Inclusion.** Let $\mathcal V\subset\mathbb C^n$ be any $k$-dimensional subspace with orthonormal basis $V\in\mathbb C^{n\times k}$ ($V^*V=I_k$). Because every unit vector in $\mathcal V$ has the form $x=Vy$ with $\|y\|_2=1$ and $R(Vy)=y^*(V^*AV)y$, applying (4) over $y\in\mathbb C^k\setminus\{0\}$ immediately brackets every eigenvalue $\theta_j$ of $V^*AV$ inside $[\lambda_1,\lambda_n]$. Section 3 sharpens inclusion to full interlacing.
@@ -122,7 +122,7 @@ Equation (8) is the exact matrix-level theorem behind canonical gauge in Part II
 
 **Computed on (2) and on dense $N=4$ Heisenberg.** For the $3\times 3$ matrix (2), `eigen(A)` yields $\lambda_2=1.0000000000000004$ due to roundoff in the degenerate pair. Deleting row/column 3 gives $\begin{bmatrix}2&1\\1&2\end{bmatrix}$ with eigenvalues $1,3$, satisfying $1\le1\le1.0000000000000004\le3\le3$; deleting row/column 2 gives $\begin{bmatrix}2&0\\0&1\end{bmatrix}$ with eigenvalues $1,2$, satisfying $1\le1\le1.0000000000000004\le2\le3$.
 
-For a nontrivial $n=16$ test directly relevant to Case A, treat the 4-site open spin-$\tfrac12$ Heisenberg Hamiltonian $H_4$ as a dense $16\times 16$ Hermitian matrix (`checks/output/04-hermitian.txt`, §5), and form the shifted HPD operator $A_4=I+5(H_4-E_0 I)$ ($\kappa_2(A_4)=12.8301$, exact $1+5\Delta E$). Projecting onto a random 6-dimensional orthonormal basis $V_6\in\mathbb R^{16\times 6}$ and rescaling to a non-isometric basis $W_6=V_6\operatorname{diag}(1,10^{-1},10^{-2},10^{-2},10^{-3},10^{-3})$ ($\kappa_2(G_6)=10^6$) gives:
+For a nontrivial $n=16$ test of the shifted family (Chapter 1, Eq. (33)), treat the 4-site open spin-$\tfrac12$ Heisenberg Hamiltonian $H_4$ as a dense $16\times 16$ Hermitian matrix (`checks/output/04-hermitian.txt`, §5), and form the shifted HPD operator $A_4=I+5(H_4-E_0 I)$ ($\kappa_2(A_4)=12.8301$, exact $1+5\Delta E$). Projecting onto a random 6-dimensional orthonormal basis $V_6\in\mathbb R^{16\times 6}$ and rescaling to a non-isometric basis $W_6=V_6\operatorname{diag}(1,10^{-1},10^{-2},10^{-2},10^{-3},10^{-3})$ ($\kappa_2(G_6)=10^6$) gives:
 
 | test on dense $16\times 16$ $A_4$ | measured result | reference bound |
 |---|---|---|
@@ -234,7 +234,7 @@ g_s(A)=(A-sI)^{-1},
 \tag{15}
 $$
 
-which maps the eigenvalue $\lambda_{\mathrm{near}}$ closest to $s$ to the largest eigenvalue of $g_s(A)$ (**inverse iteration** is the special case $s=0$; **Rayleigh-quotient iteration** updates $s_k=R(x^{(k)})$ at each step to achieve cubic convergence for Hermitian matrices). Case A's implicit trapezoid propagator satisfies the exact rational identity $(I+c(H-sI))^{-1}(I-c(H-sI)) = -I + 2(I+c(H-sI))^{-1}$, linking it directly to the shifted resolvent (15) (Chapter A1).
+which maps the eigenvalue $\lambda_{\mathrm{near}}$ closest to $s$ to the largest eigenvalue of $g_s(A)$ (**inverse iteration** is the special case $s=0$; **Rayleigh-quotient iteration** updates $s_k=R(x^{(k)})$ at each step to achieve cubic convergence for Hermitian matrices). The implicit trapezoid propagator satisfies the exact rational identity $(I+c(H-sI))^{-1}(I-c(H-sI)) = -I + 2(I+c(H-sI))^{-1}$, linking a class-L+ solve directly to the shifted resolvent (15).
 
 **Computed on dense $16\times 16$ $H_4$ (`checks/output/04-hermitian.txt`, §5).** For $H_4$ ($E_0=-1.616025$, $E_1=-0.957107$, $E_{\max}=0.75$), power iteration on $M=(E_{\max}+1)I-H_4$ has spectral contraction ratio $\mu_2/\mu_1=0.80424$, whereas shift-and-invert $(H_4-sI)^{-1}$ at $s=E_0-0.1$ has contraction ratio $|(\lambda_1-s)/(\lambda_2-s)|=0.1318$:
 
@@ -255,7 +255,7 @@ In two-site DMRG (Chapters 6–10), the local effective operator is $A_{\mathrm{
 
 - **when the block basis is isometric** (canonical gauge, Chapter 6), (7)–(8) guarantee that local eigenvalues interlace $\sigma(H)$ and, for HPD shifted operators, $\kappa_2(A_{\mathrm{loc}})\le\kappa_2(A)$;
 - **exact local solves** satisfy (11) (eigenproblem) or (14) (HPD linear solve), but across sweeps SVD truncation alters the subspace $\mathcal V$ and invalidates global monotonicity;
-- **for non-Hermitian local operators** (the Gauss–Legendre stage operator of Chapter A2), (4)–(14) do not exist: eigenvalues can be complex and Ritz values can escape the spectrum.
+- **for non-Hermitian local operators** (class L~, Chapter 1, §5), (4)–(14) do not exist: eigenvalues can be complex and Ritz values can escape the spectrum.
 
 ## 6. The non-Hermitian contrast
 
@@ -308,7 +308,7 @@ so $\Lambda_\varepsilon(A)$ can expand to radius $\kappa_2(X)\varepsilon$ around
 
 **Ritz values outside the spectrum.** Take $M=\begin{bmatrix}1&100\\0&2\end{bmatrix}$ and $v=(1,0.1)^{\mathsf T}/\sqrt{1.01}$. Then $R(v)=10.91089$, far outside $\sigma(M)=\{1,2\}$, even though the relative residual $\|Mv-R(v)v\|_2/\|M\|_2$ is $8.91\times10^{-3}$. Equivalently, $R(v)=10.91\in\Lambda_\varepsilon(M)$ at $\varepsilon\lesssim \|Mv-R(v)v\|_2$, showing directly how Chapter 3's pseudospectrum contains bogus Ritz values excluded from $[\lambda_1,\lambda_n]$ when $A$ is Hermitian.
 
-This Hermitian/non-normal split directly separates the two implicit operators of Case A: the trapezoid operator (Chapter A1) is HPD for safe shifts, so (7), (8), and (14) hold, whereas the Gauss–Legendre stage operator (Chapter A2, §1) has non-normal mode blocks $M(\lambda)=V+\frac{h}{2}(\lambda-s)S$ with complex eigenvalues for every $p\ge 2$ and every shift $s$, eliminating variational bounds and requiring GMRES (Chapter 5 and Chapter A2).
+This Hermitian/non-normal split directly separates the local-problem classes of Chapter 1, §5: a class-L+ shifted operator is HPD for $s<E_0+1/c$, so (7), (8), and (14) hold, whereas a class-L~ Kronecker sum $A\otimes I+B\otimes H$ has mode blocks $A+\lambda B$; for non-normal $A,B$ such as the Gauss–Legendre pair $A=V$, $B=\frac h2 S$ (blocks $M(\lambda)=V+\frac{h}{2}(\lambda-s)S$), these have complex eigenvalues for every $p\ge 2$ and every shift $s$, eliminating variational bounds and requiring GMRES (Chapter 5).
 
 ## 7. Checks
 

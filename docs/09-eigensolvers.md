@@ -120,7 +120,7 @@ DMRG is often compared to Davidson's method on the MPS manifold because both sol
 
 ## 6. Matrix-free $S^z = 0$ scaling benchmark ($N = 16, 20$)
 
-Beyond exact dense checks at $N \le 12$, scaling at $N=16$ and $N=20$ can be verified against a matrix-free Lanczos solver in the $S^z = 0$ symmetry sector ($\dim = \binom{N}{N/2} = 12\,870$ at $N=16$ and $184\,756$ at $N=20$). Using bit-packed `UInt32` basis states and `KrylovKit.eigsolve(..., 2, :SR; tol=1e-12)` (`checks/09-eigensolvers.jl` §5) yields both $E_0$ and the triplet-sector first excitation $E_1$, hence the exact spectral gap $\lambda_2 - \lambda_1$, the spectral width $\Delta E = (N - 1)/4 - E_0$ (using the exact ferromagnetic top eigenvalue $E_{\max} = (N-1)/4$), and the HPD trapezoid condition numbers (Chapter A1, Eq. (11)):
+Beyond exact dense checks at $N \le 12$, scaling at $N=16$ and $N=20$ can be verified against a matrix-free Lanczos solver in the $S^z = 0$ symmetry sector ($\dim = \binom{N}{N/2} = 12\,870$ at $N=16$ and $184\,756$ at $N=20$). Using bit-packed `UInt32` basis states and `KrylovKit.eigsolve(..., 2, :SR; tol=1e-12)` (`checks/09-eigensolvers.jl` §5) yields both $E_0$ and the triplet-sector first excitation $E_1$, hence the exact spectral gap $\lambda_2 - \lambda_1$, the spectral width $\Delta E = (N - 1)/4 - E_0$ (using the exact ferromagnetic top eigenvalue $E_{\max} = (N-1)/4$), and the condition numbers of the shifted operator (Chapter 1, Eq. (34)):
 
 $$
 \kappa_2(\Delta\tau) = 1 + \frac{\Delta\tau}{2}\,\Delta E.
