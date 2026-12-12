@@ -13,8 +13,9 @@ Status: approved 2026-12-12. Work on branch `restructure/core-cases`.
 | a7a4d31 | Step 2b part 1: Ch. 2, 7, 8, 9 free of ITE anchors |
 | 050f959 | Step 2b part 2: Ch. 1 §5 introduces the local-problem classes; Ch. 1, 3, 4, 5, 6, 10, 11 free of Case A; Ch. 10 §2.1 -> A3 §8.2 |
 | e6cc612 | Step 5 (brought forward): lint rule 10 enforces core/case layering by filename prefix (no `layer:` frontmatter needed) |
+| 69a901d | Step 3: Ch. 12 and Ch. 13 drafted (`status: draft`, `sr: pending`); Case A interface card at the top of A1; `checks/pending/12-nonabelian-symmetry.jl` awaiting a Julia run |
 
-Step 2 is complete. Next: step 3 (core Ch. 12 non-Abelian, Ch. 13 generic synthesis; Case A interface card), then step 4 (writing pass).
+Steps 1–3 are complete in draft. Open items: (a) run and promote the Ch. 12 check script, then review Ch. 12–13 for `final`; (b) step 4 writing pass (figures, callouts, question headings, dedupe, anchors to chapter-end boxes, predict-then-run prompts); (c) Julia verification of the renamed scripts (requested from Antigravity, thread t-708c1c4e).
 
 Deferred until a Julia run is available: split `checks/` scripts along the new chapter boundaries (`06-mps-geometry.jl` §5, `08-abelian-symmetry.jl` §4–5, `10-dmrg-linsolve.jl` §8–9 measure Case A material). Prose already cites those transcripts by file and section.
 
