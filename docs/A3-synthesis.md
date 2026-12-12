@@ -51,7 +51,7 @@ Each row is a way the stack can mislead the user without raising an error or war
 | 10 | Variance prints `0.00` while residual is $10^{-11}$ | Compute $\|\hat H\psi - E\psi\|_2$ directly | $\langle\hat H^2\rangle - \langle\hat H\rangle^2$ cancels at $\sqrt{\varepsilon_{\mathrm{mach}}}\|\hat H\|_2$ | Replace variance with direct MPO residual (Ch. 9 Eq. (5)) | Ch. 3 §5; Ch. 9 §4 |
 | 11 | $O(\sqrt{\texttt{cutoff}})$ state jump at $\|\Delta E\|=0$ | Compare dense vs. QN SVD or tighten `cutoff` | Dense SVD slices inside degenerate $SU(2)$ multiplet ($\delta=0$, Wedin) | Enforce QN / $SU(2)$ symmetry blocking or tighten `cutoff` past multiplet gap | Ch. 2 §5.1; Ch. 8 §3; Ch. 10 §2.1 |
 | 12 | `n=16 > n=8 > n=4` trapezoid error inversion in QN | Check $\operatorname{Tr}(\rho) \approx 1 + 2(c\|E_0\|)^2$ | Incoherent QN `densitymatrix` sum cancels $c^2$ against cooling weight $c^2\sigma_H^2$ | Use distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (`shift=0`) | Ch. A1 §3.1; Ch. 8 §5.2; Ch. 7 §5 |
-| 13 | QN runs `12–31×` slower than sequential; `removeqns` crashes | Inspect block dims $\chi_b$ and threading flags | Fragmented $\chi \le 200$ blocks hit task overhead; v0.4.2 `removeqns` namespace bug | Keep `threaded_blocksparse` off for $\chi \le 200$ (`BLAS=1`, `Strided` off); use `MPS([dense(T)...])` | Ch. 8 §5.3 |
+| 13 | QN runs `12–31×` slower than sequential; `removeqns` crashes | Inspect block dims $\chi_b$ and threading flags | Fragmented $\chi \le 200$ blocks hit task overhead; v0.4.2 `removeqns` namespace bug | Keep `threaded_blocksparse` off for $\chi \le 200$ (`BLAS=1`, `Strided` off); use `MPS([dense(T)...])` | Ch. 8 §5.3; Ch. A3 §8.1 |
 | 14 | Silent uncontracted leg / wrong `cutoff` / crash on `Telum.jl` | Audit contraction legs, `get_lists`, `VectorInterface` | `Base.:*` skips space-mismatched legs; CGTSVD `cutoff` is amplitude ratio; `AbstractTLArray <: AbstractArray` | Use `contract(...; verify_legs=true)`, `get_lists=true` weight formula, and dedicated `VectorInterface` | `../imaginary_time_evo/ref/telum_symmetry_comparison.md` §2.5, §2.7, §4 |
 
 ## 3. Tolerance hierarchy
@@ -164,7 +164,7 @@ Every recommendation below is strictly conditional on the measured results of Ch
 | stage `init_guess` & `endpoint` | `:auto` / `:quadrature` | Keep `:auto` init; use `:hw_auto` at $p=6$ (or `Radau IIA` at $p=4$ / heuristic-free pure `:modal`) | `:hw` cuts `maxdim`-saturated error $8.2\times$ at $N=6$ and `GL p=6 hw_auto` achieves `6.93e-4` peak error at $L=100$ (Ch. A2 §4.1, §4.4) |
 | convergence diagnostics | `info.converged` dropped; none | Log `info.converged`, `maxtruncerr`, direct residual $\|\hat H\psi - E\psi\|_2$ | Exposes silent `krylovdim` exhaustion and avoids $\sqrt{\varepsilon}$ variance trap (Ch. 10 §6.1; Ch. 9 §4) |
 | one-site / two-site TDVP | `reverse_step = true` | Keep `true`; cap $\Delta\tau$ under active `cutoff` and $\Delta\tau\Lambda \lesssim O(10)$ | `false` blows up ($1.15\times 10^{10}$); `true` amplifies SVD error by $e^{+\Delta\tau\lambda_{\max}}$ and hits tangent-splitting stiffness at $\Delta\tau\Lambda \gg 1$ (Ch. 11 §3–§4, §6) |
-| QN threading & conversion | default / `removeqns` | Sequential QN (`BLAS=1`, `Strided` off) for $\chi \le 200$; convert via `MPS([dense(T)...])` | Threaded QN is `12–31×` slower at $\chi \le 200$ while sequential QN is `4.5×` faster than dense; v0.4.2 `removeqns(::MPS)` throws `MethodError` (Ch. 8 §5.3) |
+| QN threading & conversion | default / `removeqns` | Sequential QN (`BLAS=1`, `Strided` off) for $\chi \le 200$; convert via `MPS([dense(T)...])` | Threaded QN is `12–31×` slower at $\chi \le 200$ while sequential QN is `4.5×` faster than dense; v0.4.2 `removeqns(::MPS)` throws `MethodError` (Ch. 8 §5.3; §8.1) |
 
 ### 8.1 Current linear-solver call-site settings
 
@@ -178,6 +178,13 @@ Every recommendation below is strictly conditional on the measured results of Ch
 | `init_guess` / `endpoint` / `solver` | `:auto` / — / GMRES | `:auto` / `:quadrature` (`:hw`, `:modal`, `:auto`, `:hw_auto`) / `:coupled` |
 
 In `src/spectral.jl:708`, `gmres_tol` is exposed as a keyword argument, though its default remains `1e-12` rather than `1e-6`–`1e-8` calibrated to (4).
+
+**QN threading on the production steppers.** Measured on $N = 20$ with `BLAS = 1` and `Strided` disabled (`../imaginary_time_evo/ref/itensor_symmetry.md`, §8.3), block-sparse threading (Chapter 8, §5.3) slows both steppers down:
+
+- `spectral_step` ($\chi = 51$): sequential QN **`0.808 s`** vs. threaded QN **`9.848 s`** (**12.2× slower**);
+- `trapezoid_step` ($\chi = 150$): sequential QN **`0.423 s`** vs. threaded QN **`13.141 s`** (**31.1× slower**), whereas sequential QN already runs **`4.5×` faster than single-threaded dense** (`1.915 s`).
+
+Production runs therefore disable block-sparse threading by default (`BLAS.set_num_threads(1)`, `NDTensors.Strided.disable_threads()`, `ITE_THREADED_BLOCKSPARSE = 0`).
 
 ## 9. What the stack does well, and open questions
 

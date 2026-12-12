@@ -6,7 +6,7 @@ tags:
   - concept/block-sparse
   - concept/truncation
   - review/part-ii
-source: "imaginary_time_evo: ref/itensor_symmetry.md, ref/mps_solvers_and_stiffness.md, ref/custom_linsolver.md, src/trapezoid.jl, src/spectral.jl; ITensors 0.9.32; ITensorMPS 0.4.2; NDTensors 0.4.32"
+source: "ITensors 0.9.32; ITensorMPS 0.4.2; NDTensors 0.4.32"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
@@ -14,13 +14,13 @@ part: "II"
 chapters: "8"
 ---
 
-*Part II, Chapter 8 — Structural Abelian symmetry enforcement in `ITensors.jl` and `ITensorMPS.jl`. Chapter 4 noted that commuting charges block-diagonalise Hermitian operators, and Chapter 6 introduced MPS/MPO gauge and dual environments. This chapter audits the block-sparse algebra underneath production QN runs: directional flux conservation, arrow-guarded contractions and overlap environments, per-sector SVD and multiplet protection, MPS/MPO flux localisation and fermionic grading, zero-charge `QN()` stage MPOs, the $c^2$-cancellation proof of unshifted-MPO `densitymatrix` error inversion, and the $\chi \le 200$ block-sparse multithreading anti-scaling and `removeqns` defects.*
+*Part II, Chapter 8 — Structural Abelian symmetry enforcement in `ITensors.jl` and `ITensorMPS.jl`. Chapter 4 noted that commuting charges block-diagonalise Hermitian operators, and Chapter 6 introduced MPS/MPO gauge and dual environments. This chapter audits the block-sparse algebra underneath QN-conserving sweeps: directional flux conservation, arrow-guarded contractions and overlap environments, per-sector SVD and multiplet protection, MPS/MPO flux localisation and fermionic grading, trivial-charge auxiliary indices, cancellation in compressed MPS sums under a relative cutoff, and the $\chi \le 200$ block-sparse multithreading anti-scaling and `removeqns` defects.*
 
 # 8. Abelian symmetry protection and block-sparse tensor linear algebra
 
 ## 1. The Abelian QN data model and flux conservation
 
-Symmetry protection in `ITensors 0.9.32` (`../imaginary_time_evo/ref/itensor_symmetry.md`, §1) is **structural**, enforced by the block-sparse tensor type rather than by post-hoc numerical projection. It covers commuting **Abelian** symmetries ($U(1)$ integer charges and $\mathbb Z_m$ modular charges, up to `maxQNs = 4` named components per `QN`):
+Symmetry protection in `ITensors 0.9.32` is **structural**, enforced by the block-sparse tensor type rather than by post-hoc numerical projection. It covers commuting **Abelian** symmetries ($U(1)$ integer charges and $\mathbb Z_m$ modular charges, up to `maxQNs = 4` named components per `QN`):
 
 - **`QN` and `QNVal` (`ITensors/src/lib/QuantumNumbers/src/qn.jl`):** each component carries `(name, val, modulus)`. Modulus `1` denotes an additive $U(1)$ charge (e.g. `QN("Sz", ±1)`), modulus $m > 1$ denotes $\mathbb Z_m$ arithmetic (`QN("SzParity", 1, 2)`), and a **negative** modulus marks a fermionic charge (`QN("Nf", n, -1)`).
 - **`QNIndex` and direction-blind equality (`ITensors/src/index.jl`):** an `Index` carries `(id::UInt64, space, dir::Arrow, tags, plev)`, where `space` is `Vector{Pair{QN, Int}}` and `dir` is `In = -1`, `Out = +1`, or `Neither = 0`. Crucially, `Index` equality compares **`(id, plev, tags)` and ignores `dir`**: `s[1] == dag(s[1])` evaluates to `true` even though `dir(s[1]) = Out` and `dir(dag(s[1])) = In` (`checks/output/08-abelian-symmetry.txt`, §1). Direction is validated separately on every tensor operation.
@@ -48,7 +48,7 @@ Five runtime checks enforce algebraic closure across tensor operations (`ITensor
 **Two immediate consequences for the source solvers:**
 
 1. **Overlap-environment arrows (`ref/custom_linsolver.md`, §5.1).** Forming the projected right-hand side $b_{\mathrm{loc}} = P^*|b\rangle$ in Chapter 6 (§3) contracts ket tensors $x^{[j]}$ with conjugated fixed target tensors $b^{[j]}$. On dense tensors, plain `conj(b[j])` works; on QN tensors it leaves arrows unchanged and fails contraction immediately. Priming only the virtual link and applying `dag`—`Lb = Lb * x[j] * dag(prime(b[j], "Link"))`, followed by an outer `dag(...)` on the assembled two-site contraction—opposes every contracted arrow while returning $b_{\mathrm{eff}}$ with the **identical** open arrows as $\Theta$, allowing `Θ - b_eff` inside GMRES with exact overlap parity $|\langle x|b\rangle - \langle\Theta|b_{\mathrm{eff}}\rangle| = 0.00$ (`checks/output/08-abelian-symmetry.txt`, §2).
-2. **Why `trapezoid_rhs` falls back to `alg = "densitymatrix"`.** Contrary to informal folklore, `+(ψ₁, ψ₂; alg = "directsum")` (`ITensorMPS/src/abstractmps.jl:1463-1495`) *does* work on QN MPSs whenever both inputs carry identical bond-arrow orientations (verified on `+(ψ, ψ; alg = "directsum")`). It fails specifically in `trapezoid_rhs` because `ψ` and `Hψ = apply(H, ψ; alg = "densitymatrix")` can carry opposite link directions (`In` vs. `Out` on bond 1), forcing the fallback to density-matrix addition (§5.2).
+2. **Why shifted right-hand sides fall back to `alg = "densitymatrix"`.** Contrary to informal folklore, `+(ψ₁, ψ₂; alg = "directsum")` (`ITensorMPS/src/abstractmps.jl:1463-1495`) *does* work on QN MPSs whenever both inputs carry identical bond-arrow orientations (verified on `+(ψ, ψ; alg = "directsum")`). It fails for a right-hand side such as $(a\hat I - c\hat H)|\psi\rangle$ because `ψ` and `Hψ = apply(H, ψ; alg = "densitymatrix")` can carry opposite link directions (`In` vs. `Out` on bond 1), forcing the fallback to density-matrix addition (§5.2).
 
 ## 3. Block-sparse decompositions, truncation, and multiplet safety
 
@@ -110,10 +110,8 @@ When the summands are large and nearly cancel, (4) can approach or exceed one ev
 
 Three operational pitfalls govern QN performance and interoperability in `ITensors 0.9.32` / `ITensorMPS 0.4.2`:
 
-1. **Block-sparse multithreading anti-scaling ($\chi \le 200$):** on a 1D $U(1)$ chain, a moderate bond dimension fragments into small per-sector blocks—for example, the $N = 12$ centre bond of total dimension `29` splits into 5 $S^z$ sectors with dimensions `[2, 7, 11, 7, 2]` (`max block = 11`, `checks/output/08-abelian-symmetry.txt`, §6), and even at $\chi = 200$ individual blocks stay $\chi_b \lesssim 50$. Enabling `ITensors.enable_threaded_blocksparse()` dispatches Julia task synchronization across these tiny blocks and causes severe slowdowns (`../imaginary_time_evo/ref/itensor_symmetry.md`, §8.3, measured on $N = 20$ with `BLAS = 1`, `Strided` disabled):
-   - `spectral_step` ($\chi = 51$): sequential QN **`0.808 s`** vs. threaded QN **`9.848 s`** (**12.2× slower**);
-   - `trapezoid_step` ($\chi = 150$): sequential QN **`0.423 s`** vs. threaded QN **`13.141 s`** (**31.1× slower**), whereas sequential QN already runs **`4.5×` faster than single-threaded dense** (`1.915 s`).
-   Production runs therefore disable block-sparse threading by default (`BLAS.set_num_threads(1)`, `NDTensors.Strided.disable_threads()`, `ITE_THREADED_BLOCKSPARSE = 0`).
+1. **Block-sparse multithreading anti-scaling ($\chi \le 200$):** on a 1D $U(1)$ chain, a moderate bond dimension fragments into small per-sector blocks—for example, the $N = 12$ centre bond of total dimension `29` splits into 5 $S^z$ sectors with dimensions `[2, 7, 11, 7, 2]` (`max block = 11`, `checks/output/08-abelian-symmetry.txt`, §6), and even at $\chi = 200$ individual blocks stay $\chi_b \lesssim 50$. Enabling `ITensors.enable_threaded_blocksparse()` dispatches Julia task synchronization across these tiny blocks and causes severe slowdowns.
+   Block-level task scheduling across such small blocks costs more than it parallelises, so on these bond dimensions block-sparse threading should stay disabled (`BLAS.set_num_threads(1)`, `NDTensors.Strided.disable_threads()`, no `enable_threaded_blocksparse()`); sequential block-sparse contraction is already faster than dense.
 2. **Serialization cache incompatibility:** reusing a dense checkpoint inside a QN run fails because `replace_siteinds` swaps site legs while leaving dense link indices; callers must verify `hasqns(cached) == conserve_qns`.
 3. **Upstream `ITensorMPS.removeqns(::MPS)` namespace bug (v0.4.2):** `ITensorMPS/src/abstractmps.jl:2406` calls `ITensorMPS.removeqns` recursively instead of `ITensors.removeqns(::ITensor)`, throwing `MethodError` (reproduced in §6). Converting a QN MPS to dense requires `MPS([dense(T) for T in ψ])`, which succeeds cleanly with `hasqns = false` and exact unit norm `1.000000`.
 
@@ -123,15 +121,15 @@ Three operational pitfalls govern QN performance and interoperability in `ITenso
 julia --project=checks checks/08-abelian-symmetry.jl > checks/output/08-abelian-symmetry.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies `s[1] == dag(s[1])`, $Q_{\mathrm{tot}} = 2$ flux localisation moving from site `4` to site `2` under `orthogonalize!`, `setindex!`/`random_mps`/`directsum` rejection guards, opposing link arrows (`In` vs. `Out`) breaking `+(ψ, apply(H, ψ); alg = "directsum")`, QN overlap-environment arrow parity (`0.000000` vs. `conj` failure), $N=8$ dimer multiplet-slicing jump ($6.552\times 10^{-2}$ dense vs. $6.860\times 10^{-15}$ QN), $N=8, p=4$ `QN()` stage parity ($|\Delta E| = 2.576\times 10^{-14}$, infidelity $2.220\times 10^{-16}$, centre bond `32 -> 28`), the $N=12$ extensive-offset $c^2$-cancellation benchmark (`1.058e-2`–`8.483e-3` unshifted across $\operatorname{Tr}(\rho) = 6082.3 \to 96.0$ vs. `2.166e-4` distributed shifted), negative-modulus `Electron` spaces (`using_auto_fermion() = false`), the `removeqns` `MethodError` vs. `dense(T)` (`norm = 1.000000`), and the $N=12$ sector fragmentation (`5` sectors, max block `11`). Transcript: `checks/output/08-abelian-symmetry.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies `s[1] == dag(s[1])`, $Q_{\mathrm{tot}} = 2$ flux localisation moving from site `4` to site `2` under `orthogonalize!`, `setindex!`/`random_mps`/`directsum` rejection guards, opposing link arrows (`In` vs. `Out`) breaking `+(ψ, apply(H, ψ); alg = "directsum")`, QN overlap-environment arrow parity (`0.000000` vs. `conj` failure), $N=8$ dimer multiplet-slicing jump ($6.552\times 10^{-2}$ dense vs. $6.860\times 10^{-15}$ QN), $N=8, p=4$ trivial-charge auxiliary-leg parity ($|\Delta E| = 2.576\times 10^{-14}$, infidelity $2.220\times 10^{-16}$, centre bond `32 -> 28`), the $N=12$ extensive-offset cancellation benchmark for (4) (`1.058e-2`–`8.483e-3` unshifted across $\operatorname{Tr}(\rho) = 6082.3 \to 96.0$ vs. `2.166e-4` distributed shifted), negative-modulus `Electron` spaces (`using_auto_fermion() = false`), the `removeqns` `MethodError` vs. `dense(T)` (`norm = 1.000000`), and the $N=12$ sector fragmentation (`5` sectors, max block `11`). Transcript: `checks/output/08-abelian-symmetry.txt`.
 
 ## 7. Summary
 
 - `ITensors.jl` enforces Abelian conservation structurally via flux-constant block-sparse storage (`nzblocks`), direction-blind `Index` equality paired with runtime arrow checks, and per-sector SVD/QR/`factorize` decompositions that cannot leak amplitude across sectors.
 - Overlap environments in QN DMRG `linsolve` require `dag(prime(b[j], "Link"))` plus an outer `dag` rather than `conj(b[j])`, and `+(ψ, Hψ; alg = "directsum")` fails when link arrows oppose.
-- Zero-charge `QN()` stage MPOs rely on `Index(::QNBlocks)` preserving exact block insertion order without merging, guarded `setindex!`, and `onehot(dag(t) => m)` slicing, cutting the $N=8, p=4$ centre bond `32 -> 28`.
-- Incoherent QN `densitymatrix` addition on an unshifted MPO obeys $c^2$-cancellation (5), discarding $\sim 2\epsilon_{\mathrm{disc}}E_0^2/\sigma_H^2(\tau)$ per substep regardless of step size $c$; distributed local MPO shifting removes the cancellation at zero extra MPO rank (Chapter 7).
-- At $\chi \le 200$, fragmented QN blocks make `enable_threaded_blocksparse()` `12–31×` slower than sequential QN (which already runs `4.5×` faster than dense), and `ITensorMPS 0.4.2`'s `removeqns(::MPS)` requires the per-tensor `dense(T)` workaround.
+- Trivial-charge auxiliary indices keep auxiliary-leg Kronecker-sum operators block-sparse; they rely on `Index(::QNBlocks)` preserving exact block insertion order without merging, guarded `setindex!`, and `onehot(dag(t) => m)` slicing, cutting the $N=8, p=4$ centre bond `32 -> 28`.
+- Incoherent QN `densitymatrix` addition applies a relative cutoff to $\|\psi_1\|^2+\|\psi_2\|^2$ rather than to $\|\psi_1+\psi_2\|^2$, so nearly cancelling summands lose the fraction (4) of their sum; absorbing large offsets into the MPO removes the cancellation at zero extra MPO rank (Chapter 7).
+- At $\chi \le 200$, fragmented QN blocks make block-sparse threading slower than sequential QN, and `ITensorMPS 0.4.2`'s `removeqns(::MPS)` requires the per-tensor `dense(T)` workaround.
 
 ---
 

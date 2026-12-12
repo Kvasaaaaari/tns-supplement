@@ -6,7 +6,7 @@ tags:
   - concept/compression
   - concept/automaton
   - review/part-ii
-source: "imaginary_time_evo: ref/opsum_mpo_design.md, src/spectral.jl; ITensorMPS 0.4.2; Hubig–McCulloch–Schollwöck 2017; Parker–Cao–Zaletel 2020"
+source: "ITensorMPS 0.4.2 src/opsum_to_mpo; Hubig–McCulloch–Schollwöck 2017; Parker–Cao–Zaletel 2020"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
@@ -14,7 +14,7 @@ part: "II"
 chapters: "7"
 ---
 
-*Part II, Chapter 7 — How symbolic many-body Hamiltonians become minimal-rank matrix product operators. Chapter 6 took an MPO of bond dimension $w$ as given and Chapter 8 established Abelian block-sparse tensor storage. This chapter dissects how `ITensorMPS.jl` compiles an `OpSum` into a compressed MPO via bipartite-cut SVD (`svdMPO` and `qn_svdMPO`), exposes two numerical-linear-algebra traps of per-bond SVD compression (intra-sector scale-hierarchy dropping and extensive-versus-intensive Jordan-block Schmidt scaling), connects them to Hubig et al. (2017) and Parker–Cao–Zaletel (2020) balanced truncation, and tabulates exact minimal bond dimensions across the source project's models before handing off non-Abelian obstructions to Chapter 12.*
+*Part II, Chapter 7 — How symbolic many-body Hamiltonians become minimal-rank matrix product operators. Chapter 6 took an MPO of bond dimension $w$ as given and Chapter 8 established Abelian block-sparse tensor storage. This chapter dissects how `ITensorMPS.jl` compiles an `OpSum` into a compressed MPO via bipartite-cut SVD (`svdMPO` and `qn_svdMPO`), exposes two numerical-linear-algebra traps of per-bond SVD compression (intra-sector scale-hierarchy dropping and extensive-versus-intensive Jordan-block Schmidt scaling), connects them to Hubig et al. (2017) and Parker–Cao–Zaletel (2020) balanced truncation, and tabulates exact minimal bond dimensions across common benchmark models before handing off non-Abelian obstructions to Chapter 12.*
 
 # 7. MPO construction as low-rank operator compression
 
@@ -29,7 +29,7 @@ $$
 
 where each term acts nontrivially on sites $j_{\min}(t) \le \dots \le j_{\max}(t)$. Constructing an MPO representation $\hat H = W^{[1]} W^{[2]} \cdots W^{[N]}$ naively—assigning one dedicated virtual bond channel to every term—produces a finite-state machine (FSM) of bond dimension $w = O(K)$, inflating every Part III sweep contraction by $O(K^2)$ (Chapter 6, §3).
 
-In `ITensorMPS 0.4.2` (`src/opsum_to_mpo/opsum_to_mpo_generic.jl:167-290`; audited in `../imaginary_time_evo/ref/opsum_mpo_design.md`, §2.1), compilation begins with two canonicalisation passes:
+In `ITensorMPS 0.4.2` (`src/opsum_to_mpo/opsum_to_mpo_generic.jl:167-290`), compilation begins with two canonicalisation passes:
 1. **Site sorting (`sorteachterm`):** each term's local factors are sorted into ascending site order, accumulating a $-1$ anticommutation sign whenever two fermionic operators (marked by `has_fermion_string`) swap past one another.
 2. **Term merging (`sortmergeterms`):** identical site-ordered operator strings are deduplicated by summing their scalar coefficients.
 
@@ -106,9 +106,9 @@ As $N \to \infty$, naive Frobenius MPO truncation increasingly weights the exten
 - **Symbolic FSM deparallelisation and delinearisation (Hubig, McCulloch & Schollwöck 2017):** merges proportional rows/columns exactly before rescaled SVD compression, avoiding scale distortion on exact symbolic sums.
 - **Local MPO canonical form and balanced truncation (Parker, Cao & Zaletel 2020):** separates the upper-triangular extensive Jordan block from the strictly active block in an "almost Schmidt" canonical gauge and compresses the active block via balanced truncation (generalising Kung's control-theoretic algorithm), giving intensive error bounds independent of $N$.
 
-## 5. Minimal-rank structured MPOs in the source stack
+## 5. Minimal-rank structured MPOs for common models
 
-Across the benchmark models targeted by `imaginary_time_evo`, exact Abelian `qn_svdMPO` bond dimensions compare with the non-Abelian $SU(2)$ minimal bond dimensions (derived in Chapter 12, §4) as follows (`checks/output/07-mpo-compression.txt`, §1):
+Across common benchmark models, exact Abelian `qn_svdMPO` bond dimensions compare with the non-Abelian $SU(2)$ minimal bond dimensions (derived in Chapter 12, §4) as follows (`checks/output/07-mpo-compression.txt`, §1):
 
 | model | Abelian symmetry (`ITensorMPS`) | Abelian $D$ (measured) | $SU(2)$ $D$ (Chapter 12) | structural reason |
 |---|---|---:|---:|---|
@@ -118,10 +118,10 @@ Across the benchmark models targeted by `imaginary_time_evo`, exact Abelian `qn_
 | 1D Hubbard ($N=8$) | $U(1)_N \times U(1)_{S^z}$ | 6 | 4 | Abelian has 4 spin-resolved hoppings ($c^\dagger_\uparrow, c_\uparrow, c^\dagger_\downarrow, c_\downarrow$); $SU(2)$ has 2 spin-doublet channels |
 | Single-orbital AIM (Wilson chain, $N=10$) | $U(1)_N \times U(1)_{S^z}$ | 6 | 4 | Site-dependent nearest-neighbour hoppings $t_n$ share the same 4 Abelian channels |
 | Single-orbital AIM (Star geometry, $N=10$) | $U(1)_N \times U(1)_{S^z}$ | **6** | **4** | Impurity operators $c^\dagger_{1,\sigma}, c_{1,\sigma}$ propagate across all bath sites via Jordan–Wigner parity strings and terminate with weight $V_k$—exact $D$ independent of bath size $N$ |
-| Coupled Stage-MPO $\hat A\otimes\hat I + \hat B\otimes\hat H_s$ | $U(1)_{S^z}$ + `QN()` stage | $D_H + 1 = 6$ | $D_H + 1 = 4$ | One trivial-sector identity channel prepended via Chapter 6, §5.1 |
+| Auxiliary-leg Kronecker sum $\hat A\otimes\hat I + \hat B\otimes\hat H_s$ | $U(1)_{S^z}$ + `QN()` auxiliary | $D_H + 1 = 6$ | $D_H + 1 = 4$ | One trivial-sector identity channel prepended via Chapter 6, §5.1 |
 
 Two operational consequences follow directly for Parts II–III:
-1. **Distributed local shifting is free in MPO rank.** Absorbing $-E_0/N$ into every site's onsite block `(end, 1)` eliminates the $O(c|E_0|)$ `densitymatrix` trace inflation of Chapter 8, §5.2 at **zero** increase in $D_H$ ($D = 5 \to 5$).
+1. **Distributed local shifting is free in MPO rank.** Absorbing a scalar offset $-E_0/N$ into every site's onsite block `(end, 1)` removes the need to add $E_0|\psi\rangle$ as a separate, nearly cancelling MPS term (the cancellation of Chapter 8, §5.2) at **zero** increase in $D_H$ ($D = 5 \to 5$).
 2. **Non-Abelian compilation hits representation-theoretic obstructions.** Because `qn_svdMPO` relies fundamentally on additive charge arithmetic (3), rank-2 charge-shifting operators, and element-wise `setindex!`, it does not carry over directly to non-Abelian $SU(2)/SU(N)$ symmetry; Chapter 12 (§4) analyses the structural obstructions and the resulting tiers (two-body compression without recoupling vs. general $k$-body coupling trees).
 
 ## 6. Checks

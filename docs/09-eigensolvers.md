@@ -6,7 +6,7 @@ tags:
   - concept/variational-principle
   - concept/gap
   - review/part-iii
-source: "imaginary_time_evo: test/fig/compare_exact.jl:63; ITensorMPS 0.4.2 src/dmrg.jl:166-172,236-250; KrylovKit 0.10.4 src/eigsolve/lanczos.jl"
+source: "ITensorMPS 0.4.2 src/dmrg.jl:166-172,236-250; KrylovKit 0.10.4 src/eigsolve/lanczos.jl"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
@@ -20,7 +20,7 @@ chapters: "9"
 
 ## 1. The eigenproblem in the stack
 
-The source project computes ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ for three purposes: setting the spectral shift $s = E_0$, normalising imaginary-time trajectories, and generating exact benchmarks (`../imaginary_time_evo/scripts/compare_heisenberg.jl:12`). Because exact diagonalisation in $\mathbb C^{2^N}$ becomes infeasible beyond $N \approx 12$ (and matrix-free sector Lanczos beyond $N \approx 24$), production runs delegate ground-state extraction to alternating two-site Rayleigh–Ritz sweeps via `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
+Ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ serve three purposes in a tensor-network workflow: they fix spectral shifts for other solvers (with $s = E_0$ the shifted operator $\hat I + c(\hat H - s)$ is HPD for every $c > 0$, Chapter 3, §1.2), they normalise projected trajectories, and they provide reference energies for benchmarks. Because exact diagonalisation in $\mathbb C^{2^N}$ becomes infeasible beyond $N \approx 12$ (and matrix-free sector Lanczos beyond $N \approx 24$), practical calculations delegate ground-state extraction to alternating two-site Rayleigh–Ritz sweeps via `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
 
 ```
 dmrg(H, ψ0; nsweeps, maxdim, cutoff, eigsolve_tol = 1e-14,
@@ -134,9 +134,9 @@ $$
 
 Although the spin-$1/2$ Heisenberg chain is a **gapless** $c=1$ critical system ($E/N \to -0.443147$, with logarithmic open-boundary entanglement growth $S_1(N) \sim \tfrac{1}{6}\ln N$; Chapter 6, §6), at $N=16$–$20$ the leading log term stays around $\tfrac{1}{6}\ln 20 \approx 0.50$. Consequently, bond dimensions $\chi = 43$ and $52$ suffice at `cutoff = 1e-12` to match exact $S^z=0$ Lanczos to $3.2\times 10^{-11}$.
 
-At the same time, the spectral bandwidth $\Delta E$ grows linearly ($10.66 \to 13.43$), pushing $\kappa_2(\Delta\tau=10)$ from $54.31$ to $68.16$ and confirming the extensive conditioning law of Chapter A1.
+At the same time, the spectral bandwidth $\Delta E$ grows linearly ($10.66 \to 13.43$), pushing $\kappa_2(\Delta\tau=10)$ from $54.31$ to $68.16$ and confirming the extensive conditioning law of Chapter 3, §1.2.
 
-## 7. What the source project does
+## 7. What `ITensorMPS.dmrg` does by default
 
 | setting | value | note |
 |---|---|---|

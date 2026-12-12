@@ -194,7 +194,7 @@ When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multip
 | $k = 1$ (below triplet, $\delta \approx 1$) | $5.880\times 10^{-16}$ | separated spectral gap |
 | $k = 4$ (full triplet retained) | $7.238\times 10^{-16}$ | intact multiplet |
 
-This exact phenomenon appears in production dense MPS solves of $SU(2)$-singlet dimer states (`../imaginary_time_evo/ref/custom_linsolver.md`, §9 Test 4): at `cutoff = 1e-10`, slicing inside degenerate spin multiplets produces a $9.97\times 10^{-6}$ state discrepancy between roundoff-equivalent solvers (at $|\Delta E| = 0$), which disappears once tighter `cutoff = 1e-14` or symmetry-protected block-sparse / non-Abelian multiplets (Chapter 8; non-Abelian multiplets in Chapter 12) keep complete multiplets together.
+The same mechanism appears inside dense MPS sweeps on states with exact spin multiplets, such as $SU(2)$ singlet-dimer states: two roundoff-equivalent solvers that both truncate inside a degenerate multiplet return states that differ by $O(\sqrt{\texttt{cutoff}})$ at identical energy. The discrepancy disappears once a tighter `cutoff` keeps the whole multiplet, or once symmetry-protected block-sparse storage (Chapter 8) or non-Abelian multiplets (Chapter 12) keep complete multiplets together.
 
 ## 6. Computing the SVD, and the three ITensors routes
 
@@ -223,7 +223,7 @@ Extracting $\sigma_i$ from an eigenvalue of $A^{*}A$ therefore incurs an absolut
 
 At $\kappa=10^8$, the recursive route loses the smallest singular value and underestimates $\kappa$ as $6.7\times10^7$. In `ITensors 0.9.32` (`NDTensors/src/linearalgebra/linearalgebra.jl:91-100`), the fallback chain invokes `"recursive"` only if both `gesdd` and `gesvd` fail; any claim depending on $\sigma_{\min}$ should still record which path ran.
 
-In the source project, `replacebond!` and `truncate!` delegate to `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:740-877`), which selects among three factorisations by `cutoff` and `ortho`:
+In `ITensorMPS`, `replacebond!` and `truncate!` delegate to `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:740-877`), which selects among three factorisations by `cutoff` and `ortho`:
 
 | `factorize` condition | dispatched backend | numerical consequence |
 |---|---|---|
@@ -231,7 +231,7 @@ In the source project, `replacebond!` and `truncate!` delegate to `ITensors.fact
 | truncated with `cutoff <= 1e-12` | `"svd"` (`gesdd`, fallback `gesvd`) | backward stable, preserves $\sigma_{\min}$ to $O(\varepsilon_{\mathrm{mach}}\kappa_2)$ |
 | truncated with `cutoff > 1e-12` | `"eigen"` on $AA^*$ or $A^*A$ | faster on square matrices, **squares $\kappa_2$** as in (10) |
 
-Measured on a $\kappa_2 = 10^6$ test matrix (`checks/output/02-svd.txt`, §8), `which_decomp = "eigen"` loses five digits on $\sigma_{\min}$ (relative error $6.23\times 10^{-6}$) relative to `"svd"` ($3.27\times 10^{-11}$), while untruncated `factorize` achieves $1.94\times 10^{-16}$ reconstruction error on dense tensors and $0.00$ on a QN block-sparse tensor via block-sparse QR (Chapter 8, §3). In production runs at `cutoff = 1e-10` (above the `1e-12` threshold), `replacebond!` therefore routes through `eigen` unless `"svd"` is explicitly requested, which is benign only because discarded singular values below $\sqrt{10^{-10}} = 10^{-5}$ sit well above the $\sqrt{\varepsilon_{\mathrm{mach}}} \sim 10^{-8}$ Gram-matrix floor.
+Measured on a $\kappa_2 = 10^6$ test matrix (`checks/output/02-svd.txt`, §8), `which_decomp = "eigen"` loses five digits on $\sigma_{\min}$ (relative error $6.23\times 10^{-6}$) relative to `"svd"` ($3.27\times 10^{-11}$), while untruncated `factorize` achieves $1.94\times 10^{-16}$ reconstruction error on dense tensors and $0.00$ on a QN block-sparse tensor via block-sparse QR (Chapter 8, §3). At a typical `cutoff = 1e-10` (above the `1e-12` threshold), `replacebond!` therefore routes through `eigen` unless `"svd"` is explicitly requested, which is benign only because discarded singular values below $\sqrt{10^{-10}} = 10^{-5}$ sit well above the $\sqrt{\varepsilon_{\mathrm{mach}}} \sim 10^{-8}$ Gram-matrix floor.
 
 ## 7. Truncation in an MPS: weight, amplitude, and the cutoff
 
