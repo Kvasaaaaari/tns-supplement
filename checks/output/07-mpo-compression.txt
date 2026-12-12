@@ -1,4 +1,4 @@
-# 10-mpo-compression
+# 07-mpo-compression
 
 - Julia 1.13.2
 - ITensors 0.9.32
@@ -34,4 +34,4 @@ Heisenberg operator Schmidt (N = 64)           extensive σ₁,σ₂ = 2.411, 2.
 
 ---
 
-end of 10-mpo-compression.jl
+end of 07-mpo-compression.jl

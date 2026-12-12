@@ -1,4 +1,4 @@
-# 14-synthesis
+# A3-synthesis
 
 - Julia 1.13.2
 - ITensors 0.9.32

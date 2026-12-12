@@ -166,11 +166,11 @@ class CheckLinksTests(unittest.TestCase):
     def test_catches_stage_isposdef_true(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_fixture(tmp)
-            (root / "checks" / "07-stage.jl").write_text(
+            (root / "checks" / "A2-stage.jl").write_text(
                 'include(joinpath(@__DIR__, "common.jl"))\nbanner("07")\nlinsolve(A, b; isposdef = true)\n',
                 encoding="utf-8",
             )
-            (root / "checks" / "output" / "07-stage.txt").write_text("ok\n", encoding="utf-8")
+            (root / "checks" / "output" / "A2-stage.txt").write_text("ok\n", encoding="utf-8")
             _, _, problems = check_links.run_all_checks(tmp)
             self.assertTrue(any("isposdef=true invalid" in x for x in problems), problems)
 
@@ -228,13 +228,47 @@ class CheckLinksTests(unittest.TestCase):
             _, _, problems = check_links.run_all_checks(tmp)
             self.assertTrue(any("contains '┌ Warning:' stderr spam" in x for x in problems), problems)
 
-    def test_four_part_chapter_mapping(self):
-        self.assertEqual(check_links.PART_FOR_CHAPTER[8], ("III", "review/part-iii"))
-        self.assertEqual(check_links.PART_FOR_CHAPTER[9], ("III", "review/part-iii"))
-        self.assertEqual(check_links.PART_FOR_CHAPTER[10], ("III", "review/part-iii"))
-        self.assertEqual(check_links.PART_FOR_CHAPTER[11], ("IV", "review/part-iv"))
-        self.assertEqual(check_links.PART_FOR_CHAPTER[14], ("IV", "review/part-iv"))
+    def test_core_part_chapter_mapping(self):
+        self.assertEqual(check_links.PART_FOR_CHAPTER["5"], ("I", "review/part-i"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER["6"], ("II", "review/part-ii"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER["8"], ("II", "review/part-ii"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER["9"], ("III", "review/part-iii"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER["12"], ("III", "review/part-iii"))
+        self.assertEqual(check_links.PART_FOR_CHAPTER["13"], ("IV", "review/part-iv"))
+        self.assertEqual(check_links.expected_part("A2"), ("A", "review/case-a"))
 
+    def test_case_chapter_ids_refs_and_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            case = (
+                VALID_CH2.replace('title: "Chapter Two"', 'title: "Case One"')
+                .replace("  - review/part-i", "  - review/case-a")
+                .replace('part: "I"', 'part: "A"')
+                .replace('chapters: "2"', 'chapters: "A1"')
+                .replace("See [[docs/01-alpha.md]].", "See [[docs/01-alpha.md]] and Chapter 2, §1, Eq. (1).")
+            )
+            (root / "docs" / "A1-case.md").write_text(case, encoding="utf-8")
+            p = root / "docs" / "01-alpha.md"
+            p.write_text(p.read_text(encoding="utf-8") + "\nUsed by [[docs/A1-case.md]].\n", encoding="utf-8")
+            for name, extra in (("000_Index_MOC.md", "| A1. Case | [[docs/A1-case.md]] | final | q3 |\n"),
+                                ("README.md", "| [docs/A1-case.md](docs/A1-case.md) | c3 | final |\n")):
+                f = root / name
+                f.write_text(f.read_text(encoding="utf-8").rstrip("\n") + "\n" + extra, encoding="utf-8")
+            (root / "checks" / "A1-stage.jl").write_text(
+                'include(joinpath(@__DIR__, "common.jl"))\nbanner("A1")\n', encoding="utf-8"
+            )
+            (root / "checks" / "output" / "A1-stage.txt").write_text(VALID_OUT, encoding="utf-8")
+            _, chapters, problems = check_links.run_all_checks(tmp)
+            self.assertEqual(problems, [])
+            self.assertEqual(list(chapters), ["1", "2", "A1"])
+
+            txt = (root / "docs" / "A1-case.md").read_text(encoding="utf-8")
+            (root / "docs" / "A1-case.md").write_text(txt + "\nSee Chapter A1, §9 and Algorithm A1.1.\n", encoding="utf-8")
+            (root / "docs" / "A3-gap.md").write_text(case.replace('chapters: "A1"', 'chapters: "A3"'), encoding="utf-8")
+            _, _, problems = check_links.run_all_checks(tmp)
+            self.assertTrue(any("broken pointer 'Chapter A1, §9'" in x for x in problems), problems)
+            self.assertTrue(any("'Algorithm A1.1'" in x for x in problems), problems)
+            self.assertTrue(any("case A chapter numbers not sequential" in x for x in problems), problems)
 
 if __name__ == "__main__":
     unittest.main()

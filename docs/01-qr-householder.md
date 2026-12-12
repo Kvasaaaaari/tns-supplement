@@ -18,11 +18,11 @@ chapters: "1"
 *Part I, Chapter 1 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> This review is a standalone study of the linear-solver stack in the imaginary-time evolution project. Two operator classes organise the stack (synthesised in Chapter 14, [[docs/14-synthesis.md]]): a Hermitian positive definite (HPD) implicit trapezoid system and a non-normal Gauss–Legendre collocation stage system. Both are too large to form explicitly in production, where states are matrix-product states (MPS) solved by projected local iterations; dense factorisations serve only as small-$N$ references.
+> This review is a standalone study of the linear-solver stack in the imaginary-time evolution project. Two operator classes organise the stack (synthesised in Chapter A3, [[docs/A3-synthesis.md]]): a Hermitian positive definite (HPD) implicit trapezoid system and a non-normal Gauss–Legendre collocation stage system. Both are too large to form explicitly in production, where states are matrix-product states (MPS) solved by projected local iterations; dense factorisations serve only as small-$N$ references.
 >
-> This chapter builds the orthonormal-factorization vocabulary reused across Parts I–III: full and reduced QR, Gram–Schmidt and its orthogonal projector $P_j$ (which becomes the Arnoldi orthogonalisation step in Chapter 5, §1), Householder reflectors, backward stability, and linear least squares versus the normal equations.
+> This chapter builds the orthonormal-factorization vocabulary reused across Parts I–II and Case A: full and reduced QR, Gram–Schmidt and its orthogonal projector $P_j$ (which becomes the Arnoldi orthogonalisation step in Chapter 5, §1), Householder reflectors, backward stability, and linear least squares versus the normal equations.
 
-In production MPS runs, global matrices are never formed, yet QR returns in two places: orthogonal projectors build local Krylov (Arnoldi/GMRES) bases, and local QR factorisations maintain the MPS canonical gauge (detailed in §5 and Chapter 8). The presentation follows Lectures 7–10 and 16 of Trefethen & Bau; equation numbers in parentheses are local unless explicitly prefixed by "Trefethen–Bau".
+In production MPS runs, global matrices are never formed, yet QR returns in two places: orthogonal projectors build local Krylov (Arnoldi/GMRES) bases, and local QR factorisations maintain the MPS canonical gauge (detailed in §5 and Chapter 6). The presentation follows Lectures 7–10 and 16 of Trefethen & Bau; equation numbers in parentheses are local unless explicitly prefixed by "Trefethen–Bau".
 
 **Notation.** $A\in\mathbb C^{m\times n}$ with $m\ge n$; $A^*=\overline A^{\mathsf T}$ is the conjugate transpose; $\|x\|_2=(x^*x)^{1/2}$ is the Euclidean norm; $e_1=(1,0,\dots,0)^{\mathsf T}$ is the first canonical basis vector of the conformal dimension; $\varepsilon_{\mathrm{mach}}$ is unit roundoff; $\kappa_2(A)=\|A\|_2\|A^{-1}\|_2$ (for square nonsingular $A$, or $\sigma_1(A)/\sigma_n(A)$ for full-column-rank rectangular $A$) is the spectral condition number.
 
@@ -493,7 +493,7 @@ QR costs twice LU and four times Cholesky; it buys unconditional backward stabil
 
 ## 5. Bridge to the rest of the review
 
-The source project generates two linear-system classes of different character (synthesised in Chapter 14, [[docs/14-synthesis.md]]). The first is the implicit trapezoid step (Chapter 6, §1, Eq. (1)):
+The source project generates two linear-system classes of different character (synthesised in Chapter A3, [[docs/A3-synthesis.md]]). The first is the implicit trapezoid step (Chapter A1, §1, Eq. (1)):
 
 $$
 A\,|x\rangle=|b\rangle,
@@ -515,7 +515,7 @@ $$
 \tag{34}
 $$
 
-Well-posedness is **not** unconditional in the shift $s$. Two distinct thresholds govern (33) (Chapter 6, §2, Eq. (10) and §3, Eq. (13)):
+Well-posedness is **not** unconditional in the shift $s$. Two distinct thresholds govern (33) (Chapter A1, §2, Eq. (10) and §3, Eq. (13)):
 
 $$
 A\ \text{is HPD}\iff s<E_0+\frac{1}{c}=E_0+\frac{2}{\Delta\tau},
@@ -526,9 +526,9 @@ $$
 
 where $g(\lambda)=\bigl(1-c(\lambda-s)\bigr)/\bigl(1+c(\lambda-s)\bigr)$ is the trapezoid amplification factor. Fixed-$s=E_0$ benchmarks sit safely at $\lambda_{\min}(A)=1$, whereas a dynamic Rayleigh-quotient shift $s=E[\psi]>E_0$ (used in thermal METTS runs) remains positive definite only while $s<E_0+2/\Delta\tau$; at $c(s-E_0)=1$ the matrix is singular, and above it $A$ is indefinite. Even inside the HPD window, $\kappa_2(A)$ grows linearly in $c\,\Delta E$, so "nonsingular" and "well conditioned" remain distinct statements.
 
-The second operator class is the $p$-stage Gauss–Legendre collocation system (`../imaginary_time_evo/src/spectral.jl:700-903`; Chapter 7, §1). Even though $\hat H$ is Hermitian, coupling $\hat H$ to the non-normal stage matrices produces a **non-normal** operator with a complex spectrum and an indefinite symmetric part in the coefficient basis. Cholesky and conjugate gradients do not apply there; GMRES (built on the Arnoldi projector (8)) is mandatory.
+The second operator class is the $p$-stage Gauss–Legendre collocation system (`../imaginary_time_evo/src/spectral.jl:700-903`; Chapter A2, §1). Even though $\hat H$ is Hermitian, coupling $\hat H$ to the non-normal stage matrices produces a **non-normal** operator with a complex spectrum and an indefinite symmetric part in the coefficient basis. Cholesky and conjugate gradients do not apply there; GMRES (built on the Arnoldi projector (8)) is mandatory.
 
-For small dense $\hat H$, Cholesky solves (33) when $s<E_0+1/c$ and Householder QR serves as the general fallback for small-$N$ references. At production chain lengths, global matrices are never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and each step runs two-site DMRG sweeps with local GMRES solves and truncated SVD retractions. The Householder principle—implicit $Q$ and orthonormal local updates—carries over directly: `ITensorMPS.orthogonalize!` (`ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659`) delegates gauge moves to local QR via `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877`) whenever no truncation is requested (Chapter 8, §2).
+For small dense $\hat H$, Cholesky solves (33) when $s<E_0+1/c$ and Householder QR serves as the general fallback for small-$N$ references. At production chain lengths, global matrices are never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and each step runs two-site DMRG sweeps with local GMRES solves and truncated SVD retractions. The Householder principle—implicit $Q$ and orthonormal local updates—carries over directly: `ITensorMPS.orthogonalize!` (`ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659`) delegates gauge moves to local QR via `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877`) whenever no truncation is requested (Chapter 6, §2).
 
 ---
 

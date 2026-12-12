@@ -194,7 +194,7 @@ When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multip
 | $k = 1$ (below triplet, $\delta \approx 1$) | $5.880\times 10^{-16}$ | separated spectral gap |
 | $k = 4$ (full triplet retained) | $7.238\times 10^{-16}$ | intact multiplet |
 
-This exact phenomenon appears in production dense MPS solves of $SU(2)$-singlet dimer states (`../imaginary_time_evo/ref/custom_linsolver.md`, §9 Test 4): at `cutoff = 1e-10`, slicing inside degenerate spin multiplets produces a $9.97\times 10^{-6}$ state discrepancy between roundoff-equivalent solvers (at $|\Delta E| = 0$), which disappears once tighter `cutoff = 1e-14` or symmetry-protected block-sparse / non-Abelian multiplets (Chapter 9 and [[docs/appendix-a-telum-symmetry.md]]) keep complete multiplets together.
+This exact phenomenon appears in production dense MPS solves of $SU(2)$-singlet dimer states (`../imaginary_time_evo/ref/custom_linsolver.md`, §9 Test 4): at `cutoff = 1e-10`, slicing inside degenerate spin multiplets produces a $9.97\times 10^{-6}$ state discrepancy between roundoff-equivalent solvers (at $|\Delta E| = 0$), which disappears once tighter `cutoff = 1e-14` or symmetry-protected block-sparse / non-Abelian multiplets (Chapter 8 and [[docs/appendix-a-telum-symmetry.md]]) keep complete multiplets together.
 
 ## 6. Computing the SVD, and the three ITensors routes
 
@@ -231,7 +231,7 @@ In the source project, `replacebond!` and `truncate!` delegate to `ITensors.fact
 | truncated with `cutoff <= 1e-12` | `"svd"` (`gesdd`, fallback `gesvd`) | backward stable, preserves $\sigma_{\min}$ to $O(\varepsilon_{\mathrm{mach}}\kappa_2)$ |
 | truncated with `cutoff > 1e-12` | `"eigen"` on $AA^*$ or $A^*A$ | faster on square matrices, **squares $\kappa_2$** as in (10) |
 
-Measured on a $\kappa_2 = 10^6$ test matrix (`checks/output/02-svd.txt`, §8), `which_decomp = "eigen"` loses five digits on $\sigma_{\min}$ (relative error $6.23\times 10^{-6}$) relative to `"svd"` ($3.27\times 10^{-11}$), while untruncated `factorize` achieves $1.94\times 10^{-16}$ reconstruction error on dense tensors and $0.00$ on a QN block-sparse tensor via block-sparse QR (Chapter 9, §3). In production runs at `cutoff = 1e-10` (above the `1e-12` threshold), `replacebond!` therefore routes through `eigen` unless `"svd"` is explicitly requested, which is benign only because discarded singular values below $\sqrt{10^{-10}} = 10^{-5}$ sit well above the $\sqrt{\varepsilon_{\mathrm{mach}}} \sim 10^{-8}$ Gram-matrix floor.
+Measured on a $\kappa_2 = 10^6$ test matrix (`checks/output/02-svd.txt`, §8), `which_decomp = "eigen"` loses five digits on $\sigma_{\min}$ (relative error $6.23\times 10^{-6}$) relative to `"svd"` ($3.27\times 10^{-11}$), while untruncated `factorize` achieves $1.94\times 10^{-16}$ reconstruction error on dense tensors and $0.00$ on a QN block-sparse tensor via block-sparse QR (Chapter 8, §3). In production runs at `cutoff = 1e-10` (above the `1e-12` threshold), `replacebond!` therefore routes through `eigen` unless `"svd"` is explicitly requested, which is benign only because discarded singular values below $\sqrt{10^{-10}} = 10^{-5}$ sit well above the $\sqrt{\varepsilon_{\mathrm{mach}}} \sim 10^{-8}$ Gram-matrix floor.
 
 ## 7. Truncation in an MPS: weight, amplitude, and the cutoff
 
@@ -288,7 +288,7 @@ In canonical form the sequential truncation sweep is one line per bond:
 | sequential / single-bond | $1.3452$ (worst $2.0602$) |
 | sequential / best product state | $1.0008$–$1.1202$, bound $\sqrt3=1.7321$ |
 
-In this ensemble, the sequential sweep stays within $1$–$12\%$ of the best product state (well inside the $\sqrt 3$ Oseledets bound) while averaging $35\%$ above the single-bond optimum—confirming that single-bond Eckart–Young cannot be cited as a global guarantee for a sweep. Chapter 8 audits how `ITensorMPS.truncate!`, canonical gauge, and `replacebond!` execute Algorithm 2.1, and Chapter 11 analyses how pre-solve `trapezoid_rhs` truncation (`cutoff = 1e-10`) interacts with the sweep error budget.
+In this ensemble, the sequential sweep stays within $1$–$12\%$ of the best product state (well inside the $\sqrt 3$ Oseledets bound) while averaging $35\%$ above the single-bond optimum—confirming that single-bond Eckart–Young cannot be cited as a global guarantee for a sweep. Chapter 6 audits how `ITensorMPS.truncate!`, canonical gauge, and `replacebond!` execute Algorithm 2.1, and Chapter 10 analyses how pre-solve `trapezoid_rhs` truncation (`cutoff = 1e-10`) interacts with the sweep error budget.
 
 ## 8. Schmidt spectrum, Rényi entropy, and rank bounds
 
@@ -335,7 +335,7 @@ As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while $\frac{\alpha}{1-\
 | $10^4$ | $0.05429$ | $0.7109$ | $6.379$ | $8159$ | $9.007$ | $10.98$ |
 | $10^6$ | $0.03619$ | $0.6556$ | $10.51$ | $723691$ | $13.49$ | $15.11$ |
 
-As $D$ grows by four orders of magnitude, $S_1$ actually *decreases* from $0.8424$ to $0.6556$, yet the required rank $\chi$ grows linearly with $D$ from $91$ to $723\,691$; $S_{1/2}$ tracks $\ln\chi$ faithfully up to the additive $\ln(1/\epsilon^2)=\ln 100\approx 4.605$ offset of (14). In Part III (Chapter 8), $A$ is the matricised wave function across an MPS cut and (14) governs how physical critical entanglement and stage-space mixing determine $\chi(\tau)$.
+As $D$ grows by four orders of magnitude, $S_1$ actually *decreases* from $0.8424$ to $0.6556$, yet the required rank $\chi$ grows linearly with $D$ from $91$ to $723\,691$; $S_{1/2}$ tracks $\ln\chi$ faithfully up to the additive $\ln(1/\epsilon^2)=\ln 100\approx 4.605$ offset of (14). In Part II (Chapter 6), $A$ is the matricised wave function across an MPS cut and (14) governs how physical critical entanglement and stage-space mixing determine $\chi(\tau)$.
 
 ## 9. Related topics in downstream chapters
 

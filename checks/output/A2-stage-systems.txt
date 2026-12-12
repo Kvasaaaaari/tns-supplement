@@ -1,4 +1,4 @@
-# 07-stage-systems
+# A2-stage-systems
 
 - Julia 1.13.2
 - KrylovKit 0.10.4
@@ -78,4 +78,4 @@ h = 20.0 (z_max = hΔE = 47.32)                 1x1 blk: ρ(BJ)=7.669712e+00, ρ
 
 ---
 
-end of 07-stage-systems.jl
+end of A2-stage-systems.jl

@@ -17,12 +17,13 @@ Enforced invariants:
 4. `\\tag{n}` numbers in `docs/*.md` (and `PROJECT.md` if present) appear in order 1..K.
 5. Cross-chapter (`Chapter N, §k`, `Chapter N, Eq. (m)`, `Ch. N Eq. (m)`, `Algorithm N.m`)
    and intra-chapter (`Eq. (m)`) pointers in `docs/*.md` resolve.
-6. YAML frontmatter schema on `docs/NN-*.md` (`title`, `tags`, `source`, `status`, `sr`,
-   `series`, `part`, `chapters`, part/tag alignment, sequential lowercase `NN-slug.md`),
+6. YAML frontmatter schema on core `docs/NN-*.md` and case `docs/Xn-*.md` chapters (`title`,
+   `tags`, `source`, `status`, `sr`, `series`, `part`, `chapters`, part/tag alignment,
+   sequential numbering per layer: core 1..N, each case letter X1..Xm),
    MOC/README status parity, and chapter reachability (MOC, README, neighbor chapter).
 7. Language & cleanliness: no CJK characters in `docs/*.md` or non-archive `reviews/*.md`;
    no draft placeholders (`TODO`/`TBD`/`FIXME`) in `status: final` chapters.
-8. Checks & numeric parity: every `checks/NN-*.jl` has a `checks/output/NN-*.txt`, and every
+8. Checks & numeric parity: every `checks/NN-*.jl` / `checks/Xn-*.jl` has a matching output, and every
    number in a chapter's `## Checks` section matches `checks/output/NN-*.txt` within 5%.
 9. Source-project anchors & Manifest pins: cited `../imaginary_time_evo/<path>` (:line-range)
    paths resolve when the sibling repo is present; cited package versions match `checks/Manifest.toml`.
@@ -46,13 +47,15 @@ WIKI = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 MDLINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)")
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
 TAG = re.compile(r"\\tag\{([0-9]+)\}")
+CHAPTER_ID = r"(?:[A-Z]\d+|\d+)"
 CH_REF = re.compile(
-    r"(?:Chapter|Ch\.)\s+(\d+)(?:,?\s*§(\d+(?:\.\d+)?))?(?:,?\s*Eqs?\.\s*\((\d+)\))?"
+    r"(?:Chapter|Ch\.)\s+(" + CHAPTER_ID + r")(?:,?\s*§(\d+(?:\.\d+)?))?(?:,?\s*Eqs?\.\s*\((\d+)\))?"
 )
-ALGO_REF = re.compile(r"Algorithm\s+(\d+)\.(\d+)")
+ALGO_REF = re.compile(r"Algorithm\s+(" + CHAPTER_ID + r")\.(\d+)")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 DRAFT_MARKER_RE = re.compile(r"\b(TODO|TBD|FIXME|XXX)\b")
-CHAPTER_FILE_RE = re.compile(r"^(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
+CHAPTER_FILE_RE = re.compile(r"^(\d{2}|[A-Z]\d)-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
+CHAPTER_GLOBS = ("[0-9][0-9]-*", "[A-Z][0-9]-*")
 
 REQUIRED_YAML_KEYS = {
     "title",
@@ -79,11 +82,43 @@ SR_DISPLAY = {
     "pending": "pending SR",
 }
 PART_FOR_CHAPTER = {
-    **{i: ("I", "review/part-i") for i in range(1, 6)},
-    **{i: ("II", "review/part-ii") for i in range(6, 8)},
-    **{i: ("III", "review/part-iii") for i in range(8, 11)},
-    **{i: ("IV", "review/part-iv") for i in range(11, 15)},
+    **{str(i): ("I", "review/part-i") for i in range(1, 6)},
+    **{str(i): ("II", "review/part-ii") for i in range(6, 9)},
+    **{str(i): ("III", "review/part-iii") for i in range(9, 13)},
+    **{str(i): ("IV", "review/part-iv") for i in range(13, 14)},
 }
+
+
+def chapter_id_from_file(fname):
+    """'06-mps-geometry.md' -> '6'; 'A1-time-stepping.md' -> 'A1'."""
+    head = fname.split("-", 1)[0]
+    return head if head[:1].isalpha() else str(int(head))
+
+
+def chapter_sort_key(cid):
+    """Core chapters first (numeric), then case chapters by letter and number."""
+    if cid[:1].isalpha():
+        return (1, cid[0], int(cid[1:]))
+    return (0, "", int(cid))
+
+
+def chapter_prefix(cid):
+    """File prefix shared by docs/, checks/ and checks/output/: '6' -> '06', 'A1' -> 'A1'."""
+    return cid if cid[:1].isalpha() else f"{int(cid):02d}"
+
+
+def expected_part(cid):
+    """(YAML part, required tag) for a chapter id, or None if unmapped."""
+    if cid[:1].isalpha():
+        return (cid[0], f"review/case-{cid[0].lower()}")
+    return PART_FOR_CHAPTER.get(cid)
+
+
+def check_scripts(root):
+    out = []
+    for pat in CHAPTER_GLOBS:
+        out.extend(glob.glob(os.path.join(root, "checks", pat + ".jl")))
+    return sorted(out, key=lambda p: chapter_sort_key(chapter_id_from_file(os.path.basename(p))))
 WATCHED_PACKAGES = ("ITensors", "ITensorMPS", "KrylovKit")
 INTERNAL_HELPER_RE = re.compile(
     r"\b(TrapezoidHPD|StageNonNormal|AbsResidualTol|RelResidualTol|"
@@ -175,10 +210,14 @@ def derive_display_status(meta):
 
 def build_chapter_index(root):
     chapters = {}
-    for path in sorted(glob.glob(os.path.join(root, "docs", "[0-9][0-9]-*.md"))):
+    paths = []
+    for pat in CHAPTER_GLOBS:
+        paths.extend(glob.glob(os.path.join(root, "docs", pat + ".md")))
+    paths.sort(key=lambda p: chapter_sort_key(chapter_id_from_file(os.path.basename(p))))
+    for path in paths:
         rel = os.path.relpath(path, root)
         fname = os.path.basename(path)
-        ch_num = int(fname[:2])
+        ch_num = chapter_id_from_file(fname)
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         secs = set(re.findall(r"^#{2,3}\s+(\d+(?:\.\d+)?)\b", text, re.M))
@@ -201,12 +240,12 @@ def build_chapter_index(root):
 
 def check_pointer_graph(chapters):
     problems = []
-    for ch_num, info in sorted(chapters.items()):
+    for ch_num, info in chapters.items():
         rel = info["rel"]
         body = strip_code(info["text"])
         for line_no, line in enumerate(body.split("\n"), 1):
             for m in CH_REF.finditer(line):
-                tch = int(m.group(1))
+                tch = m.group(1) if m.group(1)[:1].isalpha() else str(int(m.group(1)))
                 sec, eq = m.group(2), m.group(3)
                 if tch not in chapters:
                     continue
@@ -222,7 +261,7 @@ def check_pointer_graph(chapters):
                         f"(Eq. ({eq}) not in {target['rel']})"
                     )
             for m in ALGO_REF.finditer(line):
-                tch = int(m.group(1))
+                tch = m.group(1) if m.group(1)[:1].isalpha() else str(int(m.group(1)))
                 if tch in chapters and m.group(0) not in chapters[tch]["algos"]:
                     problems.append(
                         f"{rel}:{line_no}: broken pointer '{m.group(0)}' "
@@ -230,7 +269,7 @@ def check_pointer_graph(chapters):
                     )
             # Intra-chapter Eq. (m) check (exclude cross-chapter and textbook X.Y refs)
             scrub = re.sub(
-                r"(?:Chapter|Ch\.)\s+\d+[^.;\n]*?Eqs?\.\s*\(\d+\)(?:\s*[–-]\s*\(\d+\))?",
+                r"(?:Chapter|Ch\.)\s+" + CHAPTER_ID + r"[^.;\n]*?Eqs?\.\s*\(\d+\)(?:\s*[–-]\s*\(\d+\))?",
                 "",
                 line,
             )
@@ -253,7 +292,7 @@ def parse_index_statuses(root):
     if os.path.isfile(moc_path):
         with open(moc_path, encoding="utf-8") as fh:
             for _, fname, status in re.findall(
-                r"^\|\s*(\d+)\.\s+[^|]+\|\s*\[\[docs/([^\]]+)\]\]\s*\|\s*([^|]+?)\s*\|",
+                r"^\|\s*([A-Z]?\d+)\.\s+[^|]+\|\s*\[\[docs/([^\]]+)\]\]\s*\|\s*([^|]+?)\s*\|",
                 fh.read(),
                 re.M,
             ):
@@ -261,7 +300,7 @@ def parse_index_statuses(root):
     if os.path.isfile(rd_path):
         with open(rd_path, encoding="utf-8") as fh:
             for fname, status in re.findall(
-                r"^\|\s*\[?`?docs/(\d+-[^\]`]+)`?\]?\([^)]+\)\s*\|\s*[^|]+\|\s*([^|]+?)\s*\|",
+                r"^\|\s*\[?`?docs/((?:\d+|[A-Z]\d+)-[^\]`]+)`?\]?\([^)]+\)\s*\|\s*[^|]+\|\s*([^|]+?)\s*\|",
                 fh.read(),
                 re.M,
             ):
@@ -278,7 +317,7 @@ def sync_index_statuses(root, chapters):
         with open(moc_path, encoding="utf-8") as fh:
             moc_text = fh.read()
         moc_new = re.sub(
-            r"^(\|\s*\d+\.\s+[^|]+\|\s*\[\[docs/([^\]]+)\]\]\s*\|\s*)([^|]+?)(\s*\|.*)$",
+            r"^(\|\s*[A-Z]?\d+\.\s+[^|]+\|\s*\[\[docs/([^\]]+)\]\]\s*\|\s*)([^|]+?)(\s*\|.*)$",
             lambda m: (
                 f"{m.group(1)}{status_by_file.get(m.group(2), m.group(3).strip())}{m.group(4)}"
             ),
@@ -295,7 +334,7 @@ def sync_index_statuses(root, chapters):
         with open(rd_path, encoding="utf-8") as fh:
             rd_text = fh.read()
         rd_new = re.sub(
-            r"^(\|\s*\[?`?docs/(\d+-[^\]`]+)`?\]?\([^)]+\)\s*\|\s*[^|]+\|\s*)([^|]+?)(\s*\|)$",
+            r"^(\|\s*\[?`?docs/((?:\d+|[A-Z]\d+)-[^\]`]+)`?\]?\([^)]+\)\s*\|\s*[^|]+\|\s*)([^|]+?)(\s*\|)$",
             lambda m: (
                 f"{m.group(1)}{status_by_file.get(m.group(2), m.group(3).strip())}{m.group(4)}"
             ),
@@ -312,10 +351,16 @@ def check_bookkeeping_invariants(root, chapters):
     problems = []
     moc_map, rd_map = parse_index_statuses(root)
 
-    # Sequential chapter numbering 1..N
-    nums = sorted(chapters.keys())
-    if nums and nums != list(range(1, len(nums) + 1)):
-        problems.append(f"docs/: chapter numbers not sequential 1..{len(nums)}: {nums}")
+    # Sequential chapter numbering: core 1..N, and 1..M within each case letter
+    layers = {}
+    for cid in chapters:
+        key = cid[0] if cid[:1].isalpha() else ""
+        layers.setdefault(key, []).append(int(cid[1:]) if key else int(cid))
+    for key, nums in sorted(layers.items()):
+        nums = sorted(nums)
+        if nums != list(range(1, len(nums) + 1)):
+            label = f"case {key}" if key else "core"
+            problems.append(f"docs/: {label} chapter numbers not sequential 1..{len(nums)}: {nums}")
 
     # Track incoming links from other chapters for reachability
     chapter_links = {info["file"]: set() for info in chapters.values()}
@@ -327,13 +372,13 @@ def check_bookkeeping_invariants(root, chapters):
             if base in chapter_links and base != info["file"]:
                 chapter_links[base].add(info["file"])
 
-    for ch_num, info in sorted(chapters.items()):
+    for ch_num, info in chapters.items():
         fname = info["file"]
         meta = info["meta"]
         ytags = info["ytags"]
 
         if not CHAPTER_FILE_RE.match(fname):
-            problems.append(f"{info['rel']}: filename does not match NN-lowercase-slug.md")
+            problems.append(f"{info['rel']}: filename does not match NN-/Xn-lowercase-slug.md")
 
         missing_keys = sorted(REQUIRED_YAML_KEYS - set(meta.keys()))
         if missing_keys:
@@ -356,8 +401,8 @@ def check_bookkeeping_invariants(root, chapters):
                 f"(expected one of {sorted(VALID_SR_STATUSES)})"
             )
 
-        if ch_num in PART_FOR_CHAPTER:
-            exp_part, exp_tag = PART_FOR_CHAPTER[ch_num]
+        if expected_part(ch_num):
+            exp_part, exp_tag = expected_part(ch_num)
             if meta.get("part") != exp_part:
                 problems.append(
                     f"{info['rel']}: YAML part='{meta.get('part')}' != expected '{exp_part}'"
@@ -434,7 +479,7 @@ def check_transcript_numbers(root, ch_num, info):
         re.M | re.S,
     )
     out_files = sorted(
-        glob.glob(os.path.join(root, "checks", "output", f"{ch_num:02d}-*.txt"))
+        glob.glob(os.path.join(root, "checks", "output", f"{chapter_prefix(ch_num)}-*.txt"))
     )
     if not m or not out_files:
         return None
@@ -461,7 +506,7 @@ def check_transcript_numbers(root, ch_num, info):
 def check_checks_parity(root, chapters):
     """Enforce that every checks/NN-*.jl has output, no warning spam, and ## Checks numbers match."""
     problems = []
-    for jl_path in sorted(glob.glob(os.path.join(root, "checks", "[0-9][0-9]-*.jl"))):
+    for jl_path in check_scripts(root):
         base = os.path.basename(jl_path)
         stem = base[:-3]
         out_path = os.path.join(root, "checks", "output", stem + ".txt")
@@ -476,14 +521,14 @@ def check_checks_parity(root, chapters):
                         f"checks/output/{stem}.txt: contains '┌ Warning:' stderr spam "
                         f"(pass verbosity = 0 to KrylovKit calls)"
                     )
-    for ch_num, info in sorted(chapters.items()):
+    for ch_num, info in chapters.items():
         res = check_transcript_numbers(root, ch_num, info)
         if res is not None:
             total, unmatched = res
             if unmatched:
                 problems.append(
                     f"{info['rel']}: ## Checks numeric drift — {len(unmatched)}/{total} "
-                    f"value(s) unmatched in checks/output/{ch_num:02d}-*.txt: {unmatched[:5]}"
+                    f"value(s) unmatched in checks/output/{chapter_prefix(ch_num)}-*.txt: {unmatched[:5]}"
                 )
     return problems
 
@@ -491,7 +536,7 @@ def check_checks_parity(root, chapters):
 def check_prose_leaks(chapters):
     """Forbid internal test-harness helper names and retired spec meta-leaks in docs/*.md."""
     problems = []
-    for _, info in sorted(chapters.items()):
+    for _, info in chapters.items():
         rel = info["rel"]
         for line_no, line in enumerate(info["text"].split("\n"), 1):
             hm = INTERNAL_HELPER_RE.search(line)
@@ -541,7 +586,7 @@ def check_manifest_and_source_anchors(root, chapters):
         r"`\.\./imaginary_time_evo/([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)(?::(\d+)(?:-(\d+))?)?`"
     )
 
-    for _, info in sorted(chapters.items()):
+    for _, info in chapters.items():
         rel = info["rel"]
         for line_no, line in enumerate(info["text"].split("\n"), 1):
             for pkg, pinned in versions.items():
@@ -584,7 +629,7 @@ def check_julia_scripts(root):
     )
     rng_re = re.compile(r"\b(?:rand|randn|random_mps|randomMPS)\s*\(")
 
-    for path in sorted(glob.glob(os.path.join(root, "checks", "[0-9][0-9]-*.jl"))):
+    for path in check_scripts(root):
         rel = os.path.relpath(path, root)
         fname = os.path.basename(path)
         with open(path, encoding="utf-8") as fh:
@@ -609,7 +654,7 @@ def check_julia_scripts(root):
                     f"{rel}:{idx}: expanded quadratic-form residual forbidden "
                     f"(use direct norm(b - A*x) or mark '# trap-demo:')"
                 )
-            if fname.startswith("07-") and re.search(r"\bisposdef\s*=\s*true\b", stripped):
+            if "stage" in fname and re.search(r"\bisposdef\s*=\s*true\b", stripped):
                 if "# trap-demo:" not in line:
                     problems.append(
                         f"{rel}:{idx}: isposdef=true invalid on non-normal stage operator"
@@ -622,7 +667,7 @@ def check_julia_scripts(root):
 def run_julia_checks(root, selector):
     """Run one or all checks/NN-*.jl scripts and diff against checks/output/."""
     if selector == "all":
-        scripts = sorted(glob.glob(os.path.join(root, "checks", "[0-9][0-9]-*.jl")))
+        scripts = check_scripts(root)
     else:
         scripts = sorted(glob.glob(os.path.join(root, "checks", f"{selector}-*.jl")))
     if not scripts:
@@ -668,10 +713,10 @@ def run_julia_checks(root, selector):
 def print_ca_report(root, chapters):
     print("\n--- CA deterministic report ---")
     print("Single-source status (from chapter YAML) & Checks/transcript coverage:")
-    for ch_num, info in sorted(chapters.items()):
-        jl = sorted(glob.glob(os.path.join(root, "checks", f"{ch_num:02d}-*.jl")))
+    for ch_num, info in chapters.items():
+        jl = sorted(glob.glob(os.path.join(root, "checks", f"{chapter_prefix(ch_num)}-*.jl")))
         txt = sorted(
-            glob.glob(os.path.join(root, "checks", "output", f"{ch_num:02d}-*.txt"))
+            glob.glob(os.path.join(root, "checks", "output", f"{chapter_prefix(ch_num)}-*.txt"))
         )
         jl_str = os.path.basename(jl[0]) if jl else "(none)"
         txt_str = os.path.basename(txt[0]) if txt else "(none)"
@@ -686,7 +731,7 @@ def print_ca_report(root, chapters):
                 else f"{total - len(unmatched)}/{total} matched, unmatched={unmatched}"
             )
         print(
-            f"  Ch {ch_num:02d}: YAML={info['meta'].get('status')}/{info['meta'].get('sr', '-')}"
+            f"  Ch {chapter_prefix(ch_num):>3}: YAML={info['meta'].get('status')}/{info['meta'].get('sr', '-')}"
             f" -> '{info['display_status']}' | script={jl_str} | output={txt_str} | nums={num_str}"
         )
 
@@ -702,10 +747,10 @@ def print_ca_report(root, chapters):
     for label, pat in watched_symbols.items():
         rx = re.compile(pat)
         counts = []
-        for ch_num, info in sorted(chapters.items()):
+        for ch_num, info in chapters.items():
             n = len(rx.findall(strip_code(info["text"])))
             if n:
-                counts.append(f"Ch{ch_num:02d}:{n}")
+                counts.append(f"Ch{chapter_prefix(ch_num)}:{n}")
         print(f"  {label:20s} -> {', '.join(counts)}")
 
 
@@ -775,7 +820,7 @@ def main(argv=None):
     parser.add_argument("--sync", action="store_true", help="Sync MOC/README status tables")
     parser.add_argument("--ca", action="store_true", help="Print CA deterministic report")
     parser.add_argument("--verbose", action="store_true", help="Per-file counts")
-    parser.add_argument("--run-julia", metavar="NN|all", help="Run Julia check(s) and diff output")
+    parser.add_argument("--run-julia", metavar="NN|Xn|all", help="Run Julia check(s) and diff output")
     args = parser.parse_args(argv)
 
     files, chapters, problems = run_all_checks(

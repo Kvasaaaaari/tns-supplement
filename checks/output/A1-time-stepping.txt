@@ -1,4 +1,4 @@
-# 06-time-step
+# A1-time-stepping
 
 - Julia 1.13.2
 - BLAS threads 4; seed 20261029

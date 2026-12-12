@@ -1,7 +1,7 @@
 include(joinpath(@__DIR__, "common.jl"))
 using LinearAlgebra, Random, Printf
 
-banner("06-time-step")
+banner("A1-time-stepping")
 
 """Open Heisenberg chain, H = sum_j Sz Sz + 1/2 (S+ S- + S- S+), spin 1/2."""
 function heisenberg(N)

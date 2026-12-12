@@ -1,4 +1,4 @@
-# 11-dmrg-linsolve
+# 10-dmrg-linsolve
 
 - Julia 1.13.2
 - ITensors 0.9.32
@@ -111,4 +111,4 @@ N=6 p=6 h=4.0 (:rhs/:hw) 2x2s + 1x1s (hybrid polish) err = 2.827792e-03, stage_r
 
 ---
 
-end of 11-dmrg-linsolve.jl
+end of 10-dmrg-linsolve.jl

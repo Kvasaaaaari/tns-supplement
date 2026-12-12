@@ -1,7 +1,7 @@
-# 09-abelian-symmetry.jl — executable checks for Chapter 9 (Abelian symmetry protection
+# 08-abelian-symmetry.jl — executable checks for Chapter 8 (Abelian symmetry protection
 # and block-sparse tensor linear algebra in ITensors.jl / ITensorMPS.jl).
 #
-# Run: julia --project=checks checks/09-abelian-symmetry.jl > checks/output/09-abelian-symmetry.txt 2>&1
+# Run: julia --project=checks checks/08-abelian-symmetry.jl > checks/output/08-abelian-symmetry.txt 2>&1
 
 using LinearAlgebra
 using Printf
@@ -11,7 +11,7 @@ using KrylovKit
 
 include(joinpath(@__DIR__, "common.jl"))
 
-banner("09-abelian-symmetry")
+banner("08-abelian-symmetry")
 
 # Helper: open spin-1/2 Heisenberg MPO (optional distributed shift s_dist)
 function heisenberg_mpo(sites; shift = 0.0)
@@ -443,4 +443,4 @@ let N = 12
 end
 
 sep()
-println("\nend of 09-abelian-symmetry.jl")
+println("\nend of 08-abelian-symmetry.jl")

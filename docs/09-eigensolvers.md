@@ -5,18 +5,18 @@ tags:
   - method/lanczos
   - concept/variational-principle
   - concept/gap
-  - review/part-iv
+  - review/part-iii
 source: "imaginary_time_evo: test/fig/compare_exact.jl:63; ITensorMPS 0.4.2 src/dmrg.jl:166-172,236-250; KrylovKit 0.10.4 src/eigsolve/lanczos.jl"
 status: final
 sr: passed
 series: "Numerical linear algebra review"
-part: "IV"
-chapters: "12"
+part: "III"
+chapters: "9"
 ---
 
-*Part IV, Chapter 12 — The ground-state solver. `ITensorMPS.dmrg` applies alternating Rayleigh–Ritz projection on the two-site subspace $V_{i,i+1}$ (Chapter 8) using a three-vector Hermitian Lanczos eigensolver (`KrylovKit.eigsolve`) per bond. This chapter states the stationarity condition, explains why `eigsolve_krylovdim = 3` suffices, tracks global Lanczos convergence via the spectral gap ratio $\gamma$, contrasts the $\sqrt{\varepsilon}$-floored variance diagnostic against the direct residual $\|\hat H\psi - E\psi\|_2$, explains why Davidson is absent, and benchmarks $N=16, 20$ against a matrix-free $S^z=0$ Lanczos reference.*
+*Part III, Chapter 9 — The ground-state solver. `ITensorMPS.dmrg` applies alternating Rayleigh–Ritz projection on the two-site subspace $V_{i,i+1}$ (Chapter 6) using a three-vector Hermitian Lanczos eigensolver (`KrylovKit.eigsolve`) per bond. This chapter states the stationarity condition, explains why `eigsolve_krylovdim = 3` suffices, tracks global Lanczos convergence via the spectral gap ratio $\gamma$, contrasts the $\sqrt{\varepsilon}$-floored variance diagnostic against the direct residual $\|\hat H\psi - E\psi\|_2$, explains why Davidson is absent, and benchmarks $N=16, 20$ against a matrix-free $S^z=0$ Lanczos reference.*
 
-# 12. Eigensolvers: DMRG as alternating Rayleigh–Ritz
+# 9. Eigensolvers: DMRG as alternating Rayleigh–Ritz
 
 ## 1. The eigenproblem in the stack
 
@@ -29,7 +29,7 @@ dmrg(H, ψ0; nsweeps, maxdim, cutoff, eigsolve_tol = 1e-14,
   └─ per bond (i, i+1): eigsolve(Pᵢ* H Pᵢ, θᵢ; ishermitian, tol, krylovdim, maxiter)
 ```
 
-where `H` is an MPO of bond dimension $w$, $\psi_0$ is an MPS of bond dimension $\chi$, and $d=2$ is the local spin dimension. Structurally, this is Algorithm 8.1 (Chapter 8, §3.1) on the two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_i)$ followed by truncated SVD retraction (`replacebond!`), with Step 3 changed from the linear solve $(P_i^*\hat A P_i)\theta = P_i^*|b\rangle$ of Chapter 11 to minimising the Rayleigh quotient $R(\psi) = \langle\psi|\hat H|\psi\rangle / \langle\psi|\psi\rangle$.
+where `H` is an MPO of bond dimension $w$, $\psi_0$ is an MPS of bond dimension $\chi$, and $d=2$ is the local spin dimension. Structurally, this is Algorithm 6.1 (Chapter 6, §3.1) on the two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_i)$ followed by truncated SVD retraction (`replacebond!`), with Step 3 changed from the linear solve $(P_i^*\hat A P_i)\theta = P_i^*|b\rangle$ of Chapter 10 to minimising the Rayleigh quotient $R(\psi) = \langle\psi|\hat H|\psi\rangle / \langle\psi|\psi\rangle$.
 
 By Chapter 4 (§4–§5), each local step in canonical gauge ($P_i^* P_i = I$) is a Rayleigh–Ritz projection: the local Ritz values interlace $\sigma(\hat H)$ (Chapter 4, Eq. (6)), and the Ritz vectors are the $R$-optimal approximations in $V_{i,i+1}$ (minimising the Rayleigh quotient over that block). Assuming stationarity is reached across all bonds without bond-truncation drift, a fixed point is a stationary point of $R(\psi)$ on the MPS manifold where the projected residual vanishes on every two-site block:
 
@@ -41,11 +41,11 @@ $$
 \tag{1}
 $$
 
-with $E = R(\psi)$. Equation (1) is the eigenvalue analogue of the projected linear system in Chapter 8, Eq. (6), with the source term $P_i^*|b\rangle$ replaced by $E\,\theta_i$.
+with $E = R(\psi)$. Equation (1) is the eigenvalue analogue of the projected linear system in Chapter 6, Eq. (6), with the source term $P_i^*|b\rangle$ replaced by $E\,\theta_i$.
 
 ## 2. Does the local Krylov budget matter?
 
-At first sight, the `ITensorMPS.dmrg` defaults (`src/dmrg.jl:168-172, 238-248`) look mismatched: `eigsolve_tol = 1e-14` asks for near-machine accuracy while `eigsolve_krylovdim = 3, eigsolve_maxiter = 1` caps each bond solve at three unrestarted Lanczos vectors. Measured on the 10-site open Heisenberg chain (`maxdim = 64`, `nsweeps = 8`, `cutoff = 1e-12`) against a dense `KrylovKit.eigsolve` reference at `tol = 1e-13` (`checks/12-eigensolvers.jl` §2):
+At first sight, the `ITensorMPS.dmrg` defaults (`src/dmrg.jl:168-172, 238-248`) look mismatched: `eigsolve_tol = 1e-14` asks for near-machine accuracy while `eigsolve_krylovdim = 3, eigsolve_maxiter = 1` caps each bond solve at three unrestarted Lanczos vectors. Measured on the 10-site open Heisenberg chain (`maxdim = 64`, `nsweeps = 8`, `cutoff = 1e-12`) against a dense `KrylovKit.eigsolve` reference at `tol = 1e-13` (`checks/09-eigensolvers.jl` §2):
 
 | `eigsolve_krylovdim` | `eigsolve_maxiter` | energy | error $|E - E_{\mathrm{exact}}|$ |
 |---:|---:|---:|---:|
@@ -54,7 +54,7 @@ At first sight, the `ITensorMPS.dmrg` defaults (`src/dmrg.jl:168-172, 238-248`) 
 | 6 | 1 | $-4.258035207$ | `5.62e-12` |
 | 10 | 2 | $-4.258035207$ | `5.60e-12` |
 
-Three Lanczos vectors in a single cycle match ten vectors in two cycles (twenty products) to eleven significant digits. As in Chapter 11, `eigsolve_tol` is a **local absolute residual tolerance** on the two-site block rather than a global energy tolerance, and three Lanczos vectors already push the local Rayleigh–Ritz residual below the sweep truncation floor while outer sweeps propagate corrections across bonds.
+Three Lanczos vectors in a single cycle match ten vectors in two cycles (twenty products) to eleven significant digits. As in Chapter 10, `eigsolve_tol` is a **local absolute residual tolerance** on the two-site block rather than a global energy tolerance, and three Lanczos vectors already push the local Rayleigh–Ritz residual below the sweep truncation floor while outer sweeps propagate corrections across bonds.
 
 ## 3. What does decide convergence: the spectral gap
 
@@ -67,7 +67,7 @@ $$
 \tag{2}
 $$
 
-where $\gamma$ is the spectral gap ratio and $\theta(v, u_1)$ is the angle between $v$ and the ground eigenvector $u_1$. Measured with dense Lanczos (`KrylovKit.eigsolve` with `maxiter = 1`, fixed random start) on $N=8$ and $N=10$ (`checks/12-eigensolvers.jl` §4):
+where $\gamma$ is the spectral gap ratio and $\theta(v, u_1)$ is the angle between $v$ and the ground eigenvector $u_1$. Measured with dense Lanczos (`KrylovKit.eigsolve` with `maxiter = 1`, fixed random start) on $N=8$ and $N=10$ (`checks/09-eigensolvers.jl` §4):
 
 | $N$ | gap $\lambda_2 - \lambda_1$ | gap ratio $\gamma$ | $k=8$ | $k=12$ | $k=16$ | $k=24$ | $k=32$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -101,7 +101,7 @@ r = \bigl\|\hat H|\psi\rangle - E|\psi\rangle\bigr\|_2,
 \tag{5}
 $$
 
-computed by exact MPO apply (`apply(H, ψ; alg="naive", truncate=false)`), `directsum` subtraction, and orthogonalisation before taking the Frobenius norm (`checks/12-eigensolvers.jl` §3). Its roundoff floor is $O(\varepsilon_{\mathrm{mach}}\|\hat H\|_2)$, lower than (4) by $1/\sqrt{\varepsilon_{\mathrm{mach}}} \approx 6.7\times 10^7$:
+computed by exact MPO apply (`apply(H, ψ; alg="naive", truncate=false)`), `directsum` subtraction, and orthogonalisation before taking the Frobenius norm (`checks/09-eigensolvers.jl` §3). Its roundoff floor is $O(\varepsilon_{\mathrm{mach}}\|\hat H\|_2)$, lower than (4) by $1/\sqrt{\varepsilon_{\mathrm{mach}}} \approx 6.7\times 10^7$:
 
 | $N$ | `maxdim, cutoff` | $E$ | $|E - E_{\mathrm{exact}}|$ | variance $\sigma_H^2$ | $\sqrt{\sigma_H^2}$ | direct residual $\|\hat H\psi - E\psi\|_2$ |
 |---:|---|---:|---:|---:|---:|---:|
@@ -120,7 +120,7 @@ DMRG is often compared to Davidson's method on the MPS manifold because both sol
 
 ## 6. Matrix-free $S^z = 0$ scaling benchmark ($N = 16, 20$)
 
-Beyond exact dense checks at $N \le 12$, scaling at $N=16$ and $N=20$ can be verified against a matrix-free Lanczos solver in the $S^z = 0$ symmetry sector ($\dim = \binom{N}{N/2} = 12\,870$ at $N=16$ and $184\,756$ at $N=20$). Using bit-packed `UInt32` basis states and `KrylovKit.eigsolve(..., 2, :SR; tol=1e-12)` (`checks/12-eigensolvers.jl` §5) yields both $E_0$ and the triplet-sector first excitation $E_1$, hence the exact spectral gap $\lambda_2 - \lambda_1$, the spectral width $\Delta E = (N - 1)/4 - E_0$ (using the exact ferromagnetic top eigenvalue $E_{\max} = (N-1)/4$), and the HPD trapezoid condition numbers (Chapter 6, Eq. (11)):
+Beyond exact dense checks at $N \le 12$, scaling at $N=16$ and $N=20$ can be verified against a matrix-free Lanczos solver in the $S^z = 0$ symmetry sector ($\dim = \binom{N}{N/2} = 12\,870$ at $N=16$ and $184\,756$ at $N=20$). Using bit-packed `UInt32` basis states and `KrylovKit.eigsolve(..., 2, :SR; tol=1e-12)` (`checks/09-eigensolvers.jl` §5) yields both $E_0$ and the triplet-sector first excitation $E_1$, hence the exact spectral gap $\lambda_2 - \lambda_1$, the spectral width $\Delta E = (N - 1)/4 - E_0$ (using the exact ferromagnetic top eigenvalue $E_{\max} = (N-1)/4$), and the HPD trapezoid condition numbers (Chapter A1, Eq. (11)):
 
 $$
 \kappa_2(\Delta\tau) = 1 + \frac{\Delta\tau}{2}\,\Delta E.
@@ -132,9 +132,9 @@ $$
 | 16 | $12\,870$ | $-6.91173715$ | $-6.91173715$ | `1.69e-11` | $-0.431984$ | `0.219277` | `10.6617` | `6.33` | `54.31` | 43 |
 | 20 | $184\,756$ | $-8.68247333$ | $-8.68247333$ | `3.20e-11` | $-0.434124$ | `0.180095` | `13.4325` | `7.72` | `68.16` | 52 |
 
-Although the spin-$1/2$ Heisenberg chain is a **gapless** $c=1$ critical system ($E/N \to -0.443147$, with logarithmic open-boundary entanglement growth $S_1(N) \sim \tfrac{1}{6}\ln N$; Chapter 8, §6), at $N=16$–$20$ the leading log term stays around $\tfrac{1}{6}\ln 20 \approx 0.50$. Consequently, bond dimensions $\chi = 43$ and $52$ suffice at `cutoff = 1e-12` to match exact $S^z=0$ Lanczos to $3.2\times 10^{-11}$.
+Although the spin-$1/2$ Heisenberg chain is a **gapless** $c=1$ critical system ($E/N \to -0.443147$, with logarithmic open-boundary entanglement growth $S_1(N) \sim \tfrac{1}{6}\ln N$; Chapter 6, §6), at $N=16$–$20$ the leading log term stays around $\tfrac{1}{6}\ln 20 \approx 0.50$. Consequently, bond dimensions $\chi = 43$ and $52$ suffice at `cutoff = 1e-12` to match exact $S^z=0$ Lanczos to $3.2\times 10^{-11}$.
 
-At the same time, the spectral bandwidth $\Delta E$ grows linearly ($10.66 \to 13.43$), pushing $\kappa_2(\Delta\tau=10)$ from $54.31$ to $68.16$ and confirming the extensive conditioning law of Chapter 6.
+At the same time, the spectral bandwidth $\Delta E$ grows linearly ($10.66 \to 13.43$), pushing $\kappa_2(\Delta\tau=10)$ from $54.31$ to $68.16$ and confirming the extensive conditioning law of Chapter A1.
 
 ## 7. What the source project does
 
@@ -150,10 +150,10 @@ At the same time, the spectral bandwidth $\Delta E$ grows linearly ($10.66 \to 1
 ## 8. Checks
 
 ```bash
-julia --project=checks checks/12-eigensolvers.jl > checks/output/12-eigensolvers.txt 2>&1
+julia --project=checks checks/09-eigensolvers.jl > checks/output/09-eigensolvers.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script compares `dmrg` against dense Lanczos at $N=8,10,12$ (errors $4.440892\times 10^{-15}$, $5.630163\times 10^{-12}$, $4.052758\times 10^{-12}$), sweeps `eigsolve_krylovdim` and `eigsolve_maxiter`, contrasts variance $\sigma_H^2$ ($0.000000$ at $N=8, \texttt{maxdim}=64$; $4.618528\times 10^{-14}$ at $N=10$) against direct residual $\|\hat H\psi - E\psi\|_2$ ($3.209055\times 10^{-11}$ and $4.745056\times 10^{-11}$), tabulates gap-controlled Lanczos convergence ($\gamma = 13.051$ and $19.88$), and verifies $N=16, 20$ against matrix-free $S^z=0$ Lanczos ($1.689404\times 10^{-11}$ and $3.198686\times 10^{-11}$ energy error, $\kappa_2(\Delta\tau=10) = 54.31$ and $68.16$). Transcript: `checks/output/12-eigensolvers.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script compares `dmrg` against dense Lanczos at $N=8,10,12$ (errors $4.440892\times 10^{-15}$, $5.630163\times 10^{-12}$, $4.052758\times 10^{-12}$), sweeps `eigsolve_krylovdim` and `eigsolve_maxiter`, contrasts variance $\sigma_H^2$ ($0.000000$ at $N=8, \texttt{maxdim}=64$; $4.618528\times 10^{-14}$ at $N=10$) against direct residual $\|\hat H\psi - E\psi\|_2$ ($3.209055\times 10^{-11}$ and $4.745056\times 10^{-11}$), tabulates gap-controlled Lanczos convergence ($\gamma = 13.051$ and $19.88$), and verifies $N=16, 20$ against matrix-free $S^z=0$ Lanczos ($1.689404\times 10^{-11}$ and $3.198686\times 10^{-11}$ energy error, $\kappa_2(\Delta\tau=10) = 54.31$ and $68.16$). Transcript: `checks/output/09-eigensolvers.txt`.
 
 ## 9. Summary
 
@@ -165,4 +165,4 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 
 ---
 
-**Links:** [[docs/11-dmrg-linsolve.md]] · [[docs/08-mps-geometry.md]] · [[docs/04-hermitian.md]] · [[docs/05-krylov.md]] · [[docs/13-krylov-exponentiation.md]]
+**Links:** [[docs/10-dmrg-linsolve.md]] · [[docs/06-mps-geometry.md]] · [[docs/04-hermitian.md]] · [[docs/05-krylov.md]] · [[docs/11-krylov-exponentiation.md]]

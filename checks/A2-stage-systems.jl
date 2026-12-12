@@ -1,14 +1,14 @@
-# 07-stage-systems.jl — checks for Chapter 7 (non-normal stage systems).
+# A2-stage-systems.jl — checks for Chapter A2 (non-normal stage systems).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/07-stage-systems.jl > checks/output/07-stage-systems.txt 2>&1
+#     julia --project=checks checks/A2-stage-systems.jl > checks/output/A2-stage-systems.txt 2>&1
 
 include(joinpath(@__DIR__, "common.jl"))
 using LinearAlgebra, Random, Printf
 import KrylovKit
 
-banner("07-stage-systems")
+banner("A2-stage-systems")
 
 """Open Heisenberg chain, H = sum_j Sz Sz + 1/2 (S+ S- + S- S+), spin 1/2."""
 function heisenberg(N)
@@ -318,4 +318,4 @@ let r4 = spectral_rule(4)
 end
 
 sep()
-println("\nend of 07-stage-systems.jl")
+println("\nend of A2-stage-systems.jl")

@@ -1,13 +1,13 @@
-# 12-eigensolvers.jl — checks for Chapter 12 (DMRG as alternating Rayleigh-Ritz, variance vs residual, N=16/20 S^z=0 Lanczos).
+# 09-eigensolvers.jl — checks for Chapter 9 (DMRG as alternating Rayleigh-Ritz, variance vs residual, N=16/20 S^z=0 Lanczos).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/12-eigensolvers.jl > checks/output/12-eigensolvers.txt 2>&1
+#     julia --project=checks checks/09-eigensolvers.jl > checks/output/09-eigensolvers.txt 2>&1
 
 include(joinpath(@__DIR__, "common.jl"))
 using ITensors, ITensorMPS, KrylovKit, LinearAlgebra, Random, Printf
 
-banner("12-eigensolvers")
+banner("09-eigensolvers")
 
 # ---------------------------------------------------------------- builders
 function heisenberg_mpo(sites, N)

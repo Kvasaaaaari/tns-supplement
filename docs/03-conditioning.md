@@ -20,7 +20,7 @@ chapters: "3"
 *Part I, Chapter 3 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> Chapters 1–2 built factorizations and low-rank approximations (`QR` and `SVD`) and stated backward stability for Householder reduction and `gesdd`, without yet separating an *unstable algorithm* from a *sensitive problem*. This chapter supplies the sensitivity language needed before Chapter 4 turns to Hermitian eigenproblems and before Part II analyses implicit time-stepping operators: induced norms and unitary invariance, the condition number $\kappa(A)$, normwise and componentwise backward error, attainable accuracy, tolerance scales (`tol`, `rtol`, `cutoff`), direct vs. energy-form residual measurement, and formal $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$.
+> Chapters 1 and 2 built factorizations and low-rank approximations (`QR` and `SVD`) and stated backward stability for Householder reduction and `gesdd`, without yet separating an *unstable algorithm* from a *sensitive problem*. This chapter supplies the sensitivity language needed before Chapter 4 turns to Hermitian eigenproblems and before Case A analyses implicit time-stepping operators: induced norms and unitary invariance, the condition number $\kappa(A)$, normwise and componentwise backward error, attainable accuracy, tolerance scales (`tol`, `rtol`, `cutoff`), direct vs. energy-form residual measurement, and formal $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$.
 >
 > It is the chapter that governs how the rest of the review reads a convergence log. A residual of $10^{-12}$ says something about the algorithm; it says nothing about the solution unless $\kappa$, the tolerance scale, and (for non-normal operators) $\Lambda_\varepsilon(A)$ are known.
 
@@ -33,7 +33,7 @@ $$
 \tag{1}
 $$
 
-which is automatically submultiplicative ($\|AB\|_p\le\|A\|_p\|B\|_p$). Two matrix norms dominate numerical linear algebra: the spectral 2-norm $\|A\|_2=\sigma_1(A)$ and the Frobenius norm $\|A\|_F=\big(\sum_{i,j}|A_{ij}|^2\big)^{1/2}=\big(\sum_i\sigma_i^2\big)^{1/2}$. Because a unitary factor preserves the Euclidean vector norm ($\|Qx\|_2=\|x\|_2$ for $Q^{*}Q=I$), both norms are unaffected by orthogonal/unitary changes of basis (Chapters 1–2):
+which is automatically submultiplicative ($\|AB\|_p\le\|A\|_p\|B\|_p$). Two matrix norms dominate numerical linear algebra: the spectral 2-norm $\|A\|_2=\sigma_1(A)$ and the Frobenius norm $\|A\|_F=\big(\sum_{i,j}|A_{ij}|^2\big)^{1/2}=\big(\sum_i\sigma_i^2\big)^{1/2}$. Because a unitary factor preserves the Euclidean vector norm ($\|Qx\|_2=\|x\|_2$ for $Q^{*}Q=I$), both norms are unaffected by orthogonal/unitary changes of basis (Chapters 1 and 2):
 
 > [!important] Unitary invariance
 > For any $A\in\mathbb C^{m\times n}$ and any matrices $U,V$ with orthonormal columns of matching dimensions,
@@ -112,7 +112,7 @@ Measured on the exact open spin-$\tfrac12$ Heisenberg chain ($J=1$):
 | 7 | $-2.836240$ | $4.336240$ | $3.168$ | $22.68$ |
 | 8 | $-3.374933$ | $5.124933$ | $3.562$ | $26.62$ |
 
-The ferromagnetic state gives $E_{\max}=(N-1)/4$, while the antiferromagnetic ground energy scales as $E_0/N\to 1/4-\ln 2\approx -0.4431$ in the $J=1$ normalisation, so $\Delta E/N\to\ln 2\approx0.6931$ as $N$ grows. Because $\Delta E$ is the full spectral bandwidth of an extensive local Hamiltonian rather than an excitation gap, this linear growth holds even on a **gapless** chain, yielding $\kappa\approx1+0.347\,N\Delta\tau$ (extended to $N=12$ inside the discrete propagator analysis of Chapter 6).
+The ferromagnetic state gives $E_{\max}=(N-1)/4$, while the antiferromagnetic ground energy scales as $E_0/N\to 1/4-\ln 2\approx -0.4431$ in the $J=1$ normalisation, so $\Delta E/N\to\ln 2\approx0.6931$ as $N$ grows. Because $\Delta E$ is the full spectral bandwidth of an extensive local Hamiltonian rather than an excitation gap, this linear growth holds even on a **gapless** chain, yielding $\kappa\approx1+0.347\,N\Delta\tau$ (extended to $N=12$ inside the discrete propagator analysis of Chapter A1).
 
 ## 2. How $\kappa$ bounds the error
 
@@ -181,7 +181,7 @@ Equation (8) separates the algorithm's job ($\eta$ small, independent of $\kappa
 | Householder QR | $1.58\times10^{-3}$ | $3.8\times10^{-16}$ | $2.9\times10^{-16}$ |
 | normal equations | $8.02$ | $4.2\times10^{-9}$ | $2.1\times10^{-9}$ |
 
-The table illustrates three patterns that recur in Parts III–IV:
+The table illustrates three patterns that recur in Parts II–III:
 
 1. LU and QR reach machine-precision residuals, and even the normal equations reach $4.2\times10^{-9}$ while their forward error is $8.02$—the residual understates the solution error by nine orders of magnitude.
 2. $\eta_{\mathrm{cw}}$ stays at $O(\varepsilon_{\mathrm{mach}})$ for LU ($1.1\times10^{-16}$) and QR ($2.9\times10^{-16}$), but degrades to $2.1\times10^{-9}\approx 0.14\sqrt{\varepsilon_{\mathrm{mach}}}$ for the normal equations because forming $A^{*}A$ squares the condition number.
@@ -256,7 +256,7 @@ Second, directly on the $N=4$ Heisenberg trapezoid operator $A=I+0.1(H-E_0I)$ ($
 | direct solve $\hat x=A\backslash b$ | $2.78\times10^{-17}$ | $0.0$ | $7.24\times10^{-17}$ |
 | perturbed $\hat x=x+10^{-9}\xi/\|\xi\|_2$ | $1.13\times10^{-9}$ | $0.0$ | $1.13\times10^{-9}$ |
 
-In both experiments the `Float64` energy form returns `0.0` even when the true residual is $9.78\times10^{-4}$ or $1.13\times10^{-9}$, because subtraction below the floor (11) wipes out every significant digit. Avoiding this trap requires forming the residual vector directly as $r=b-A\hat x$ before taking norms (or using extended precision when only scalar inner products exist), and recording how every reported variance or residual was evaluated. Chapter 11 and Chapter 12 revisit this exact trap in DMRG variance and eigensolver residual checks.
+In both experiments the `Float64` energy form returns `0.0` even when the true residual is $9.78\times10^{-4}$ or $1.13\times10^{-9}$, because subtraction below the floor (11) wipes out every significant digit. Avoiding this trap requires forming the residual vector directly as $r=b-A\hat x$ before taking norms (or using extended precision when only scalar inner products exist), and recording how every reported variance or residual was evaluated. Chapter 10 and Chapter 9 revisit this exact trap in DMRG variance and eigensolver residual checks.
 
 ## 6. What $\kappa$ does not say, and $\varepsilon$-pseudospectra
 
@@ -264,7 +264,7 @@ Before extending conditioning to non-normal operators, note three limits of $\ka
 
 1. **$\kappa$ is not intrinsic to the operator equation.** It depends on the norm and on non-unitary row/column scaling: $\kappa_2(\operatorname{diag}(1,10^{-8}))=10^{8}$ for a system that is a rescaled identity. Measured for $A=\begin{bmatrix}1&2\\3&4\end{bmatrix}$: $\kappa_2(A)=14.93$, $\kappa_2(DA)=26.21$, $\kappa_2(AD)=50.98$ with $D=\operatorname{diag}(1,0.1)$. Equilibration can remove artificial scaling, and only the condition number in the physical norm matches the error bound.
 2. **$\kappa$ is a worst case over right-hand sides.** The bound (5) is a worst case over $b$: realized forward error can be orders of magnitude smaller when $b$ has weak projection onto the smallest left singular vectors (typical of a smooth initial state, atypical of random noise).
-3. **$\kappa$ does not determine Krylov convergence on non-normal matrices.** For HPD solves CG convergence scales with $\sqrt{\kappa}$ (Chapter 5, §4), whereas for general non-normal systems (such as the stage systems of Chapter 7) eigenvalue sensitivity and iterative behaviour depend on eigenvector geometry and pseudospectra, defined next.
+3. **$\kappa$ does not determine Krylov convergence on non-normal matrices.** For HPD solves CG convergence scales with $\sqrt{\kappa}$ (Chapter 5, §4), whereas for general non-normal systems (such as the stage systems of Chapter A2) eigenvalue sensitivity and iterative behaviour depend on eigenvector geometry and pseudospectra, defined next.
 
 ### 6.1 The $\varepsilon$-pseudospectrum $\Lambda_\varepsilon(A)$
 
@@ -301,7 +301,7 @@ For normal matrices, $\Lambda_\varepsilon(A)$ is exactly the closed $\varepsilon
 | $2\times2$ shear $B_2=\begin{bmatrix}1&10\\0&1\end{bmatrix}$ | $\{1\}$ | $250.1$ | $3.16\times10^{-2}$ | $2.86\times10^{-2}$ |
 | Jordan block $J_8(1)$ | $\{1\}$ | $4.07\times10^{5}$ | $3.16\times10^{-1}$ | $2.86\times10^{-1}$ |
 
-Although all eigenvalues of $B_2$ and $J_8(1)$ lie at $1$, an $\varepsilon=10^{-4}$ perturbation shifts $J_8(1)$'s spectrum by $\varepsilon^{1/8}=0.3162$ (more than $3000\varepsilon$) and $B_2$'s by $\sqrt{10\varepsilon}=3.16\times10^{-2}$ (more than $300\varepsilon$), while normal $D_8$ never exceeds $\varepsilon$. Chapter 4 connects this directly to non-Hermitian eigenvector conditioning and Bauer–Fike, and Chapter 5 (§8) uses (12) to bound GMRES on non-normal operators such as the stage systems of Chapter 7.
+Although all eigenvalues of $B_2$ and $J_8(1)$ lie at $1$, an $\varepsilon=10^{-4}$ perturbation shifts $J_8(1)$'s spectrum by $\varepsilon^{1/8}=0.3162$ (more than $3000\varepsilon$) and $B_2$'s by $\sqrt{10\varepsilon}=3.16\times10^{-2}$ (more than $300\varepsilon$), while normal $D_8$ never exceeds $\varepsilon$. Chapter 4 connects this directly to non-Hermitian eigenvector conditioning and Bauer–Fike, and Chapter 5 (§8) uses (12) to bound GMRES on non-normal operators such as the stage systems of Chapter A2.
 
 ## 7. Checks
 
@@ -333,4 +333,4 @@ Julia 1.13.2, BLAS 4 threads, seed 20261029. Reproduce first:
 - Computing residuals or variances via the energy difference (10) hits a $\sqrt{\varepsilon_{\mathrm{mach}}}$ amplitude floor (11); always form $b-Ax$ directly before taking norms.
 - For non-normal matrices, sensitivity lives in $\Lambda_\varepsilon(A)$ (12) rather than $\sigma(A)$ alone.
 
-Next: [[docs/04-hermitian.md]] (Hermitian eigenproblems, interlacing, and the non-Hermitian contrast), followed by [[docs/05-krylov.md]] (the iterative methods of Part I). Back: [[docs/01-qr-householder.md]] and [[docs/02-svd.md]]. Downstream in Part II: [[docs/06-time-stepping.md]] (trapezoid $\kappa$) and [[docs/07-stage-systems.md]] (non-normal stage solves).
+Next: [[docs/04-hermitian.md]] (Hermitian eigenproblems, interlacing, and the non-Hermitian contrast), followed by [[docs/05-krylov.md]] (the iterative methods of Part I). Back: [[docs/01-qr-householder.md]] and [[docs/02-svd.md]]. Downstream in Case A: [[docs/A1-time-stepping.md]] (trapezoid $\kappa$) and [[docs/A2-stage-systems.md]] (non-normal stage solves).

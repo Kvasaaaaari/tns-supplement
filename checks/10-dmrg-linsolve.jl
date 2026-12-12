@@ -1,13 +1,13 @@
-# 11-dmrg-linsolve.jl — checks for Chapter 11 (two-site DMRG linsolve, parameter sizing, CG vs GMRES, stage sweeps).
+# 10-dmrg-linsolve.jl — checks for Chapter 10 (two-site DMRG linsolve, parameter sizing, CG vs GMRES, stage sweeps).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/11-dmrg-linsolve.jl > checks/output/11-dmrg-linsolve.txt 2>&1
+#     julia --project=checks checks/10-dmrg-linsolve.jl > checks/output/10-dmrg-linsolve.txt 2>&1
 
 include(joinpath(@__DIR__, "common.jl"))
 using ITensors, ITensorMPS, KrylovKit, LinearAlgebra, Random, Printf
 
-banner("11-dmrg-linsolve")
+banner("10-dmrg-linsolve")
 
 """A = a0 + a1*(H - s) as an MPO, with H the open Heisenberg chain."""
 function step_mpo(sites, N, c, s)
@@ -535,4 +535,4 @@ let Ns = 6, h_step = 4.0, p = 6
 end
 
 sep()
-println("\nend of 11-dmrg-linsolve.jl")
+println("\nend of 10-dmrg-linsolve.jl")

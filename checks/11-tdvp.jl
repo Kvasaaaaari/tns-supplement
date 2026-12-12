@@ -1,13 +1,13 @@
-# 13-tdvp.jl — checks for Chapter 13 (Krylov exponentiation, 1-site/2-site TDVP, reverse-step amplification).
+# 11-tdvp.jl — checks for Chapter 11 (Krylov exponentiation, 1-site/2-site TDVP, reverse-step amplification).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/13-tdvp.jl > checks/output/13-tdvp.txt 2>&1
+#     julia --project=checks checks/11-tdvp.jl > checks/output/11-tdvp.txt 2>&1
 
 include(joinpath(@__DIR__, "common.jl"))
 using ITensors, ITensorMPS, KrylovKit, LinearAlgebra, Random, Printf
 
-banner("13-tdvp")
+banner("11-tdvp")
 
 function heisenberg_mpo(sites, N)
     os = OpSum()
