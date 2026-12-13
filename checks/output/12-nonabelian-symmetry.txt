@@ -1,0 +1,22 @@
+# 12-nonabelian-symmetry
+
+- Julia 1.13.2
+- BLAS threads 4; seed 20261029
+
+## 1. Four-spin singlet sector, bond operator S_2 . S_3 (Eq. (6))
+orthonormality error      4.578e-16
+invariance (closure) error 3.516e-16
+H_a = [-0.0 0.433013; 0.433013 -0.5]
+H_theta = [-0.0 0.75; 0.25 -0.5]
+eigenvalues(H_theta) = [-0.75, 0.25]
+unweighted Rayleigh range [-0.809017, 0.309017]; (-1 -/+ sqrt5)/4 = -0.809017, 0.309017
+weighted Rayleigh range   [-0.750000, 0.250000]
+
+## 2. Multiplet knapsack at a 3-state budget (§4)
+sigma-ordered weight 1.5000, optimal weight 2.7075
+
+## 3. Half-chain Schmidt spectrum of the N = 6 Heisenberg ground state (§7)
+E0 = -2.4935771339, gap to next level = 4.916e-01
+<S^2> of ground state = -2.080e-17 (total singlet)
+Schmidt values (U(1) view, rounded): [0.706251, 0.706251, 0.032151, 0.032151, 0.00936, 0.00936, 0.00936, 0.00936]
+degeneracies (multiplet dimensions): [4, 2, 2]

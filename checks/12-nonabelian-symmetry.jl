@@ -1,8 +1,8 @@
 # 12-nonabelian-symmetry.jl — checks for Chapter 12 (non-Abelian symmetry: lifting the sweep stack).
 # Dense LinearAlgebra only; no tensor-network library is needed.
-# Pending: move to checks/12-nonabelian-symmetry.jl once run in the pinned environment.
+# Transcript: checks/output/12-nonabelian-symmetry.txt.
 
-include(joinpath(@__DIR__, "..", "common.jl"))
+include(joinpath(@__DIR__, "common.jl"))
 using LinearAlgebra
 using Printf
 

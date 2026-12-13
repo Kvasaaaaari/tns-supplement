@@ -153,7 +153,11 @@ A library that subclasses a generic array type is the most common source of the 
 
 ## 9. Checks
 
-The dense reference script `checks/pending/12-nonabelian-symmetry.jl` uses only `LinearAlgebra`. It builds the four-spin singlet sector of §3 and verifies (6), the spectrum $\{\tfrac14,-\tfrac34\}$, and the range of the unweighted Rayleigh quotient; evaluates the knapsack example of §4 by exhaustive search; and compares the Abelian half-chain Schmidt spectrum of a small Heisenberg ground state with its multiplet structure (§7). The values quoted in §3–§4 are exact and checkable by hand. The script is not yet part of the captured checks: it moves to `checks/12-nonabelian-symmetry.jl`, with its transcript, once it has been run in the pinned environment.
+`checks/12-nonabelian-symmetry.jl` uses only `LinearAlgebra`; its transcript is `checks/output/12-nonabelian-symmetry.txt`.
+
+- §1 builds the four-spin singlet sector of §3: the basis is orthonormal and closed under the bond operator to $4.6\times10^{-16}$, reproduces $H_\theta$ of (6) with eigenvalues $-0.75$ and $0.25$, and finds the unweighted Rayleigh range $[-0.809017, 0.309017]$ against the weighted range $[-0.75, 0.25]$.
+- §2 solves the knapsack example of §4 by exhaustive search: weight $1.5000$ when multiplets are taken in $\sigma$ order, $2.7075$ at the optimum.
+- §3 takes the $N=6$ Heisenberg ground state ($E_0=-2.4935771339$, $\langle S^2\rangle=-2.1\times10^{-17}$). Its Abelian half-chain Schmidt values $0.706251$, $0.032151$ (each twice) and $0.00936$ (four times) group into multiplets of dimension 2, 2 and 4, as the gauge-invariant comparison of §7 requires.
 
 ## 10. Summary
 
