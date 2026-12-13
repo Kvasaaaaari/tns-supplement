@@ -176,6 +176,10 @@ Stiff-mode stagnation therefore sets in around $z \approx 2s(s+1)$ ($4$, $12$, a
 | 10 | $-0.6667$ | 0.3023 | 0.0220 | $2.7\times10^{-17}$ | $4.5\times10^{-5}$ |
 | 100 | $-0.9608$ | 0.8869 | 0.6704 | $1.8\times10^{-2}$ | $3.7\times10^{-44}$ |
 
+![Figure 1](figures/stability-functions.png)
+
+*Figure 1. Per-step amplification $|R(z)|$ on the positive real axis. Gauss–Legendre factors follow $e^{-z}$ only up to $z\approx 2s(s+1)$ (Eq. (8)) and then return to modulus one. Radau IIA gives up one order to send stiff modes to zero. Explicit Heun is stable only for $z\le 2$.*
+
 At $z=1$ the errors against $e^{-1}$ drop rapidly with order $2s$ ($3.5\times10^{-2}$, $5.4\times10^{-4}$, and $1.5\times10^{-8}$ for $s=1,2,4$). By $z=10$ the trapezoid step has already flipped sign while $s=4$ damps by $45\times$ per step against an exact damping of $2.2\times 10^4$. By $z=100$ every member sits near unit modulus, and ten $s=4$ steps still retain $1.8\%$ of a mode that should decay to $10^{-44}$.
 
 On the imaginary axis, $|R_s(iy)|=1$ identically for every $s$ and $y$. While unit modulus on $i\mathbb R$ preserves energy in unitary real-time evolution, in imaginary-time relaxation it pairs with $R_s(\infty)=(-1)^s$ to leave high-energy modes undamped; hence $A$-stability alone does not guarantee ground-state convergence.

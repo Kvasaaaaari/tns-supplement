@@ -91,6 +91,10 @@ $$
 
 Both have eigenvalues $\tfrac14$ (triplet) and $-\tfrac34$ (singlet). But the symmetric part of $H_\theta$ has eigenvalues $(-1\pm\sqrt5)/4$, so the Rayleigh quotient $\theta^*H_\theta\theta/\theta^*\theta$ computed with the unweighted product ranges over $[-0.809,\,0.309]$: it can report an "energy" below the true ground energy $-0.75$. The variational principle of Chapter 4, §2 holds in the metric (3) and fails in the stored coordinates.
 
+![Figure 1](figures/nonabelian-rayleigh-range.png)
+
+*Figure 1. The four-spin example of Eq. (6). In the weighted product (3) the Rayleigh quotient stays on the segment between the two eigenvalues (blue). In the unweighted product it fills the numerical range of $H_\theta$, an ellipse with foci at the eigenvalues, whose real extent (red) reaches $(-1-\sqrt5)/4\approx-0.809$, below the true ground energy $-\tfrac34$.*
+
 This is the same phenomenon as a non-normal operator that is coercive only in a weighted metric (Chapter 1, §5, class L~): the defect belongs to the coordinates, not to the operator, and disappears after the similarity $G^{1/2}(\cdot)G^{-1/2}$.
 
 ## 4. How do factorisations, truncation, and MPOs change?
