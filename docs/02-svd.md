@@ -186,6 +186,12 @@ At $\sigma_1=\sigma_2=1$, a $10^{-8}$ perturbation shifts the singular values by
 
 ### 5.1 Degenerate spectra and dense multiplet slicing
 
+> [!question] Predict before reading on
+> A $4\times4$ matrix has singular values $(1,10^{-5},10^{-5},10^{-5})$. Two copies differ by independent perturbations of norm $10^{-16}$, and both are truncated to rank $k$. For $k=1$, $2$ and $4$, how far apart are the two truncated matrices in Frobenius norm?
+>
+> > [!success]- Answer
+> > $k=1$ and $k=4$ give $O(10^{-16})$: each cut sits in a gap, so Wedin's bound keeps the roundoff small. $k=2$ cuts inside the triplet, where the gap is zero, and the two copies keep different directions within the triplet. They differ by $1.19\times10^{-5}$, the size of the degenerate singular value. The table below shows the measured values.
+
 When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multiplet ($\sigma_k = \sigma_{k+1} = \sigma_{\mathrm{deg}}$, so the Wedin gap $\delta = 0$), two representations of the same state differing only by machine roundoff $\|E\|_2 = O(10^{-16})$ select completely different orthogonal subspaces inside the degenerate block. Because the kept and discarded vectors carry amplitude $\sigma_{\mathrm{deg}}$, the two truncated approximations diverge by $O(\sigma_{\mathrm{deg}}) = O(\sqrt{\texttt{cutoff}})$ even while their global energies match. Measured on a $4\times 4$ matrix with singular values $(1, 10^{-5}, 10^{-5}, 10^{-5})$ under two independent $10^{-16}$ perturbations (`checks/output/02-svd.txt`, §8):
 
 | truncation cut | Frobenius difference $\|A_1 - A_2\|_F$ | mechanism |

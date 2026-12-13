@@ -97,6 +97,12 @@ $$
 \tag{4}
 $$
 
+> [!question] Predict before reading on
+> DMRG on the $N=8$ Heisenberg chain at `maxdim = 64, cutoff = 1e-14` matches the exact energy to $4\times10^{-15}$. What does $\langle\hat H^2\rangle-\langle\hat H\rangle^2$ return, and how large is the true residual $\|\hat H\psi-E\psi\|_2$?
+>
+> > [!success]- Answer
+> > The variance returns `0.00`, while the direct residual is $3.21\times10^{-11}$. That residual is below the variance floor (4) of about $10^{-8}\|\hat H\|_2$, so the subtraction cannot see it. A zero variance therefore means only that the residual is below roughly $10^{-8}$, not that $\psi$ is an eigenstate.
+
 The remedy is to evaluate the residual norm directly without squaring or subtracting scalars,
 
 $$

@@ -240,6 +240,12 @@ $$
 
 Because taking the square root halves the available digits, double precision ($\sqrt{\varepsilon_{\mathrm{mach}}}\approx 1.49\times10^{-8}$) cannot resolve residuals below $\sqrt{\varepsilon_{\mathrm{mach}}}(\|A\|_2\|\hat x\|_2+\|b\|_2)$ via (10)—which can sit far above $10^{-8}\|b\|_2$ whenever $\|A\|_2\|\hat x\|_2 \gg \|b\|_2$.
 
+> [!question] Predict before reading on
+> An SPD $40\times40$ matrix has $\kappa_2=10^6$, and $\hat x$ is the exact solution perturbed by $10^{-9}$ per entry. The direct residual $\|b-A\hat x\|_2$ is about $10^{-3}$. What does the energy form (10) return in `Float64`?
+>
+> > [!success]- Answer
+> > Exactly `0.0`. The floor (11) is at least $\sqrt{\varepsilon_{\mathrm{mach}}}\|b\|_2=2.4\times10^{-2}$, which is above the true residual $9.78\times10^{-4}$, so the subtraction cancels every significant digit and leaves zero (or a negative number clipped to zero). `BigFloat` recovers $9.78\times10^{-4}$.
+
 **Computed.** First, on an SPD $40\times40$ matrix with $\kappa_2=10^{6}$ and $\hat x=x+10^{-9}\xi$ (where $\xi$ has i.i.d. standard normal entries, `checks/output/03-conditioning.txt`, §5):
 
 | quantity | value |

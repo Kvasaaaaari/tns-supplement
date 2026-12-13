@@ -123,6 +123,12 @@ Doubling $\chi$ gains one to two digits here because Schmidt values decay rapidl
 
 ### 6.1 What happens when the budget is too small?
 
+> [!question] Predict before reading on
+> On $N=12$, $\Delta\tau=10$, $\chi=16$ with `maxiter = 1`, raising `krylovdim` from 1 to 30 cuts the unconverged local solves from 108 of 220 to none. How much does the global relative residual $\|b-\hat Ax\|_2/\|b\|_2$ improve?
+>
+> > [!success]- Answer
+> > It does not improve: it stays near $2.2\times10^{-3}$ at every `krylovdim`. With $\chi=16$ the error is set by the bond dimension, not by the local solver, while `maxtruncerr = 1.6e-8` hides that error entirely. On the small $N=6$ Néel case, where $\chi=8$ is exact, the Krylov budget does control the residual: it falls from $1.4\times10^{-4}$ to $10^{-12}$.
+
 With `maxiter = 1` and small `krylovdim`, local solves routinely exhaust their Krylov budget without converging, while `ITensorMPS.linsolve` prints no warning and `maxtruncerr` reports only discarded singular-value weights. To expose this hidden failure without quadratic cancellation (Chapter 3, §5), we compute global residuals directly as $\|b - \hat A x\|_2 / \|b\|_2$ via exact MPO application (`apply(..., alg="naive", truncate=false)`) and orthogonalised `directsum` subtraction, while wrapping `ITensorMPS.linsolve_updater` to log `info.converged`, `info.numops`, and `maxtruncerr` (`checks/10-dmrg-linsolve.jl` §6):
 
 | test system | `krylovdim, maxiter` | state error | direct $\|b-\hat A x\|_2/\|b\|_2$ | `maxtruncerr` | `unconv` / solves | total matvecs |

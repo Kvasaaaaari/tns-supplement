@@ -89,6 +89,12 @@ H_\theta=\begin{pmatrix}0&\tfrac34\\[2pt]\tfrac14&-\tfrac12\end{pmatrix}.
 \tag{6}
 $$
 
+> [!question] Predict before reading on
+> $H_\theta$ in (6) has eigenvalues $\tfrac14$ and $-\tfrac34$. If a solver treats it as Hermitian in the plain Frobenius product $\theta^*\theta$, how low can its Rayleigh quotient go?
+>
+> > [!success]- Answer
+> > To $(-1-\sqrt5)/4\approx-0.809$, the lowest eigenvalue of the symmetric part of $H_\theta$. That is below the true ground energy $-\tfrac34$, so a variational bound fails. With the weighted product (3) the quotient stays in $[-\tfrac34,\tfrac14]$. Figure 1 shows both ranges.
+
 Both have eigenvalues $\tfrac14$ (triplet) and $-\tfrac34$ (singlet). But the symmetric part of $H_\theta$ has eigenvalues $(-1\pm\sqrt5)/4$, so the Rayleigh quotient $\theta^*H_\theta\theta/\theta^*\theta$ computed with the unweighted product ranges over $[-0.809,\,0.309]$: it can report an "energy" below the true ground energy $-0.75$. The variational principle of Chapter 4, §2 holds in the metric (3) and fails in the stored coordinates.
 
 ![Figure 1](figures/nonabelian-rayleigh-range.png)
