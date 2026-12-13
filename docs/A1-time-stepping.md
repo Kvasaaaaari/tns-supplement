@@ -193,7 +193,7 @@ g(z)=\frac{1-z/2}{1+z/2}.
 \tag{9}
 $$
 
-**HPD threshold.** The eigenvalues of $A_s = I + c(\hat H - s)$ are $1+c(\lambda-s)$, which are all positive iff
+**HPD threshold.** $A_s$ is the shifted operator of Chapter 1, Eq. (33) with $c=\Delta\tau/2$, so Chapter 1, Eq. (35) gives positive definiteness iff
 
 $$
 s<E_0+\frac1c=E_0+\frac{2}{\Delta\tau}.
@@ -215,15 +215,7 @@ $$
 \tag{11}
 $$
 
-with $\Delta E=E_{\max}-E_0$. Because $\Delta E$ is extensive for a local Hamiltonian ($\Delta E/N\to\ln 2$ on this Heisenberg chain regardless of whether the system is gapped), $\kappa_2(A_{E_0})\approx 1+0.347\,N\Delta\tau$ (matching Chapter 3, §1):
-
-| $N$ | $E_0$ | $\Delta E$ | $\kappa$ at $\Delta\tau=1$ | $\kappa$ at $\Delta\tau=10$ |
-|----:|------:|-----------:|---------------------------:|----------------------------:|
-| 4 | −1.616 | 2.366 | 2.18 | 12.8 |
-| 5 | −1.928 | 2.928 | 2.46 | 15.6 |
-| 6 | −2.494 | 3.744 | 2.87 | 19.7 |
-| 7 | −2.836 | 4.336 | 3.17 | 22.7 |
-| 8 | −3.375 | 5.125 | 3.56 | 26.6 |
+with $\Delta E=E_{\max}-E_0$. Because $\Delta E$ is extensive for a local Hamiltonian ($\Delta E/N\to\ln 2$ on this Heisenberg chain regardless of whether the system is gapped), $\kappa_2(A_{E_0})\approx 1+0.347\,N\Delta\tau$. Chapter 3, §1.2 tabulates the exact values for $N=4$–$8$: $\kappa$ grows from $2.18$ to $3.56$ at $\Delta\tau=1$ and from $12.8$ to $26.6$ at $\Delta\tau=10$.
 
 At these condition numbers CG is the natural Krylov solver (Chapter 5, §4). The source code nevertheless runs unrestarted GMRES (`src/trapezoid.jl:257-269` passes `updater_kwargs=(; krylovdim, maxiter, tol)` without `isposdef = true`) to share one generic wrapper with the non-normal stage solver. At $\kappa\approx 27$ the overhead is a small constant factor; at large $N\Delta\tau$ ($\kappa\sim 350$ for $N=100, \Delta\tau=10$), GMRES pays $O(k^2)$ orthogonalisation per step and can stall when `krylovdim = 10` falls below $O(\sqrt{\kappa})$, whereas CG stays short-recurrence (benchmarked in Chapter 10, §6.2 and Chapter A3, §6).
 
