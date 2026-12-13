@@ -14,8 +14,14 @@ Status: approved 2026-12-12. Work on branch `restructure/core-cases`.
 | 050f959 | Step 2b part 2: Ch. 1 §5 introduces the local-problem classes; Ch. 1, 3, 4, 5, 6, 10, 11 free of Case A; Ch. 10 §2.1 -> A3 §8.2 |
 | e6cc612 | Step 5 (brought forward): lint rule 10 enforces core/case layering by filename prefix (no `layer:` frontmatter needed) |
 | 69a901d | Step 3: Ch. 12 and Ch. 13 drafted (`status: draft`, `sr: pending`); Case A interface card at the top of A1; `checks/pending/12-nonabelian-symmetry.jl` awaiting a Julia run |
+| 96b1fee | Step 4a: "Where this chapter sits" callouts on Ch. 6–11 and A3 (A1 carries the interface card) |
+| f371856 | Step 4b: section headings in Ch. 6–11 and A1–A3 rewritten as questions; numbering unchanged |
+| f992ad9 | Step 4c: mid-sentence bold thinned; anchor-only parentheticals moved to a chapter-end "Source anchors" list |
+| b802089 | Step 4d: A1 §2 specialises Ch. 1 Eq. (35) and cites the Ch. 3 §1.2 conditioning table instead of repeating both |
+| 915b0dc | Step 4e: `checks/figures.py` renders three figures (Ch. 6 §3 local problem, Ch. 12 §3 Rayleigh range, A1 §1.2 stability functions) |
+| d4ac945 | Step 4f: predict-then-read callouts in Ch. 2 §5.1, Ch. 3 §5, Ch. 9 §4, Ch. 10 §6.1, Ch. 12 §3 |
 
-Steps 1–3 are complete in draft. Open items: (a) run and promote the Ch. 12 check script, then review Ch. 12–13 for `final`; (b) step 4 writing pass (figures, callouts, question headings, dedupe, anchors to chapter-end boxes, predict-then-run prompts); (c) Julia verification of the renamed scripts (requested from Antigravity, thread t-708c1c4e).
+Steps 1–4 are complete; Ch. 12–13 remain `draft`. Open items: (a) run and promote the Ch. 12 check script, then review Ch. 12–13 for `final`; (b) Julia verification of the renamed scripts (requested from Antigravity, thread t-708c1c4e).
 
 Deferred until a Julia run is available: split `checks/` scripts along the new chapter boundaries (`06-mps-geometry.jl` §5, `08-abelian-symmetry.jl` §4–5, `10-dmrg-linsolve.jl` §8–9 measure Case A material). Prose already cites those transcripts by file and section.
 
