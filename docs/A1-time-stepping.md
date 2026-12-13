@@ -184,7 +184,7 @@ On the imaginary axis, $|R_s(iy)|=1$ identically for every $s$ and $y$. While un
 
 Finally, the denominator of (6) is $\det M(\lambda)$ for the stage block $M(\lambda) = V + \frac{z}{2}S$ of Chapter A2, Eq. (2): a near-singular stage block corresponds directly to a pole of $R_s(z)$, linking stage conditioning (Chapter A2, §1) to time-stepping accuracy.
 
-## 2. The trapezoid operator: Hermitian positive definite, and the shift that keeps it so
+## 2. When is the trapezoid operator HPD, and how well conditioned is it?
 
 Specialising (6) to $s=1$ gives the trapezoid amplification factor on an eigenstate with $z=\Delta\tau(\lambda-s)$:
 
@@ -227,7 +227,7 @@ with $\Delta E=E_{\max}-E_0$. Because $\Delta E$ is extensive for a local Hamilt
 
 At these condition numbers CG is the natural Krylov solver (Chapter 5, §4). The source code nevertheless runs unrestarted GMRES (`src/trapezoid.jl:257-269` passes `updater_kwargs=(; krylovdim, maxiter, tol)` without `isposdef = true`) to share one generic wrapper with the non-normal stage solver. At $\kappa\approx 27$ the overhead is a small constant factor; at large $N\Delta\tau$ ($\kappa\sim 350$ for $N=100, \Delta\tau=10$), GMRES pays $O(k^2)$ orthogonalisation per step and can stall when `krylovdim = 10` falls below $O(\sqrt{\kappa})$, whereas CG stays short-recurrence (benchmarked in Chapter 10, §6.2 and Chapter A3, §6).
 
-## 3. The shift: the safe window, and where the Rayleigh quotient leaves it
+## 3. Which shifts are safe, and when does the Rayleigh quotient leave the window?
 
 The source project supports updating the shift after each step to the Rayleigh quotient of the current state (`docs/trapezoid.md:384,459`):
 
@@ -273,7 +273,7 @@ Realistic product initial states also approach the upper edge early in evolution
 
 Update (12) is therefore safe once $E[\psi]$ approaches $E_0$ or $\Delta\tau$ is small, and unsafe during early large-step relaxation. Furthermore, crossing (13) leaves no warning in the linear-solver residual: an indefinite operator can be solved to tight `tol` while driving the trajectory away from the ground state. Treating (13) as a hard correctness requirement is therefore necessary because no linear solver can compensate for a discretisation-level shift violation.
 
-### 3.1 Dynamic-range cancellation in the right-hand side and distributed MPO shifting
+### 3.1 Why does an unshifted MPO break the trapezoid right-hand side?
 
 Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar to an unshifted Hamiltonian $\hat H$ forces the trapezoid right-hand side $((1 + c E_0)\hat I - c\hat H)|\psi\rangle$ to subtract two $O(c|E_0|)$ vectors on large chains ($E_0 \propto -L$), which both cancels leading digits and inflates QN `densitymatrix` addition traces as $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$. As derived below, that trace inflation discards a fraction $\sim 2\epsilon_{\mathrm{disc}} E_0^2/\sigma_H^2(\tau)$ of cooling directions per substep, accumulating linearly in step count $n$ and reversing convergence order (`n=16 > n=8 > n=4`). Pre-shifting the Hamiltonian MPO directly by absorbing $-E_0/L$ into each single-site identity term, $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, leaves the MPO bond dimension $D_H$ unchanged (Chapter 7, §5) while eliminating $O(c|E_0|)$ bulk cancellation everywhere.
 

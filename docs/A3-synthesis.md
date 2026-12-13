@@ -21,7 +21,7 @@ chapters: "A3"
 
 # A3. Synthesis: solver selection, cost models, and verification
 
-## 1. Three-path solver-selection decision table
+## 1. Which path for which step?
 
 Choosing a propagator depends on three constraints established in Chapters 6–11, A1, and A2: the spectral class of the step operator (Hermitian positive definite vs. non-normal), the step stiffness $z = \Delta\tau\Delta E$, and whether `maxdim` leaves bond headroom above the physical or stage rank. The table below aligns all three production paths across these axes:
 
@@ -36,7 +36,7 @@ Choosing a propagator depends on three constraints established in Chapters 6–1
 | **Shift & stability rule** | Safe window $E_0 \le s < E_0 + 2/\Delta\tau$; $s \ge E_0 + 2/\Delta\tau$ breaks HPD | Shift $s \approx E_0$ centres spectrum without changing stage stability | Shift $s$ scalar-scales norm only; `reverse_step = true` mandatory |
 | **Binding error knob** | $\Delta\tau$ (time error) or `maxdim` / $\sqrt{\texttt{cutoff}}$ (spatial) | `maxdim` (stage bond saturation) + endpoint/node choice (`:hw_auto`, `:modal`, `Radau IIA`) | `maxdim` / `cutoff` (amplified by $e^{+\Delta\tau\lambda_{\max}}$) + small $\Delta\tau$ |
 
-## 2. Failure-mode matrix
+## 2. Which failures are silent in the production stack?
 
 Each row is a way the stack can mislead the user without raising an error or warning:
 
@@ -57,7 +57,7 @@ Each row is a way the stack can mislead the user without raising an error or war
 | 13 | QN runs `12–31×` slower than sequential; `removeqns` crashes | Inspect block dims $\chi_b$ and threading flags | Fragmented $\chi \le 200$ blocks hit task overhead; v0.4.2 `removeqns` namespace bug | Keep `threaded_blocksparse` off for $\chi \le 200$ (`BLAS=1`, `Strided` off); use `MPS([dense(T)...])` | Ch. 8 §5.3; Ch. A3 §8.1 |
 | 14 | Silent uncontracted leg / wrong `cutoff` / crash on `Telum.jl` | Audit contraction legs, `get_lists`, `VectorInterface` | `Base.:*` skips space-mismatched legs; CGTSVD `cutoff` is amplitude ratio; `AbstractTLArray <: AbstractArray` | Use `contract(...; verify_legs=true)`, `get_lists=true` weight formula, and dedicated `VectorInterface` | `../imaginary_time_evo/ref/telum_symmetry_comparison.md` §2.5, §2.7, §4 |
 
-## 3. Tolerance hierarchy
+## 3. In which order do the production tolerances bind?
 
 The five accuracy knobs below are ordered top-down by binding priority: `maxdim` and `cutoff` fix the state-truncation floor, so tightening inner Krylov tolerances (`gmres_tol`, `eigsolve_tol`) below that floor adds matvecs without improving global accuracy.
 
@@ -69,7 +69,7 @@ The five accuracy knobs below are ordered top-down by binding priority: `maxdim`
 | `eigsolve_tol` | local absolute Lanczos tolerance inside `dmrg` | `1e-14` | `1e-10`–`1e-12` | no |
 | `normcutoff` | `applyexp` Lanczos invariant-subspace breakdown $\beta_j$ | `1e-7` | `1e-7` (or `1e-12` if tightening) | only near eigenstates |
 
-## 4. Complete error budget ($\Delta\tau = 0.1$ versus $\Delta\tau = 1.0$)
+## 4. What does the full error budget look like at $\Delta\tau = 0.1$ and $1.0$?
 
 Combining the discretisation, pre-solve, outer-sweep, post-solve/retraction, and inner-Krylov terms across Chapters 6–11, A1, and A2 (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §1.1) yields the per-step global error budget:
 
@@ -96,7 +96,7 @@ Sizing `nsweeps` and `krylovdim` properly targets $\varepsilon_{\mathrm{loc}} \l
 
 Two effects govern how (1) behaves in practice: the largest additive term masks smaller ones, while the third term multiplies sweep truncation by $h\Delta E$ (`:quadrature`) or $e^{+\Delta\tau\lambda_{\max}}$ (TDVP). At small $\Delta\tau = 0.1$, $[p/p]$ stage and TDVP time-discretisation errors sit far below $\sqrt{\texttt{cutoff}} = 10^{-5}$, so SVD truncation (`cutoff` / `maxdim`) sets their accuracy (`7.9e-6`–`1.6e-5`), whereas trapezoid already hits its $O(\Delta\tau^2)$ ceiling (`5.3e-4`). At large $\Delta\tau = 1.0$, trapezoid $O(\Delta\tau^2)$ and $R_1(z)$ errors dominate (`1.15e-1` even at a `5e-13` linear residual), while the $p=4$ `:quadrature` stage step holds $5.0\times 10^{-5}$ accuracy until `maxdim` saturates (where `:modal` suppresses $h\Delta E$ amplification).
 
-## 5. Explicit cost models
+## 5. What does each path cost?
 
 Dense factorisations scale as $O(d^{3N})$ and cap exact references near $N = 12$; the three MPS production paths replace exponential scaling with $O(\chi^3)$ local sweeps, trading per-sweep rank factors ($r_{\mathrm{mode}}^3$ in stage solves) against step order ($O(h^{2p})$) and Krylov recurrence length:
 
@@ -120,7 +120,7 @@ Dense factorisations scale as $O(d^{3N})$ and cap exact references near $N = 12$
   $$
   with short 3-term Lanczos recurrences ($k_{\mathrm{fwd}}, k_{\mathrm{rev}} = O(\sqrt{\Delta\tau\Delta E})$).
 
-## 6. Worked benchmark: one 6-site system through all three paths
+## 6. How do the three paths compare on one 6-site system?
 
 Running the same $N=6$ open Heisenberg chain (starting from a $\tau = 0.25$ evolved Néel state of $\chi_{\mathrm{in}} = 4$, `maxdim = 16`, `cutoff = 1e-10`) through all three production paths at $\Delta\tau = 0.1$ and $\Delta\tau = 1.0$ (`checks/A3-synthesis.jl` §1, §3):
 
@@ -147,7 +147,7 @@ The unified benchmark highlights four operational trade-offs:
 3. **`:hw` and `Radau IIA` remove `:quadrature`'s post-solve overhead.** At $\Delta\tau = 1.0$, `:hw` drops both state error (`5.036e-5 -> 3.865e-5`, matching the `cutoff = 1e-14` limit) and warmed wall time **$5.5\times$** (`110.34 -> 20.06 ms`) by eliminating `apply(H, c0)` and keeping $\chi_{\mathrm{end}} = 8$ instead of $11$; `Radau IIA` improves on GL `:modal` by **$42\times$** (`5.490e-3 -> 1.288e-4`) at identical cost (`20.81 ms`).
 4. **TDVP vs. Stage depends on bond headroom.** At $N=6$ with `maxdim = 16`, TDVP reaches exact rank $\chi = 8$ and achieves `7.94e-8` at $\Delta\tau = 1.0$ ($426$ local matvecs vs. $272$ stage matvecs at $\chi_{\mathrm{stage}} = 13$). On stiff large-$N$ logarithmic grids where `maxdim` truncates, TDVP suffers reverse-step amplification while `:hw_auto` / `Radau IIA` stage stepping stays stable (Chapter A2, §4.4; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`).
 
-## 7. Three-pillar convergence and falsification protocol
+## 7. How is a production run certified?
 
 Energy convergence $\Delta E$ alone cannot certify an imaginary-time MPS run. Production trajectories should be verified against all three checks (`checks/A3-synthesis.jl` §2):
 
@@ -155,7 +155,7 @@ Energy convergence $\Delta E$ alone cannot certify an imaginary-time MPS run. Pr
 2. **Truncation-floor tightening (`cutoff` $10^{-10} \to 10^{-14}$).** Re-run critical panels at tighter `cutoff`. At `maxdim = 16`, tightening `cutoff` from `1e-10` to `1e-14` drives `stage_res` down six orders of magnitude (`6.863e-7` to `8.298e-13`, $\chi_{\mathrm{stage}} = 14/16$) while `state_err` drops by only 23% (`5.036e-5` to `3.862e-5`), confirming that time-discretisation error rather than SVD truncation now dominates.
 3. **Direct residuals alongside $\sigma_H^2$.** Record local Krylov convergence (`info.converged`) and direct residuals $\|b - \hat A x\|_2 / \|b\|_2$ or $\|\hat H\psi - E\psi\|_2$ instead of relying on variance alone. On converged $N=6$ DMRG (`maxdim=16, cutoff=1e-14`), $|E - E_0| = 3.109\times 10^{-15}$ and the direct residual is $9.705\times 10^{-15}$, whereas $\sqrt{\sigma_H^2} = 7.300\times 10^{-8}$ stalls seven orders higher at its $\sqrt{\varepsilon_{\mathrm{mach}}}$ cancellation floor.
 
-## 8. Evidence-anchored recommendations
+## 8. Which settings should change?
 
 Every recommendation below is strictly conditional on the measured results of Chapters 6–11, A1, and A2:
 
@@ -169,7 +169,7 @@ Every recommendation below is strictly conditional on the measured results of Ch
 | one-site / two-site TDVP | `reverse_step = true` | Keep `true`; cap $\Delta\tau$ under active `cutoff` and $\Delta\tau\Lambda \lesssim O(10)$ | `false` blows up ($1.15\times 10^{10}$); `true` amplifies SVD error by $e^{+\Delta\tau\lambda_{\max}}$ and hits tangent-splitting stiffness at $\Delta\tau\Lambda \gg 1$ (Ch. 11 §3–§4, §6) |
 | QN threading & conversion | default / `removeqns` | Sequential QN (`BLAS=1`, `Strided` off) for $\chi \le 200$; convert via `MPS([dense(T)...])` | Threaded QN is `12–31×` slower at $\chi \le 200$ while sequential QN is `4.5×` faster than dense; v0.4.2 `removeqns(::MPS)` throws `MethodError` (Ch. 8 §5.3; §8.1) |
 
-### 8.1 Current linear-solver call-site settings
+### 8.1 What do the call sites use today?
 
 | setting | trapezoid (`src/trapezoid.jl:201-278`) | stage (`src/spectral.jl:700-725`) |
 |---|---|---|
@@ -182,7 +182,7 @@ Every recommendation below is strictly conditional on the measured results of Ch
 
 In `src/spectral.jl:708`, `gmres_tol` is exposed as a keyword argument, though its default remains `1e-12` rather than `1e-6`–`1e-8` calibrated to (4).
 
-### 8.2 White-box reference solver and delegation equivalence
+### 8.2 Does the library match the white-box reference solver?
 
 Before delegation to `ITensorMPS.linsolve`, `src/trapezoid.jl` ran a from-scratch two-site/one-site DMRG-GMRES engine now preserved as a white-box reference in `../imaginary_time_evo/ref/custom_linsolver.md` (`ref/custom_linsolver.jl`). Both implementations solve the identical problem $(a_0\hat I + a_1\hat H)|x\rangle = |b\rangle$, mapping one-to-one across every algorithmic stage:
 
@@ -208,7 +208,7 @@ Production runs therefore disable block-sparse threading by default (`BLAS.set_n
 
 **TDVP splitting stiffness on the production chain.** On the $L = 100$ Heisenberg chain ($\Lambda \approx 68.9$), two-site TDVP error jumps from $\sim 10^{-3}$ at $\Delta\tau = 1.0$ to $0.27\text{–}0.64$ at $\Delta\tau = 2.0$ ($\Delta\tau\,\Lambda \approx 138$; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`, §3.2; mechanism in `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.1, and Chapter 11, §6), which is why the logarithmic grid hands stiff panels to the Padé / Radau IIA steppers. The benchmark scripts run the merged `ITensorMPS.tdvp` with `nsite = 2`, `reverse_step = true`, `maxdim = 200`, `cutoff = 1e-10` (`../imaginary_time_evo/scripts/compare_heisenberg.jl:20-29`).
 
-## 9. What the stack does well, and open questions
+## 9. What works well, and what is open?
 
 **Strengths:**
 - HPD trapezoid sweeps converge in 1 sweep at $c\Delta E \approx 41.5$ (Chapter 10, §4).

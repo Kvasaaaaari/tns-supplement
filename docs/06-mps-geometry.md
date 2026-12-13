@@ -22,7 +22,7 @@ chapters: "6"
 
 # 6. MPS/MPO geometry: gauge, subspaces, and entanglement
 
-## 1. MPS/MPO representation and baseline costs
+## 1. What does an MPS store, and what does applying an MPO cost?
 
 A chain of $N$ sites with local physical dimension $d$ ($d=2$ for spin-$1/2$) spans a Hilbert space $\mathbb C^{d^N}$ whose direct representation scales exponentially in $N$. A matrix product state (MPS) parameterises a vector $|\psi\rangle \in \mathbb C^{d^N}$ as a contraction of $N$ order-three (boundary order-two) site tensors $A_k^{s_k}\in\mathbb C^{\chi_{k-1}\times \chi_k}$ with $\chi_0=\chi_N=1$ and bond dimensions $\chi_k\le\chi$:
 
@@ -44,7 +44,7 @@ with local MPO tensors $W_k\in\mathbb C^{w_{k-1}\times d\times d\times w_k}$ and
 
 Applying an MPO of bond dimension $w$ directly to an MPS of bond dimension $\chi$ produces an unrounded MPS of bond dimension $w\chi$ in $O(N w\chi^2 d^2)$ flops, and compressing it back to $\chi$ by sequential SVD truncation (`apply(..., alg="densitymatrix")`) costs $O(N w^3\chi^3 d)$ flops while adding rounding error on every operator application. Avoiding repeated global MPO-MPS compression is why Chapters 9–11 project the global problem onto local one- or two-site subspaces and sweep bond by bond.
 
-## 2. Gauge freedom and the three geometric spaces
+## 2. Why fix the gauge, and which three spaces does a sweep move in?
 
 An MPS tensor chain (1) is only defined up to invertible $\chi_k\times\chi_k$ gauge matrices $X_k$ inserted on each bond,
 
@@ -71,7 +71,7 @@ Part III solvers differ in which local search directions they explore and whethe
    where $P_i^{(1)}$ projects onto variations of the single-site tensor at site $i$ ($\dim = \chi_{i-1} d \chi_i$) and $P_i^{(0)}$ projects onto the gauge-redundant zero-site bond space at bond $i$ ($\dim = \chi_i^2$). This tangent space governs 1-site alternating least squares and 1-site TDVP (Chapter 11).
 3. **The two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_{i,i+1}^{(2)})$.** Holding sites $1\dots i-1$ and $i+2\dots N$ fixed and varying the joint two-site tensor $\theta \in \mathbb C^{\chi_{i-1}\times d\times d\times \chi_{i+1}}$ spans a linear space of dimension $\chi_{i-1} d^2 \chi_{i+1} > \dim T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$. Because $V_{i,i+1}$ reaches outside $\mathcal M_{\boldsymbol\chi}$ (adding directions of bond rank up to $\min(\chi_{i-1}d, d\chi_{i+1})$), solving on $V_{i,i+1}$ must be followed by a truncated SVD **retraction** back onto $\mathcal M_{\boldsymbol\chi}$. This two-site subspace plus SVD retraction drives `linsolve` (Chapter 10), `dmrg` (Chapter 9), and 2-site TDVP (Chapter 11).
 
-## 3. The projected local problem (`ProjMPO` and `ProjMPS`)
+## 3. What local problem does each bond solve?
 
 Holding the orthonormal left and right blocks fixed reduces a $d^N$-dimensional global equation to a local problem on bond $(i, i+1)$ of dimension $\chi_{i-1} d^2 \chi_{i+1}$. In mixed-canonical gauge with orthogonality centre on sites $(i, i+1)$, the two-site trial state is linear in $\theta \in \mathbb C^{\chi_{i-1} d^2 \chi_{i+1}}$:
 
@@ -149,7 +149,7 @@ Four error sources enter along this loop:
 | 3 | 4 | SVD bond retraction (`cutoff`, `maxdim`) | amplitude $\sqrt{\texttt{cutoff}}$, or $\chi$ tail | Ch. 2 §7; Ch. 10 §5 |
 | 4 | 1 | gauge drift over sweeps | grows with non-isometry $\|L^*L-I\|, \|RR^*-I\|$ | §2 ($\sim 10^{-15}$ per centre move) |
 
-## 4. Conditioning of the projected problem
+## 4. Is the local problem better or worse conditioned than the global one?
 
 Local Krylov convergence on each bond depends on whether projecting $\hat A$ onto $V_{i,i+1}$ worsens its condition number. When $\hat A$ is Hermitian with eigenvalues $\lambda_1 \le \cdots \le \lambda_M$ (e.g. the class-L+ operator $\hat A = \hat I + c(\hat H - E_0)$ of Chapter 1, Eq. (33)) and $Q\in\mathbb C^{M\times n}$ is an orthonormal basis for the local subspace ($Q^*Q = I_n$), Cauchy–Poincaré subspace interlacing (Chapter 4, Eq. (6)–(8)) confines the Ritz values $\theta_j$ of $A_{\mathrm{loc}} = Q^*\hat A Q$ to $[\lambda_1, \lambda_M]$:
 
@@ -176,7 +176,7 @@ The isometric projection stays better conditioned than $\hat A$ on every bond, r
 
 By contrast, a **non-normal class-L~ operator** has no interlacing guarantee: because its eigenvectors are non-orthogonal, a Galerkin projection $Q^*\hat M Q$ need not preserve spectral radius, field-of-values positivity, or $\kappa_2$ monotonicity, and truncating $\chi$ can push local pseudospectral sensitivity above that of the global operator.
 
-## 5. Sweep truncation mechanics and auxiliary-leg operators
+## 5. How does truncation accumulate over a sweep?
 
 Although an SVD at the orthogonality centre is Eckart–Young optimal for a single bond, a full sweep truncates $N-1$ bonds sequentially and obeys Oseledets' quasi-optimality bound rather than single-bond optimality (Chapter 2, Eq. (7) and §7). In `ITensorMPS`, `replacebond!` (`src/solvers/sweep_update.jl:330-390`) splits $\theta_{\mathrm{new}}$ by `svd` (LAPACK `gesdd` by default, falling back to `gesvd` at `NDTensors/src/linearalgebra/linearalgebra.jl:91-100`), keeps at most `maxdim` singular values, and drops the tail whose squared weight satisfies $\sum_{j>\chi}\sigma_j^2 \le \texttt{cutoff}\sum_j \sigma_j^2$, yielding
 
@@ -187,7 +187,7 @@ $$
 
 Here `maxtruncerr` returned by `sweep_update` records only the largest discarded squared-weight ratio on a single bond. Because it omits the $\sqrt{N-1}$ accumulation and square-root amplitude scaling, `maxtruncerr` can sit orders of magnitude below the recomputed global state error $\|\psi_{\mathrm{new}} - \psi_{\mathrm{exact}}\|_2$.
 
-### 5.1 Auxiliary-leg Kronecker-sum operators: block-MPO channels and component rank
+### 5.1 How is a block operator $A\otimes I+B\otimes H$ stored, and what does it cost?
 
 Several client problems couple a small dense $p\times p$ structure to the many-body operator: block systems $\hat M=\hat A\otimes\hat I+\hat B\otimes\hat H_s$ with $\hat A,\hat B\in\mathbb C^{p\times p}$, which arise from implicit Runge–Kutta stage systems, multi-target or multi-frequency correction vectors, and block right-hand sides. A standard 1D two-site sweep solves such a system unchanged if the $p$ components are packed into one extended $(L+1)$-site MPS with a $p$-dimensional auxiliary index at position 0 (`[Aux, Site 1, ..., Site L]`):
 
@@ -223,7 +223,7 @@ Two generic consequences follow for truncation on the extended chain. First, one
 
 
 
-## 6. Entanglement along an imaginary-time projection
+## 6. How much entanglement does a projection build up?
 
 The open spin-$1/2$ antiferromagnetic Heisenberg chain is a critical $c=1$ $SU(2)_1$ Luttinger liquid with spinon velocity $v = \pi J / 2$ ($J=1$). Starting from the unentangled $S^z=0$ Néel product state ($\chi = 1$, $S_1(0) = 0$), imaginary-time evolution $e^{-\tau(\hat H - E_0)}|\psi_{\text{Néel}}\rangle$ crosses three entanglement regimes:
 
@@ -250,7 +250,7 @@ Measured ground-state midpoint entropies at `cutoff = 1e-12` (`checks/06-mps-geo
 
 Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ converges smoothly to $0.088, 0.110, 0.123, 0.130, 0.135$, and along the $N=12$ trajectory $S_{1/2}$ grows monotonically alongside $\chi_{\max} = 5 \to 32$, confirming polynomial bond growth and critical $c=1$ scaling.
 
-## 7. Stale projection caches
+## 7. When do cached environments go stale?
 
 `ProjMPO` and `ReducedConstantTerm` / `ProjMPS` cache the left and right environments $L_i, R_{i+1}$. A cache is valid *only* for the MPS state and centre position at which it was built. If a site tensor changes without invalidating the environment on that side (`makeL!`/`makeR!`, `reducedlinearproblem.jl:45-59`), then $P^*\hat H P$ corresponds to a stale state rather than the current iterate: the local Krylov solve still converges to `tol`, so local residual diagnostics report success while the global energy stalls. Correctness requires invalidating or rebuilding the environment on every modified side immediately after `replacebond!`.
 

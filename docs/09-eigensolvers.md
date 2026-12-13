@@ -21,7 +21,7 @@ chapters: "9"
 
 # 9. Eigensolvers: DMRG as alternating Rayleigh–Ritz
 
-## 1. The eigenproblem in the stack
+## 1. What does a DMRG sweep solve at each bond?
 
 Ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ serve three purposes in a tensor-network workflow: they fix spectral shifts for other solvers (with $s = E_0$ the shifted operator $\hat I + c(\hat H - s)$ is HPD for every $c > 0$, Chapter 3, §1.2), they normalise projected trajectories, and they provide reference energies for benchmarks. Because exact diagonalisation in $\mathbb C^{2^N}$ becomes infeasible beyond $N \approx 12$ (and matrix-free sector Lanczos beyond $N \approx 24$), practical calculations delegate ground-state extraction to alternating two-site Rayleigh–Ritz sweeps via `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
 
@@ -117,11 +117,11 @@ computed by exact MPO apply (`apply(H, ψ; alg="naive", truncate=false)`), `dire
 
 At `N = 8, maxdim = 64, cutoff = 1e-14`, the variance cancels completely to `0.00` while the true direct residual is $3.21\times 10^{-11}$ (energy error $4.44\times 10^{-15}$); at `N = 10, maxdim = 64`, $\sqrt{\sigma_H^2} = 2.15\times 10^{-7}$ overstates the true direct residual $4.75\times 10^{-11}$ by more than $4500\times$.
 
-## 5. Davidson: not in the stack
+## 5. Why is Davidson not needed at the bond level?
 
 DMRG is often compared to Davidson's method on the MPS manifold because both solve projected eigenproblems sequentially. Neither `ITensorMPS 0.4.2` nor `KrylovKit 0.10.4` implements a Davidson solver: `ITensorMPS.dmrg` calls `KrylovKit.eigsolve` (`KrylovKit/src/eigsolve/lanczos.jl`, plain Hermitian Lanczos). Davidson replaces Lanczos's unpreconditioned Krylov subspace with diagonal preconditioning $(D_{\mathrm{loc}} - \theta I)^{-1} r$, which pays off for global sparse-matrix diagonalisation where matrix-vector products are expensive and dozens of vectors would otherwise be needed. Inside a two-site DMRG sweep, three unpreconditioned Lanczos vectors already converge below the sweep truncation floor (§2), so adding a preconditioner has nothing to accelerate.
 
-## 6. Matrix-free $S^z = 0$ scaling benchmark ($N = 16, 20$)
+## 6. Does the picture hold at $N = 16, 20$?
 
 Beyond exact dense checks at $N \le 12$, scaling at $N=16$ and $N=20$ can be verified against a matrix-free Lanczos solver in the $S^z = 0$ symmetry sector ($\dim = \binom{N}{N/2} = 12\,870$ at $N=16$ and $184\,756$ at $N=20$). Using bit-packed `UInt32` basis states and `KrylovKit.eigsolve(..., 2, :SR; tol=1e-12)` (`checks/09-eigensolvers.jl` §5) yields both $E_0$ and the triplet-sector first excitation $E_1$, hence the exact spectral gap $\lambda_2 - \lambda_1$, the spectral width $\Delta E = (N - 1)/4 - E_0$ (using the exact ferromagnetic top eigenvalue $E_{\max} = (N-1)/4$), and the condition numbers of the shifted operator (Chapter 1, Eq. (34)):
 

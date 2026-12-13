@@ -21,7 +21,7 @@ chapters: "7"
 
 # 7. MPO construction as low-rank operator compression
 
-## 1. Symbolic operator sums and naive automata
+## 1. Why is a naive operator automaton too large?
 
 A local or long-range many-body Hamiltonian is supplied symbolically as a sum of $K$ operator strings,
 
@@ -38,7 +38,7 @@ In `ITensorMPS 0.4.2` (`src/opsum_to_mpo/opsum_to_mpo_generic.jl:167-290`), comp
 
 Rather than instantiating the full $O(K)$ automaton and compressing afterward, `ITensorMPS` performs low-rank SVD compression **on the fly** at every bond.
 
-## 2. Bipartite-cut on-the-fly SVD (`svdMPO`)
+## 2. How does bipartite SVD compress an MPO bond by bond (`svdMPO`)?
 
 At each bond $(n-1, n)$, `svdMPO` (`ITensorMPS/src/opsum_to_mpo/opsum_to_mpo.jl:5-143`) reduces the crossing terms to a scalar bipartite coefficient matrix and compresses it by truncated SVD (Chapter 2, §4):
 
@@ -72,7 +72,7 @@ At each bond $(n-1, n)$, `svdMPO` (`ITensorMPS/src/opsum_to_mpo/opsum_to_mpo.jl:
 
 Across every profile and cutoff, `svdMPO` reproduces $D = 2 + r$ to the exact integer, collapsing $100$ midpoint-crossing terms to $3$–$6$ active channels.
 
-## 3. Abelian sector-partitioned compression (`qn_svdMPO`)
+## 3. What changes with conserved charges (`qn_svdMPO`)?
 
 When `sites` carry Abelian quantum numbers (Chapter 8), every operator string has a unique **additive** charge transfer across bond $(n-1, n)$ (`ITensorMPS/src/opsum_to_mpo/opsum_to_mpo_qn.jl:5-256`):
 
@@ -91,7 +91,7 @@ Because terms with different left charges cannot interfere linearly inside $M^{(
 
 with zero cross-sector mixing. For nearest-neighbour spin-$1/2$ Heisenberg ($U(1)_{S^z}$), the three active crossing operators $\hat S^z$, $\hat S^+$, $\hat S^-$ sit in separate charge blocks $q \in \{0, +2, -2\}$, yielding $r_0 = r_{+2} = r_{-2} = 1$ and exact Abelian bond dimension $D = 2 + 3 = 5$.
 
-## 4. Local optimality limits, scale traps, and control-theoretic compression
+## 4. Where does per-bond SVD compression fail?
 
 Although `svdMPO` and `qn_svdMPO` are fast and exact for small-rank local models, performing **independent** relative-cutoff SVDs on individual bond matrices $M^{(n-1)}$ suffers from two structural limitations rooted in numerical linear algebra:
 
@@ -109,7 +109,7 @@ As $N \to \infty$, naive Frobenius MPO truncation increasingly weights the exten
 - **Symbolic FSM deparallelisation and delinearisation (Hubig, McCulloch & Schollwöck 2017):** merges proportional rows/columns exactly before rescaled SVD compression, avoiding scale distortion on exact symbolic sums.
 - **Local MPO canonical form and balanced truncation (Parker, Cao & Zaletel 2020):** separates the upper-triangular extensive Jordan block from the strictly active block in an "almost Schmidt" canonical gauge and compresses the active block via balanced truncation (generalising Kung's control-theoretic algorithm), giving intensive error bounds independent of $N$.
 
-## 5. Minimal-rank structured MPOs for common models
+## 5. What are the minimal MPO bond dimensions of common models?
 
 Across common benchmark models, exact Abelian `qn_svdMPO` bond dimensions compare with the non-Abelian $SU(2)$ minimal bond dimensions (derived in Chapter 12, §4) as follows (`checks/output/07-mpo-compression.txt`, §1):
 

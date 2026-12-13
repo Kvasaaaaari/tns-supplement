@@ -21,7 +21,7 @@ chapters: "8"
 
 # 8. Abelian symmetry protection and block-sparse tensor linear algebra
 
-## 1. The Abelian QN data model and flux conservation
+## 1. How does a block-sparse tensor encode a conserved charge?
 
 Symmetry protection in `ITensors 0.9.32` is **structural**, enforced by the block-sparse tensor type rather than by post-hoc numerical projection. It covers commuting **Abelian** symmetries ($U(1)$ integer charges and $\mathbb Z_m$ modular charges, up to `maxQNs = 4` named components per `QN`):
 
@@ -36,7 +36,7 @@ $$
 
 Every non-zero block of a valid block-sparse `ITensor` shares one constant flux `flux(T)` (verified by `checkflux(T)`). Calling `ITensor(QN(), inds...)` pre-allocates all zero-flux blocks (and errors if none exist, `ITensors/src/qn/qnitensor.jl:158-166`), whereas `ITensor(inds::QNIndices)` returns an `emptyITensor` (`nnzblocks = 0`, `flux === nothing`) whose flux is fixed dynamically by its first `setindex!` write. All symmetry-forbidden blocks are **structurally absent** from storage (`nzblocks(T)`), so neither contractions nor decompositions ever touch forbidden amplitudes.
 
-## 2. Structural protection rules and arrow algebra
+## 2. Which operations does the library guard, and how?
 
 Five runtime checks enforce algebraic closure across tensor operations (`ITensors/src/indexset.jl`, `itensor.jl`, `qn/qnindex.jl`, `qn/qnitensor.jl`, `symmetrystyle.jl`):
 
@@ -53,7 +53,7 @@ Five runtime checks enforce algebraic closure across tensor operations (`ITensor
 1. **Overlap-environment arrows (`ref/custom_linsolver.md`, §5.1).** Forming the projected right-hand side $b_{\mathrm{loc}} = P^*|b\rangle$ in Chapter 6 (§3) contracts ket tensors $x^{[j]}$ with conjugated fixed target tensors $b^{[j]}$. On dense tensors, plain `conj(b[j])` works; on QN tensors it leaves arrows unchanged and fails contraction immediately. Priming only the virtual link and applying `dag`—`Lb = Lb * x[j] * dag(prime(b[j], "Link"))`, followed by an outer `dag(...)` on the assembled two-site contraction—opposes every contracted arrow while returning $b_{\mathrm{eff}}$ with the **identical** open arrows as $\Theta$, allowing `Θ - b_eff` inside GMRES with exact overlap parity $|\langle x|b\rangle - \langle\Theta|b_{\mathrm{eff}}\rangle| = 0.00$ (`checks/output/08-abelian-symmetry.txt`, §2).
 2. **Why shifted right-hand sides fall back to `alg = "densitymatrix"`.** Contrary to informal folklore, `+(ψ₁, ψ₂; alg = "directsum")` (`ITensorMPS/src/abstractmps.jl:1463-1495`) *does* work on QN MPSs whenever both inputs carry identical bond-arrow orientations (verified on `+(ψ, ψ; alg = "directsum")`). It fails for a right-hand side such as $(a\hat I - c\hat H)|\psi\rangle$ because `ψ` and `Hψ = apply(H, ψ; alg = "densitymatrix")` can carry opposite link directions (`In` vs. `Out` on bond 1), forcing the fallback to density-matrix addition (§5.2).
 
-## 3. Block-sparse decompositions, truncation, and multiplet safety
+## 3. What do decompositions and truncation look like block by block?
 
 Block-sparse factorisations operate strictly within non-zero symmetry blocks without dense expansion (`NDTensors/src/blocksparse/linearalgebra.jl`):
 
@@ -69,7 +69,7 @@ dropping any block with $r_b = 0$ and building the new virtual bond index exclus
 
 **Multiplet slicing vs. sector protection.** Chapter 2 (§5.1) showed that slicing *inside* a degenerate multiplet ($\delta = \sigma_k - \sigma_{k+1} = 0$) amplifies $O(10^{-16})$ roundoff to $O(\sqrt{\texttt{cutoff}})$. On an $N = 8$ singlet-dimer state evolved by two steps of $(\hat I - 0.15\hat H)$ (`checks/output/08-abelian-symmetry.txt`, §3), perturbing the dense centre two-site tensor by two independent $O(10^{-15})$ perturbations and cutting inside an exact degenerate multiplet ($k = 2$, $\sigma_2 = 4.706\times 10^{-2}$) yields $\|\Delta\Theta\|_F = 6.552\times 10^{-2}$ (a $13$-order jump!), whereas keeping complete symmetry blocks under QN block-sparse SVD at `cutoff = 1e-14` holds $\|\Delta\Theta\|_F = 6.860\times 10^{-15}$ with exact `flux = QN("Sz", 0)`. Note that Abelian $U(1)$ still allows intra-$S^z$ multiplet slicing when multiple $SU(2)$ total-spin multiplets share the same $S^z$ sector; full multiplet indivisibility requires non-Abelian $SU(2)$ (Chapter 12).
 
-## 4. MPS/MPO flux topology and fermionic grading
+## 4. Where does the total charge live in an MPS, and how are fermions handled?
 
 In a QN MPS (`ITensorMPS/src/mps.jl:347-370`, `abstractmps.jl:2362-2369`), virtual bond $j$ appears as `l[j]` in site $j$ and `dag(l[j])` in site $j + 1$, giving opposite arrows on every contraction. For a product state `MPS(sites, states)`, cumulative left charges fix each bond sector:
 
@@ -88,9 +88,9 @@ For a QN MPO (`ITensorMPS/src/mpo.jl`), site $j$ carries `(dag(l[j-1]), dag(s_j)
 
 **Fermionic grading (`ITensors/src/fermions/fermions.jl`).** Fermionic anticommutation signs are decoupled from the Abelian block structure via negative-modulus QNs (`Electron` sites carry `QN(("Nf", n, -1), ("Sz", ±1))`, verified in §6). `fparity(qn)` sums fermionic charges mod 2, and `NDTensors.permfactor` computes parity-odd permutation signs—but only when `ITensors.enable_auto_fermion()` or `with_auto_fermion()` is turned on; **`using_auto_fermion()` defaults to `false`**, leaving spin chains unaffected and requiring `Op("F", n)` Jordan–Wigner strings in standard fermionic MPOs (Chapter 7, §2).
 
-## 5. QN mechanics and runtime pitfalls
+## 5. Which runtime pitfalls remain?
 
-### 5.1 Auxiliary indices in the trivial sector and insertion-order MPO layout
+### 5.1 How does an auxiliary index stay block-sparse?
 
 Extending a block-sparse solver to an auxiliary-leg Kronecker-sum operator (Chapter 6, §5.1) without losing block sparsity relies on three low-level `ITensors` invariants:
 
@@ -98,7 +98,7 @@ Extending a block-sparse solver to an auxiliary-leg Kronecker-sum operator (Chap
 2. **Insertion-order preservation in the block MPO:** each physical link is built as `Index(vcat([QN() => 1], space(aH)), "Link,l=$j"; dir = dir(aH))`. Because `Index(::QNBlocks)` stores blocks in **exact insertion order without merging duplicate QNs** (`ITensors/src/qn/qnindex.jl:128-133`), the prepended identity channel remains permanently at index `1` and Hamiltonian channel `a` at `1 + a`.
 3. **Zero-skipping `setindex!` and arrow-consistent slicing:** every assignment into `ITensor(QN(), inds...)` is guarded with `iszero(val) || ...` so forbidden blocks are never written; extracting component $m$ contracts `onehot(dag(t) => m)` to oppose the auxiliary index's `Out` arrow.
 
-### 5.2 Cancellation in compressed MPS sums under a relative cutoff
+### 5.2 Why can a compressed MPS sum lose most of its signal?
 
 Because opposing link arrows can force an MPS sum $|\psi_1\rangle+|\psi_2\rangle$ onto `alg = "densitymatrix"` (§2), `ITensorMPS` (`abstractmps.jl:1424-1449`) builds each bond reduced density matrix as an **incoherent** sum $\rho = \operatorname{Tr}_L(\rho_1)+\operatorname{Tr}_L(\rho_2)$, without the cross terms that encode cancellation between the summands. Its trace is $\|\psi_1\|^2+\|\psi_2\|^2$, not $\|\psi_1+\psi_2\|^2$. A relative discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$ is applied to that inflated trace, so the fraction of the true sum that truncation may discard is
 
@@ -109,7 +109,7 @@ $$
 
 When the summands are large and nearly cancel, (4) can approach or exceed one even at a tight `cutoff`, and the lost fraction does not shrink with the size of the summands. Tightening `cutoff` by the trace ratio only treats the symptom; the cure is to avoid forming the cancelling pair at all, for example by absorbing a large scalar offset into the operator's MPO instead of adding it as a separate term (Chapter 7, §5).
 
-### 5.3 Block-sparse multithreading anti-scaling and upstream library gotchas
+### 5.3 Why does block-sparse threading slow small bonds down?
 
 Three operational pitfalls govern QN performance and interoperability in `ITensors 0.9.32` / `ITensorMPS 0.4.2`:
 

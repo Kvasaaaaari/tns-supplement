@@ -21,7 +21,7 @@ chapters: "11"
 
 # 11. Krylov exponentiation and TDVP
 
-## 1. The exponential as a primitive
+## 1. How accurate is a Krylov exponential?
 
 Implicit rational propagators turn every step into class-L+ or class-L~ sweep solves (Chapter 10), and high-order collocation additionally pays the auxiliary-leg cost of Chapter 6, §5.1. Krylov exponentiation avoids linear solves altogether by applying the matrix exponential directly to $|x(t)\rangle \in \mathbb C^{d^N}$ under the shifted Hermitian generator $\hat A = -(\hat H - s\hat I)$:
 
@@ -66,7 +66,7 @@ Three small-scale tests confirm (2)–(3) (`checks/11-tdvp.jl` §§5–6):
 
 Five vectors fail to converge (`info.converged = 0`), yet `exponentiate` still returns silently; ten vectors reach machine precision. Just as in `linsolve` (Chapter 10), `ITensorMPS.tdvp` discards `info`.
 
-## 2. 1-site versus 2-site TDVP and the projector-splitting loop
+## 2. How do one-site and two-site TDVP differ?
 
 Applying $e^{-\Delta\tau\hat H}$ directly to an MPO/MPS is infeasible at large $N$ because the exponential of a local Hamiltonian is dense in bond dimension. The time-dependent variational principle (TDVP; Haegeman et al. 2016) projects the imaginary-time ODE onto the 1-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ of Chapter 6 Eq. (4):
 
@@ -96,7 +96,7 @@ Here $H_{\mathrm{eff}}^{(k)} = (P^{(k)})^* \hat H_s P^{(k)}$ (so $A_{\mathrm{eff
 
 A symmetric forward–backward sweep with half-steps $\Delta\tau/2$ yields second-order Strang splitting $O(\Delta\tau^2)$ (or exact evolution whenever $\mathcal M_{\boldsymbol\chi}$ contains the trajectory).
 
-## 3. Reverse step in imaginary time: over-integration vs. truncation amplification
+## 3. What does the backward step do in imaginary time?
 
 In imaginary time, the backward step $e^{+\Delta\tau H_{\mathrm{eff}}}$ behaves like inverse diffusion, which can make disabling `reverse_step` look attractive. Testing on the 6-site Heisenberg chain at $\chi = 8$ (exact full Hilbert space, isolating splitting and reverse-step effects with zero spatial projection error; `checks/11-tdvp.jl` §1) shows why `reverse_step = true` is mandatory:
 
@@ -120,7 +120,7 @@ This produces a tight constraint on imaginary-time TDVP:
    $$
    Once $\Delta\tau\lambda_{\max} \gtrsim \tfrac{1}{2}|\ln\texttt{cutoff}|$, the amplified product $e^{+\Delta\tau\lambda_{\max}}\sqrt{\texttt{cutoff}}$ reaches $O(1)$ and destabilises 2-site imaginary-time TDVP (§4).
 
-## 4. Truncation and reverse-step amplification
+## 4. How much can the backward step amplify truncation error?
 
 We isolate rank saturation first on the $N=6$ chain evolved to $\tau = 2.0$ at $\Delta\tau = 0.125$ ($16$ steps; `checks/11-tdvp.jl` §3):
 
@@ -140,7 +140,7 @@ At $\chi = 8$ (exact space), step-size refinement $\Delta\tau \in \{0.5, 0.25, 0
 
 At $N=6$, 1-site QR cannot expand $\chi$ beyond $4$, so its projection error grows smoothly (`1.14e-5 -> 3.47e-3`). Meanwhile, under active truncation (`cutoff = 1e-6`) in 2-site TDVP, doubling $\Delta\tau$ from $0.5$ to $1.0$ nearly **doubles** the error (`4.81e-4 -> 9.31e-4`) even though $\chi$ grew from $4$ to $5$, directly reflecting the $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ amplification (5) of forward SVD truncation residuals.
 
-## 5. Backends, `normcutoff`, and the `ITensorTDVP` version split
+## 5. Which backend, and which `normcutoff`?
 
 `ITensorMPS.tdvp` supports two local exponential backends (`tdvp.jl:55-100`):
 
@@ -149,7 +149,7 @@ At $N=6$, 1-site QR cannot expand $\chi$ beyond $4$, so its projection error gro
 
 For version provenance, standalone `ITensorTDVP` releases targeted `ITensors 0.6.23`, whereas this review runs the merged `ITensorMPS.tdvp` in `ITensorMPS 0.4.2` / `ITensors 0.9.32`.
 
-## 6. Three-term error decomposition and comparison to Padé steps
+## 6. How does the TDVP error decompose?
 
 Combining the local Krylov error (3), projector-splitting error, and SVD truncation (Chapter 6, Eq. (9)) gives the per-step TDVP error decomposition:
 

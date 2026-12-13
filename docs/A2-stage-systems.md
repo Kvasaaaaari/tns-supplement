@@ -21,7 +21,7 @@ chapters: "A2"
 > [!note] Where this chapter sits
 > Chapter A1 established the implicit imaginary-time propagators: the $[1/1]$ Padé trapezoid rule (Hermitian positive definite for $s < E_0 + 2/\Delta\tau$) and the $[p/p]$ Padé Gauss–Legendre collocation scheme (plus the $L$-stable Radau IIA variant). This chapter analyses the non-normal collocation stage operator (synthesised alongside the HPD trapezoid and TDVP paths in Chapter A3, §1): its complex spectrum, exact tridiagonal Legendre modal form $\tilde S = V^{-1}S$ and $W$-metric vs. Euclidean coercivity, why complex eigendecomposition, Real Schur (`:schur`), and stage normal equations fail, and how `:quadrature`, Hairer–Wanner (`:hw`), `:modal`, and Radau IIA endpoint completions separate $h\Delta E$ post-solve amplification from asymptotic $L$-damping.
 
-## 1. The stage system: non-normality, modal preconditioning, and $B^{1/2}$ coercivity
+## 1. What kind of operator is the stage system?
 
 Unlike the Hermitian trapezoid step of Chapter A1 Eq. (1), the $p$-stage Gauss–Legendre collocation step couples all $p$ stages across a stiff panel ($h\Delta E \gg 1$) through a non-normal matrix, ruling out every solver that relies on real spectra. The unpreconditioned collocation matrix of Chapter A1, Eq. (2) on a panel of width $h$ (with $c=h/2$ and shift $s$) is the Kronecker sum
 
@@ -76,7 +76,7 @@ For every $\lambda\ne s$, complex conjugate eigenvalue pairs sit in both half-pl
 
 Indefiniteness therefore belongs to the unweighted coordinate basis rather than the collocation method itself: in $\hat K$, the field of values $W(\hat K)$ excludes $0$, guaranteeing convergence of restarted GMRES at any restart length (Chapter 5, Eq. (11)). Production `src/spectral.jl` does not adopt $\hat K$ because reweighting the stage leg by $\sqrt{b_j}$ distorts the unweighted SVD truncation metric in MPS sweeps; instead it resolves the mixed-basis defect by aligning both legs in the Legendre basis.
 
-### 1.1 Legendre mode-basis preconditioning ($\tilde S=V^{-1}S$), exact tridiagonal structure, and inner-product coercivity
+### 1.1 What does Legendre mode preconditioning buy?
 
 In (1), the ket vector $\mathbf c$ stores **Legendre mode coefficients** $\mu\in\{0,\dots,p-1\}$, whereas the bra rows enforce collocation at **Gauss nodes** $x_i$ ($i=1,\dots,p$). When a compressed MPS solver truncates the `(Stage, Site 1)` bond to rank $r<p$ with left singular vectors $U^{[0]}\in\mathbb R^{p\times r}$ spanning low-degree Legendre modes, one-sided orthogonal projection forms $(U^{[0]})^{\mathsf T} V U^{[0]}$—applying a modal projector onto nodal Gauss rows. This inconsistent Petrov–Galerkin basis mismatch corrupts the reduced stage matrix and stalls $p\ge 6$ at a rank-1 fixed point (`docs/spectral.md`, §4.3). Production `src/spectral.jl:67,169,199` eliminates this mismatch by left-multiplying (1) by $V^{-1}\otimes\hat I$ (`S_leg = V \ S` and $V^{-1}\mathbf 1 = e_1$):
 
@@ -121,7 +121,7 @@ verified to $1.38\times 10^{-15}$ ($p=4$) and $6.31\times 10^{-16}$ ($p=8$). Thi
 
 Modal preconditioning removes the $p$-dependent growth of $\kappa_2(V)$, reducing $\kappa_2$ by $3.8\times$ at $p=8, h=50$ ($328.77 \to 85.90$). Although $K_{\mathrm{ortho}}$ restores strict Euclidean coercivity ($\min\lambda(\operatorname{Sym}K_{\mathrm{ortho}}) = 1.0000$ vs. $-6.87$ for $K_{\mathrm{leg}}$), rescaling higher modes by $1/\sqrt{2\mu+1}$ causes earlier unweighted MPS SVD truncation of those modes and degrades trajectory peak error by $2.6$–$3.5\times$ (`../imaginary_time_evo/ref/radau_iia_bench.jl`), so production `src/spectral.jl` retains unnormalized $\tilde S$.
 
-### 1.2 Packing the stages into one MPS: mode rank, cutoff alignment, and symmetry pruning
+### 1.2 How are the stages packed into one MPS?
 
 Production `spectral_step` (`src/spectral.jl:219-302, 770-810`) solves (4) as one auxiliary-leg Kronecker-sum system on an $(L+1)$-site MPS with the stage index at position 0 (Chapter 6, §5.1, Eqs. (10)–(11)), built by `combined_mpo`; in the notation of this chapter $\chi_{\mathrm{stage}} \equiv \chi_{\mathrm{ext}}$ and $r_{\mathrm{mode}} \equiv r$ is the number of linearly independent Legendre mode states. On this extended chain, truncation behaviour and bond rank are controlled by three mechanisms (measured in `checks/06-mps-geometry.jl` §5 and `checks/08-abelian-symmetry.jl` §4):
 
@@ -136,7 +136,7 @@ Production `spectral_step` (`src/spectral.jl:219-302, 770-810`) solves (4) as on
 
 3. **Zero-charge $U(1)$ symmetry pruning (`QN()`).** When $\hat H$ conserves $S^z_{\mathrm{tot}}$, `combined_mpo` and `spectral_step` (`src/spectral.jl:236-248, 780`) assign zero $U(1)$ charge to every stage basis state (`t = Index([QN() => p], "Stage"; dir = ITensors.Out)`) and zero charge to the prepended identity channel in $M^{[1]},\dots,M^{[L]}$ (block-sparse arrow and insertion-order mechanics are derived in Chapter 8, §5.1). Because all $p$ stage states carry `QN(0)`, block-sparse SVD enforces exact $S^z_{\mathrm{tot}} = 0$ across every physical bond and eliminates $S^z_{\mathrm{tot}}\ne 0$ floating-point roundoff singular-value tails. Measured on $N=8, p=4, \tau=1.0$ with `cutoff = 0.0`: dense stage `linsolve` fills the centre bond to the full unpruned product rank $4\times 2^3 = 32$ (`[4, 8, 16, 32, 16, 8, 4, 2]`), whereas zero-charge `QN()` pruning caps the exact symmetry-allowed centre rank at **28** (`[4, 8, 16, 28, 16, 8, 4, 2]`). QN and dense `spectral_step` agree (`checks/output/08-abelian-symmetry.txt`, §4): on $N = 8, p = 4, h = 1.0, \texttt{cutoff} = 0.0$, QN and dense `spectral_step` agree on $|c_0\rangle$ to $|E_{\mathrm{QN}} - E_{\mathrm{dense}}| = 2.58\times 10^{-14}$ and infidelity $2.22\times 10^{-16}$, while structural $S^z = 0$ blocking prunes the centre bond from `32` (`[4, 8, 16, 32, 16, 8, 4, 2]`) to **`28`** (`[4, 8, 16, 28, 16, 8, 4, 2]`).
 
-## 2. Why decoupled stage solves fail: complex eigendecomposition and Real Schur (`:schur`)
+## 2. Why do decoupled stage solves fail?
 
 Solving (4) as one coupled $(L+1)$-site MPS expands physical bond dimensions by up to $r_{\mathrm{mode}} \le p$ (Chapter 6, §5.1). A natural attempt to avoid that stage-bond inflation is to decouple the $p\times p$ stage matrix into scalar or $2\times 2$ blocks. Because $V$ is invertible, each mode block factors into nodal $Q=SV^{-1}$ (Chapter A1, Eq. (4)) or modal $\tilde S=V^{-1}S=V^{-1}QV$:
 
@@ -206,7 +206,7 @@ Because the exact tridiagonal matrix $\tilde S = V^{-1}S$ of §1.1 has **zero di
 
 Two obstructions rule out naive Multi-MPS decoupling on stiff logarithmic panels. First, $1\times 1$ stage-by-stage Block-Jacobi and Block-Gauss–Seidel diverge unconditionally as soon as $h\Delta E \gtrsim 4.7$ ($\rho(\mathrm{BGS}) = 58.82$ at $h=20$). Second, although $2\times 2$ paired blocks remain contractive ($\rho(\mathrm{BGS}) \le 0.434$), every outer iteration must still form explicit off-diagonal couplings $-\frac{h}{2}\tilde S_{23}\hat H_s|c_3\rangle$ via `apply(H, ...)` and compressed MPS addition—re-entering the same $O(c\Delta E)$ cancellation trap that falsified `:schur` in §2.1.
 
-## 3. Solver choice and why stage normal equations fail
+## 3. Which Krylov solver, and why not the normal equations?
 
 The structural differences between the HPD trapezoid operator and the non-normal stage operator dictate Krylov solver eligibility (synthesised in Chapter A3, §1):
 
@@ -246,9 +246,9 @@ Measured on $N=4, p=4$ with `KrylovKit` (`ishermitian = false`, production `kryl
 
 At $h=50$ ($h\Delta E=118.3$, still milder than $L=100$ logarithmic panels), twenty iterations of normal-equation GMRES leave a **$50.8\%$ solution error**, while direct `GMRES(K_leg)` reaches $2.11\times 10^{-3}$ (and $3.36\times 10^{-14}$ by $k=40$). Among the evaluated Krylov and decoupling candidates, direct coupled GMRES on (4) is the only viable path.
 
-## 4. Endpoint reconstruction, stiff initial guesses, and truncation boundaries
+## 4. How is the endpoint reconstructed, and where does truncation enter?
 
-### 4.1 Endpoint completions (`:quadrature`, `:hw`, `:modal`), Radau IIA, and `init_guess` policy
+### 4.1 Which endpoint completion, and which initial guess?
 
 Because all $p$ Gauss–Legendre collocation nodes lie strictly inside $(-1, 1)$, solving (4) produces interior polynomial coefficients $\mathbf c = (|c_0\rangle, \dots, |c_{p-1}\rangle)^{\mathsf T}$ rather than the right panel boundary $|\psi_b\rangle = |\psi(\tau_b)\rangle$ needed to start the next panel. The source stack implements three completions for Gauss–Legendre (`src/spectral.jl:419-493`) plus the stiffly accurate Radau IIA node option (`src/spectral.jl:135-146,181-204`), cleanly separating *post-solve $h\hat H_s$ amplification* from *asymptotic $L$-stability*:
 
@@ -291,7 +291,7 @@ Production `src/spectral.jl` encodes this hierarchy in two automatic selectors:
 - **Adaptive endpoint (`_resolve_endpoint_kind`, `src/spectral.jl:520-544`):** `:auto` switches from `:quadrature` to `:modal` when `(p >= 6 && c*stiff_scale > 1.0)`, `chi_stage >= maxdim`, or `c*stiff_scale > 100.0`; `:hw_auto` runs stiffness-free order-$2p$ `:hw` across early-to-mid panels and switches to $L$-damped `:modal` only once `chi_stage >= maxdim` or `c*stiff_scale > 100.0` (avoiding `:modal`'s early-panel defect while damping late stiff truncation tails; see §4.4).
 - **Stiffness-guarded `init_guess` (`_resolve_init_mode`, `src/spectral.jl:495-518`):** `:auto` uses Legendre–Euler when $c\,\Lambda_{\mathrm{eff}}\le 1$, uncontaminated `copy(rhs)` ($e_1\otimes|\psi_a\rangle$) on evolved stiff states ($\chi_{\mathrm{in}}>1$), and damped Euler ($c_{\mathrm{eff}}=c/(1+c\,\Lambda_{\mathrm{eff}})$) on stiff rank-1 product states ($\chi_{\mathrm{in}}=1$) to avoid both $O(c\Delta E)$ initial contamination and rank-1 sweep stagnation.
 
-### 4.2 Pre-solve vs. post-solve truncation and call-site defaults
+### 4.2 Where does truncation enter before and after the solve?
 
 The trapezoid and stage paths also trigger MPO–MPS SVD truncation at opposite ends of the step (`src/trapezoid.jl:55-144` vs. `src/spectral.jl:573-615,700-810`):
 
@@ -299,7 +299,7 @@ The trapezoid and stage paths also trigger MPO–MPS SVD truncation at opposite 
 - **Stage right-hand side and endpoint (`spectral_step`, `src/spectral.jl:700-810`):** `_stage_mps` forms $e_1\otimes|\psi_a\rangle$ at the input physical bond dimension with zero pre-solve truncation error. Extra $\hat H$ application occurs *after* the solve only when `:quadrature` (9) is selected; `:hw` (11), `:modal` (10), and `:radau_iia` avoid post-solve $\hat H$ multiplication completely.
 - **Stage solver defaults (`src/spectral.jl:573-615,700-720`):** production defaults use `collocation = :gauss_legendre, nsweeps = 4, nsweeps_1site = 0, krylovdim = 20, gmres_maxiter = 1, gmres_tol = 1e-12` (with optional looser first-sweep `tol_sweep1` and trailing 1-site polish sweeps `nsweeps_1site`). Chapter 10, §5 shows why tightening `gmres_tol` below the `cutoff` floor gives no accuracy gain, §4.4 benchmarks 2-site + 1-site hybrid polishing, and §1.2 analyses stage bond growth ($r_{\mathrm{mode}}$ modes) and `QN()` pruning inside MPS geometry.
 
-### 4.3 Stage sweeps: the rank-1 stage bond and `nsweeps` sizing
+### 4.3 How many sweeps does a stage solve need?
 
 The generic sweep-1 lag of Chapter 10, §4.1 is sharper on the stage MPS, which is why coupled `Spectral` requires `nsweeps >= 3–4` and at least two 2-site sweeps before 1-site polishing (Chapter 10, §8; §4.4). In the $(L+1)$-site stage MPS, the `Stage` site sits at position `1` while the uncontaminated `:rhs` initial guess $\mathbf e_1\otimes|\psi_a\rangle$ has **rank 1** on bond `(Stage, Site 1)`. Discovering the remaining $p - 1$ Legendre mode states $|c_1\rangle,\dots,|c_{p-1}\rangle$ and propagating their spatial entanglement across all $L$ physical bonds via two-site sweeps requires multiple full passes. Locking bond dimensions after only one two-site sweep (`1×2s + 2×1s`) freezes an under-expanded stage bond profile.
 
@@ -317,7 +317,7 @@ Prematurely locking bond ranks after one 2-site sweep traps `χ_stage = 10` (ins
 
 **Local Krylov budget on stage sweeps.** The class-L~ penalties of Chapter 10, §6.3 combine with a temporal one: on the same panel of width $h = n\Delta\tau$, `Spectral` faces a temporal multiplier $n\times$ larger than `Trapezoid` ($4\times$–$16\times$ larger $h\Lambda_{\mathrm{loc}}$). Consequently, coupled stage solves require `krylovdim` roughly **$1.5\times\text{–}2.5\times$ larger than `Trapezoid`** (`15–25` vs. `10` for $p = 4\text{–}6$, growing with $p$; `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §1.2).
 
-### 4.4 Step-truncation coupling, stiffness-free endpoints, and hybrid polishing under `maxdim` saturation
+### 4.4 What happens when `maxdim` saturates on stiff panels?
 
 On the non-normal Gauss–Legendre stage system (`src/spectral.jl:419-895`), §2–§4.1 showed why unguarded `:euler` initial guesses, `:quadrature` endpoints, and Real Schur back-substitution inject $O(h\Delta E)$ perturbations. Inside a two-site sweep with active `maxdim` saturation on stiff panels ($c\Delta E \gg 1$, $c = h/2$), those perturbations couple into a feedback loop because diagonal Padé reflects stiff modes ($R_p(\infty) = (-1)^p$, Chapter A1). Four production controls govern this regime:
 

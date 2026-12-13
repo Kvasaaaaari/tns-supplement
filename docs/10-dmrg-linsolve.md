@@ -21,7 +21,7 @@ chapters: "10"
 
 # 10. The two-site DMRG linear solver
 
-## 1. The global problem across the linear-system classes
+## 1. Which global problems does a sweep linear solver handle?
 
 Running a global Krylov method directly on an MPO–MPS system multiplies the MPS bond dimension by $w$ on every operator application ($w^k \chi_b$ after $k$ steps, §7) and requires repeated global SVD compression. To keep bond dimensions bounded without forming a global matrix, each linear system is solved by local two-site sweeps:
 
@@ -43,7 +43,7 @@ $$
 
 followed by truncated SVD retraction (`replacebond!`) back onto the fixed-rank manifold $\mathcal M_{\boldsymbol\chi}$. One forward–backward pass over $i = 1,\dots,N-1$ constitutes one sweep (`nsweeps`).
 
-## 2. The call chain, and where information is lost
+## 2. Where does the call chain lose information?
 
 In `ITensorMPS 0.4.2`, `ITensorMPS.linsolve` wraps `KrylovKit.linsolve` inside `alternating_update` (`src/solvers/linsolve.jl:3-59`, `src/solvers/reducedlinearproblem.jl:3-63`, `src/solvers/alternating_update.jl:23-44`), decoupling outer SVD truncation from inner Krylov convergence diagnostics:
 
@@ -63,7 +63,7 @@ A hand-written reference solver that exposes environments, local residuals, and 
 3. **`info.converged` is discarded inside the sweep.** `linsolve_updater` (`ITensorMPS/src/solvers/linsolve.jl:3-13`) runs `x, info = linsolve(...)` and returns `x, (; info)`, while `sweep_update.jl` never inspects `info.converged`. A local solve that exhausts `krylovdim` without reaching `tol` exits silently.
 4. **The public API returns only the final `MPS`.** Neither `maxtruncerr` nor `info.converged` is surfaced unless the caller attaches a custom `observer!` or `updater` wrapper (`sweep_update.jl:154-170`).
 
-## 3. Variationality by operator class
+## 3. When is the sweep variational?
 
 Whether the alternating sweep minimises a global objective depends on the operator class (Chapter 1, §5):
 
@@ -119,9 +119,9 @@ Moreover, `cutoff` sets the error scale only while `maxdim` remains unsaturated:
 
 Doubling $\chi$ gains one to two digits here because Schmidt values decay rapidly on $N=12$, where the exact full-Hilbert midpoint rank is $2^{N/2} = 64$, so $\chi = 32$ already covers half the exact basis (see Chapter 6, §6 for asymptotic $N$-scaling of this gapless $c=1$ chain).
 
-## 6. Local Krylov budget, silent non-convergence, and CG vs. GMRES
+## 6. How large must the local Krylov budget be?
 
-### 6.1 Silent non-convergence (`krylovdim = 1, 2`) and direct residuals
+### 6.1 What happens when the budget is too small?
 
 With `maxiter = 1` and small `krylovdim`, local solves routinely exhaust their Krylov budget without converging, while `ITensorMPS.linsolve` prints no warning and `maxtruncerr` reports only discarded singular-value weights. To expose this hidden failure without quadratic cancellation (Chapter 3, §5), we compute global residuals directly as $\|b - \hat A x\|_2 / \|b\|_2$ via exact MPO application (`apply(..., alg="naive", truncate=false)`) and orthogonalised `directsum` subtraction, while wrapping `ITensorMPS.linsolve_updater` to log `info.converged`, `info.numops`, and `maxtruncerr` (`checks/10-dmrg-linsolve.jl` §6):
 
@@ -139,7 +139,7 @@ With `maxiter = 1` and small `krylovdim`, local solves routinely exhaust their K
 
 Two failure modes appear in these logs. First, at `krylovdim = 1` and `2`, `20/20` ($N=6$ Néel) and `201/220` ($N=12$) local solves miss `tol = 1e-12`, and even at a typical `krylovdim = 10`, **83 of 220** solves fail to converge with zero diagnostic output. Second, `maxtruncerr` severely under-reports true error: on $N=12$, `maxtruncerr = 1.60e-8` masks a state error of $1.44\times 10^{-4}$ and direct residual of $2.26\times 10^{-3}$; on $N=6$ Néel at `krylovdim = 1`, `maxtruncerr = 0.00` while unconverged local solves leave both state error and residual at $1.3\times 10^{-4}$.
 
-### 6.2 CG versus GMRES on class L+
+### 6.2 Is CG worth enabling on class L+?
 
 When the shift stays inside the HPD window $s < E_0 + 1/c$ (Chapter 1, Eq. (35)), $\hat A = \hat I + c(\hat H - s)$ is Hermitian positive definite, and mixed-canonical projection preserves HPD structure on every bond (Chapter 6, Eq. (8)). Passing `ishermitian = true, isposdef = true` in `updater_kwargs` makes `KrylovKit.linselector` (`linsolve.jl:136-138`) dispatch to **`CG{Float64}`** with budget `krylovdim * maxiter`, storing **4 local vectors** (`x, r, p, q`, `cg.jl:1-40`) instead of GMRES's $k$ Arnoldi vectors and $O(k^2)$ orthogonalisation. Measured side by side (`checks/10-dmrg-linsolve.jl` §7):
 
@@ -158,7 +158,7 @@ When the shift stays inside the HPD window $s < E_0 + 1/c$ (Chapter 1, Eq. (35))
 
 CG matches GMRES in accuracy across every tested regime while cutting local matvecs by **5%–15%** and removing $O(k^2)$ orthogonalisation memory. Enabling `ishermitian = true, isposdef = true` on class L+ is therefore safe and cheaper whenever $s < E_0 + 1/c$ is enforced (Chapter 1, Eq. (35)).
 
-### 6.3 Quantitative `krylovdim` sizing by operator class
+### 6.3 How does the budget scale with the local spectrum?
 
 Sizing the inner local Krylov budget `krylovdim` ($m_K$, `maxiter = 1`) follows different spectral laws on the two linear-system classes:
 
@@ -190,7 +190,7 @@ $$
 
 In practice, when $|b\rangle$ is a smooth low-energy state the solution's high-energy components are suppressed, so actual rank growth stays far below (7): on $N=12$ (`checks/10-dmrg-linsolve.jl` §§1–2), $\chi_b = 32$ grows only to $\chi_{x_{\mathrm{ref}}} = 40$ (a factor of $1.25$, well below `maxdim = 200`).
 
-## 8. Hybrid two-site expansion and one-site polishing
+## 8. When is it safe to switch from two-site to one-site sweeps?
 
 Two-site sweeps adapt the bond dimensions but pay an $O(\chi^3 d^3)$ SVD per bond; one-site sweeps (`nsite = 1`) keep the bond profile fixed and replace the SVD by a QR gauge shift. A hybrid schedule runs a few two-site sweeps until the bond-rank profile stops growing, then switches to fixed-rank one-site Galerkin sweeps that polish the tensor coefficients at lower contraction cost. The switch is safe only after the two-site phase has populated every bond to its converged rank: one-site updates stay in the tangent space of the fixed-rank manifold (Chapter 6, §2) and cannot add Schmidt directions, so a premature switch freezes an under-expanded profile, after which further sweeps no longer reduce the error. The check is the same headroom test used for truncation: the bond dimensions must be unchanged between the last two two-site sweeps and must stay below `maxdim`.
 
