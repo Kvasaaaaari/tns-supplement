@@ -16,6 +16,9 @@ chapters: "9"
 
 *Part III, Chapter 9 — The ground-state solver. `ITensorMPS.dmrg` applies alternating Rayleigh–Ritz projection on the two-site subspace $V_{i,i+1}$ (Chapter 6) using a three-vector Hermitian Lanczos eigensolver (`KrylovKit.eigsolve`) per bond. This chapter states the stationarity condition, explains why `eigsolve_krylovdim = 3` suffices, tracks global Lanczos convergence via the spectral gap ratio $\gamma$, contrasts the $\sqrt{\varepsilon}$-floored variance diagnostic against the direct residual $\|\hat H\psi - E\psi\|_2$, explains why Davidson is absent, and benchmarks $N=16, 20$ against a matrix-free $S^z=0$ Lanczos reference.*
 
+> [!note] Where this chapter sits
+> Part III runs the sweep solvers in increasing generality. The eigensolver comes first because it is the cleanest case: each bond update is a Rayleigh–Ritz step (Chapter 4, §4) on the two-site space of Chapter 6, §3, solved with Lanczos (Chapter 5, §1). Chapter 10 replaces the eigenproblem by a linear system, Chapter 11 by an exponential.
+
 # 9. Eigensolvers: DMRG as alternating Rayleigh–Ritz
 
 ## 1. The eigenproblem in the stack

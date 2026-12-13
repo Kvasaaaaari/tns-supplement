@@ -16,6 +16,9 @@ chapters: "7"
 
 *Part II, Chapter 7 — How symbolic many-body Hamiltonians become minimal-rank matrix product operators. Chapter 6 took an MPO of bond dimension $w$ as given and Chapter 8 established Abelian block-sparse tensor storage. This chapter dissects how `ITensorMPS.jl` compiles an `OpSum` into a compressed MPO via bipartite-cut SVD (`svdMPO` and `qn_svdMPO`), exposes two numerical-linear-algebra traps of per-bond SVD compression (intra-sector scale-hierarchy dropping and extensive-versus-intensive Jordan-block Schmidt scaling), connects them to Hubig et al. (2017) and Parker–Cao–Zaletel (2020) balanced truncation, and tabulates exact minimal bond dimensions across common benchmark models before handing off non-Abelian obstructions to Chapter 12.*
 
+> [!note] Where this chapter sits
+> Chapter 6 took an MPO of bond dimension $w$ as given. This chapter shows where $w$ comes from: an MPO is a low-rank compression of a sum of operator strings, built bond by bond with the SVD of Chapter 2, §4. The same bipartite argument returns in Chapter 12, §4 for non-Abelian channels.
+
 # 7. MPO construction as low-rank operator compression
 
 ## 1. Symbolic operator sums and naive automata

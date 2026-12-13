@@ -17,6 +17,9 @@ chapters: "6"
 
 *Part II, Chapter 6 — Shared geometric foundation for Chapters 9–11. Because forming a global $d^N\times d^N$ matrix is infeasible, every local-problem class of Chapter 1, §5 is projected onto local one-site or two-site subspaces along an MPS chain. This chapter separates the fixed-rank manifold, the exact one-site tangent space, and the two-site enriched subspace, derives the local projected problem and environment contraction cost, establishes the Calabrese–Cardy $c=1$ physical entanglement scaling of the gapless Heisenberg chain, and analyses the rank and cost of auxiliary-leg Kronecker-sum operators.*
 
+> [!note] Where this chapter sits
+> Part I treated fixed matrices. From here on the operators of Chapter 1, §5 act on $\mathbb C^{d^N}$ and are never formed: states are MPS and operators are MPO. This chapter supplies the geometry every sweep uses: gauge and the three spaces (§2), the projected local problem (§3), its conditioning (§4, building on Chapter 4, §3), truncation (§5, building on Chapter 2, §4 and §7), and auxiliary-leg operators (§5.1). Chapters 7–8 refine the operator and symmetry layers; Chapters 9–11 run the solvers on top of §3.
+
 # 6. MPS/MPO geometry: gauge, subspaces, and entanglement
 
 ## 1. MPS/MPO representation and baseline costs

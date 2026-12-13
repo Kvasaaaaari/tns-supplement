@@ -16,6 +16,9 @@ chapters: "11"
 
 *Part III, Chapter 11 — Class X: applying $e^{-\Delta\tau(\hat H - s)}$ via Krylov projection and projector-splitting sweeps rather than solving an implicit linear system. Building on Chapter 6's geometric separation of the one-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ and the two-site enriched subspace $V_{i,i+1}$, this chapter states the Hermitian Lanczos quadrature bound, separates 1-site (QR) from 2-site (SVD) TDVP, explains both over-integration without `reverse_step` and forward-truncation amplification through $e^{+\Delta\tau H_{\mathrm{eff}}}$, and documents `normcutoff` in `applyexp`.*
 
+> [!note] Where this chapter sits
+> The third local problem, class X: apply $e^{-\Delta\tau(\hat H-s)}$ instead of solving a system. Krylov approximation of $f(A)b$ comes from Chapter 5, §3, and the one-site tangent space and two-site subspace from Chapter 6, §2. The new ingredient is the backward step of projector splitting, which can amplify truncation error (§3–§4).
+
 # 11. Krylov exponentiation and TDVP
 
 ## 1. The exponential as a primitive

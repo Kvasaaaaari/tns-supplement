@@ -16,6 +16,9 @@ chapters: "A3"
 
 *Part III, Chapter A3 — Synthesis across the monograph. This chapter integrates all three imaginary-time propagation paths (HPD trapezoid, non-normal Gauss–Legendre collocation, and two-site TDVP) together with Part II's symmetry and MPO-compression layers into a unified solver-selection table, a fourteen-mode silent-failure matrix, explicit cost and error-budget models ($\Delta\tau = 0.1$ vs. $1.0$), a 6-site Heisenberg benchmark, and a three-pillar convergence protocol.*
 
+> [!note] Where this chapter sits
+> Chapters A1–A2 set up the step operators of Case A. This chapter puts the three production paths (trapezoid, Gauss–Legendre stages, two-site TDVP) on one footing, using the classes, tolerance order and failure modes of Chapter 13 and filling in its error-budget template (Chapter 13, §4) for this project.
+
 # A3. Synthesis: solver selection, cost models, and verification
 
 ## 1. Three-path solver-selection decision table

@@ -16,6 +16,9 @@ chapters: "10"
 
 *Part III, Chapter 10 — Two-site alternating linear solver for MPS/MPO linear systems. Shifted Hermitian systems (classes L+ and L±) and non-normal auxiliary-leg Kronecker sums (class L~, Chapter 1, §5) are solved by two-site alternating sweeps (`ITensorMPS.linsolve`), running a small Krylov solve at each bond and retracting via truncated SVD. This chapter traces the call chain, separates HPD variational guarantees from non-normal Petrov–Galerkin sweeps, exposes silent `info.converged == 0` stagnation, benchmarks CG against GMRES on class L+, and sizes the local Krylov budget by class.*
 
+> [!note] Where this chapter sits
+> Same sweep as Chapter 9, different local problem: a linear system of class L+, L± or L~ (Chapter 1, §5). The variational picture survives only for L+ (§3). The chapter then shows where the library hides failures (§2), how many sweeps and Krylov vectors are needed (§4, §6), and why truncation, not `tol`, sets the accuracy (§5).
+
 # 10. The two-site DMRG linear solver
 
 ## 1. The global problem across the linear-system classes

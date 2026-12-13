@@ -16,6 +16,9 @@ chapters: "8"
 
 *Part II, Chapter 8 — Structural Abelian symmetry enforcement in `ITensors.jl` and `ITensorMPS.jl`. Chapter 4 noted that commuting charges block-diagonalise Hermitian operators, and Chapter 6 introduced MPS/MPO gauge and dual environments. This chapter audits the block-sparse algebra underneath QN-conserving sweeps: directional flux conservation, arrow-guarded contractions and overlap environments, per-sector SVD and multiplet protection, MPS/MPO flux localisation and fermionic grading, trivial-charge auxiliary indices, cancellation in compressed MPS sums under a relative cutoff, and the $\chi \le 200$ block-sparse multithreading anti-scaling and `removeqns` defects.*
 
+> [!note] Where this chapter sits
+> Chapter 4, §3 showed that a conserved charge block-diagonalises a Hermitian operator. This chapter shows how a tensor library turns that into storage: block-sparse tensors whose blocks are ordinary dense matrices, so every result of Part I applies block by block. Chapter 12 generalises the construction to non-Abelian multiplets, where the blocks acquire weights.
+
 # 8. Abelian symmetry protection and block-sparse tensor linear algebra
 
 ## 1. The Abelian QN data model and flux conservation
