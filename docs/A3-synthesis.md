@@ -142,9 +142,9 @@ Running the same $N=6$ open Heisenberg chain (starting from a $\tau = 0.25$ evol
 | 1.0 | 2-site TDVP (`rev=true`) | **`7.935e-8`** | **`3.489e-8`** | n/a | 426 | — / 8 | `32.29 ms` |
 
 The unified benchmark highlights four operational trade-offs:
-1. **Energy error hides state error.** At $\Delta\tau = 1.0$, trapezoid `[1/1]` gives $|\Delta E| = 2.71\times 10^{-3}$ and a linear residual of $5.03\times 10^{-13}$, while its state error reaches **$11.5\%$** (`1.149e-1`).
+1. **Energy error hides state error.** At $\Delta\tau = 1.0$, trapezoid `[1/1]` gives $|\Delta E| = 2.71\times 10^{-3}$ and a linear residual of $5.03\times 10^{-13}$, while its state error reaches $11.5\%$ (`1.149e-1`).
 2. **CG outperforms GMRES on HPD trapezoid.** CG matches GMRES to every printed digit while cutting local matvecs (`48 -> 42` at $\Delta\tau=0.1$, `47 -> 43` at $\Delta\tau=1.0$) and lowering warmed wall time (`3.51 -> 1.91 ms` at $\Delta\tau=1.0$, `8.30 -> 2.48 ms` at $\Delta\tau=0.1$).
-3. **`:hw` and `Radau IIA` remove `:quadrature`'s post-solve overhead.** At $\Delta\tau = 1.0$, `:hw` drops both state error (`5.036e-5 -> 3.865e-5`, matching the `cutoff = 1e-14` limit) and warmed wall time **$5.5\times$** (`110.34 -> 20.06 ms`) by eliminating `apply(H, c0)` and keeping $\chi_{\mathrm{end}} = 8$ instead of $11$; `Radau IIA` improves on GL `:modal` by **$42\times$** (`5.490e-3 -> 1.288e-4`) at identical cost (`20.81 ms`).
+3. **`:hw` and `Radau IIA` remove `:quadrature`'s post-solve overhead.** At $\Delta\tau = 1.0$, `:hw` drops both state error (`5.036e-5 -> 3.865e-5`, matching the `cutoff = 1e-14` limit) and warmed wall time $5.5\times$ (`110.34 -> 20.06 ms`) by eliminating `apply(H, c0)` and keeping $\chi_{\mathrm{end}} = 8$ instead of $11$; `Radau IIA` improves on GL `:modal` by $42\times$ (`5.490e-3 -> 1.288e-4`) at identical cost (`20.81 ms`).
 4. **TDVP vs. Stage depends on bond headroom.** At $N=6$ with `maxdim = 16`, TDVP reaches exact rank $\chi = 8$ and achieves `7.94e-8` at $\Delta\tau = 1.0$ ($426$ local matvecs vs. $272$ stage matvecs at $\chi_{\mathrm{stage}} = 13$). On stiff large-$N$ logarithmic grids where `maxdim` truncates, TDVP suffers reverse-step amplification while `:hw_auto` / `Radau IIA` stage stepping stays stable (Chapter A2, §4.4; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`).
 
 ## 7. How is a production run certified?
@@ -184,7 +184,7 @@ In `src/spectral.jl:708`, `gmres_tol` is exposed as a keyword argument, though i
 
 ### 8.2 Does the library match the white-box reference solver?
 
-Before delegation to `ITensorMPS.linsolve`, `src/trapezoid.jl` ran a from-scratch two-site/one-site DMRG-GMRES engine now preserved as a white-box reference in `../imaginary_time_evo/ref/custom_linsolver.md` (`ref/custom_linsolver.jl`). Both implementations solve the identical problem $(a_0\hat I + a_1\hat H)|x\rangle = |b\rangle$, mapping one-to-one across every algorithmic stage:
+Before delegation to `ITensorMPS.linsolve`, `src/trapezoid.jl` ran a from-scratch two-site/one-site DMRG-GMRES engine now preserved as a white-box reference in `../imaginary_time_evo/ref/custom_linsolver.md`. Both implementations solve the identical problem $(a_0\hat I + a_1\hat H)|x\rangle = |b\rangle$, mapping one-to-one across every algorithmic stage:
 
 | sweep stage | white-box reference (`ref/custom_linsolver.jl`) | production library (`ITensorMPS.linsolve`) |
 |---|---|---|
@@ -195,18 +195,18 @@ Before delegation to `ITensorMPS.linsolve`, `src/trapezoid.jl` ran a from-scratc
 | split & truncation | `svd(Θ; maxdim, mindim, cutoff)` (`nsite=2`) or `factorize` (`nsite=1`) | `replacebond!(…; maxdim, cutoff)` / `orthogonalize!` |
 | returned diagnostics | `maxlocalres`, `maxdiscarded`, `nmatvec`, `nsweeps`, `nsite`, `maxlinkdim` | final `MPS` only |
 
-Across 8 verification groups (`../imaginary_time_evo/ref/custom_linsolver.md`, §9: dense & QN single steps, stiff $\Delta\tau \in \{0.1, 2, 16, 128\}$, schedules, `nsite = 1`, complex `(a0, a1)`, and $p = 4$ stage MPOs), the reference and delegated solvers agree to `2.7e-16`–`1.4e-11`. The sole exception—Test 4 on a **dense** $SU(2)$-singlet dimer state at `cutoff = 1e-10` (`rel_diff = 9.97e-6` at $|\Delta E| = 0$)—traces directly to dense SVD **multiplet slicing** across degenerate spin multiplets (Chapter 2, §5.1), disappearing at `cutoff = 1e-14` (`1.34e-12`) or under QN symmetry blocking (Chapter 8, §3).
+Across 8 verification groups (`../imaginary_time_evo/ref/custom_linsolver.md`, §9: dense & QN single steps, stiff $\Delta\tau \in \{0.1, 2, 16, 128\}$, schedules, `nsite = 1`, complex `(a0, a1)`, and $p = 4$ stage MPOs), the reference and delegated solvers agree to `2.7e-16`–`1.4e-11`. The sole exception—Test 4 on a dense $SU(2)$-singlet dimer state at `cutoff = 1e-10` (`rel_diff = 9.97e-6` at $|\Delta E| = 0$)—traces directly to dense SVD multiplet slicing across degenerate spin multiplets (Chapter 2, §5.1), disappearing at `cutoff = 1e-14` (`1.34e-12`) or under QN symmetry blocking (Chapter 8, §3).
 
 The generic call chain and its silent-failure points are in Chapter 10, §2.
 
 **QN threading on the production steppers.** Measured on $N = 20$ with `BLAS = 1` and `Strided` disabled (`../imaginary_time_evo/ref/itensor_symmetry.md`, §8.3), block-sparse threading (Chapter 8, §5.3) slows both steppers down:
 
-- `spectral_step` ($\chi = 51$): sequential QN **`0.808 s`** vs. threaded QN **`9.848 s`** (**12.2× slower**);
-- `trapezoid_step` ($\chi = 150$): sequential QN **`0.423 s`** vs. threaded QN **`13.141 s`** (**31.1× slower**), whereas sequential QN already runs **`4.5×` faster than single-threaded dense** (`1.915 s`).
+- `spectral_step` ($\chi = 51$): sequential QN `0.808 s` vs. threaded QN `9.848 s` (12.2× slower);
+- `trapezoid_step` ($\chi = 150$): sequential QN `0.423 s` vs. threaded QN `13.141 s` (31.1× slower), whereas sequential QN already runs `4.5×` faster than single-threaded dense (`1.915 s`).
 
 Production runs therefore disable block-sparse threading by default (`BLAS.set_num_threads(1)`, `NDTensors.Strided.disable_threads()`, `ITE_THREADED_BLOCKSPARSE = 0`).
 
-**TDVP splitting stiffness on the production chain.** On the $L = 100$ Heisenberg chain ($\Lambda \approx 68.9$), two-site TDVP error jumps from $\sim 10^{-3}$ at $\Delta\tau = 1.0$ to $0.27\text{–}0.64$ at $\Delta\tau = 2.0$ ($\Delta\tau\,\Lambda \approx 138$; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`, §3.2; mechanism in `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.1, and Chapter 11, §6), which is why the logarithmic grid hands stiff panels to the Padé / Radau IIA steppers. The benchmark scripts run the merged `ITensorMPS.tdvp` with `nsite = 2`, `reverse_step = true`, `maxdim = 200`, `cutoff = 1e-10` (`../imaginary_time_evo/scripts/compare_heisenberg.jl:20-29`).
+**TDVP splitting stiffness on the production chain.** On the $L = 100$ Heisenberg chain ($\Lambda \approx 68.9$), two-site TDVP error jumps from $\sim 10^{-3}$ at $\Delta\tau = 1.0$ to $0.27\text{–}0.64$ at $\Delta\tau = 2.0$ ($\Delta\tau\,\Lambda \approx 138$; `../imaginary_time_evo/docs/benchmarks_paper_L100.md`, §3.2; mechanism in `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.1, and Chapter 11, §6), which is why the logarithmic grid hands stiff panels to the Padé / Radau IIA steppers. The benchmark scripts run the merged `ITensorMPS.tdvp` with `nsite = 2`, `reverse_step = true`, `maxdim = 200`, `cutoff = 1e-10`.
 
 ## 9. What works well, and what is open?
 
@@ -233,6 +233,13 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 ## 11. Conclusion
 
 In production MPS imaginary-time evolution, accuracy and solver stability follow a strict causal chain: the spectral class of the step operator selects the admissible Krylov method (CG inside $s < E_0 + 2/\Delta\tau$ for HPD trapezoid, GMRES for non-normal stage solves, Lanczos for TDVP), the shift determines whether trapezoid stays HPD and ground-state dominant, and `maxdim` / `cutoff`—amplified by $h\Delta E$ in `:quadrature` endpoints or $e^{+\Delta\tau\lambda_{\max}}$ in 2-site TDVP, and decoupled via `:hw` / `:hw_auto` or `Radau IIA`—cap final accuracy above any inner Krylov tolerance below $\kappa_2\sqrt{\texttt{cutoff}}$. Every numerical claim and failure mode across Chapters 1–11 and A1–A3 is backed by reproducible scripts in `checks/`.
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §8.2: `ref/custom_linsolver.jl`
+- §8.2: `../imaginary_time_evo/scripts/compare_heisenberg.jl:20-29`
 
 ---
 

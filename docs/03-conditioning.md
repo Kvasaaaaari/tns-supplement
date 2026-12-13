@@ -26,7 +26,7 @@ chapters: "3"
 
 ## 1. Norms, unitary invariance, and the condition number
 
-For $x\in\mathbb C^n$ and $1\le p\le\infty$, $\|x\|_p$ denotes the vector $p$-norm ($\|x\|_2=(x^{*}x)^{1/2}$, $\|x\|_\infty=\max_i|x_i|$). Each vector norm induces an **operator norm** on $A\in\mathbb C^{m\times n}$:
+For $x\in\mathbb C^n$ and $1\le p\le\infty$, $\|x\|_p$ denotes the vector $p$-norm ($\|x\|_2=(x^{*}x)^{1/2}$, $\|x\|_\infty=\max_i|x_i|$). Each vector norm induces an operator norm on $A\in\mathbb C^{m\times n}$:
 
 $$
 \|A\|_p=\max_{x\neq 0}\frac{\|Ax\|_p}{\|x\|_p}=\max_{\|x\|_p=1}\|Ax\|_p ,
@@ -46,7 +46,7 @@ which is automatically submultiplicative ($\|AB\|_p\le\|A\|_p\|B\|_p$). Two matr
 
 Unitary invariance is why Householder transformations (Chapter 1) and SVD factors (Chapter 2) do not amplify perturbations in norm.
 
-For an invertible $A\in\mathbb C^{n\times n}$ and a consistent norm, the **condition number** is
+For an invertible $A\in\mathbb C^{n\times n}$ and a consistent norm, the condition number is
 
 $$
 \kappa(A)=\|A\|\,\|A^{-1}\| .
@@ -112,7 +112,7 @@ Measured on the exact open spin-$\tfrac12$ Heisenberg chain ($J=1$):
 | 7 | $-2.836240$ | $4.336240$ | $3.168$ | $22.68$ |
 | 8 | $-3.374933$ | $5.124933$ | $3.562$ | $26.62$ |
 
-The ferromagnetic state gives $E_{\max}=(N-1)/4$, while the antiferromagnetic ground energy scales as $E_0/N\to 1/4-\ln 2\approx -0.4431$ in the $J=1$ normalisation, so $\Delta E/N\to\ln 2\approx0.6931$ as $N$ grows. Because $\Delta E$ is the full spectral bandwidth of an extensive local Hamiltonian rather than an excitation gap, this linear growth holds even on a **gapless** chain, yielding $\kappa\approx1+0.347\,N\Delta\tau$.
+The ferromagnetic state gives $E_{\max}=(N-1)/4$, while the antiferromagnetic ground energy scales as $E_0/N\to 1/4-\ln 2\approx -0.4431$ in the $J=1$ normalisation, so $\Delta E/N\to\ln 2\approx0.6931$ as $N$ grows. Because $\Delta E$ is the full spectral bandwidth of an extensive local Hamiltonian rather than an excitation gap, this linear growth holds even on a gapless chain, yielding $\kappa\approx1+0.347\,N\Delta\tau$.
 
 ## 2. How $\kappa$ bounds the error
 
@@ -140,7 +140,7 @@ The bound (5) is sharp: for every $\kappa_2$ there are $A$, $b$, $\delta b$ atta
 
 The realized error is within a factor of four of the bound in each case: the worst case is not exotic, and a $10^{-10}$ perturbation of the data is amplified to $O(1)$ in the solution at $n=8$.
 
-**Perturbing the matrix** follows the same bound with $\delta A$ in place of $\delta b$; the denominator vanishes precisely at $\|\delta A\|_2=1/\|A^{-1}\|_2=\sigma_n(A)$, the spectral-norm distance from $A$ to the nearest singular matrix. Moreover, (5) is a **normwise** bound calibrated to $\|A\|$ and $\|b\|$; when entries of $A$ or $b$ span many orders of magnitude, a small relative entrywise perturbation can leave a large normwise bound pessimistic, motivating componentwise measures.
+**Perturbing the matrix** follows the same bound with $\delta A$ in place of $\delta b$; the denominator vanishes precisely at $\|\delta A\|_2=1/\|A^{-1}\|_2=\sigma_n(A)$, the spectral-norm distance from $A$ to the nearest singular matrix. Moreover, (5) is a normwise bound calibrated to $\|A\|$ and $\|b\|$; when entries of $A$ or $b$ span many orders of magnitude, a small relative entrywise perturbation can leave a large normwise bound pessimistic, motivating componentwise measures.
 
 ## 3. Backward error: what a stable algorithm guarantees
 
@@ -154,7 +154,7 @@ $$
 
 exactly in any consistent vector norm (if only $A$ is perturbed with $\Delta b=0$, the exact denominator is $\|A\|\|\hat x\|$).
 
-A **componentwise** version, which respects the scaling of individual rows and entries of the data (Skeel 1979), is
+A componentwise version, which respects the scaling of individual rows and entries of the data (Skeel 1979), is
 
 $$
 \eta_{\mathrm{cw}}(\hat x)=
@@ -199,14 +199,14 @@ $$
 
 which iterative refinement cannot overcome: even when the residual is evaluated in extended precision, refinement removes only algorithmic backward error and stops at the problem's $\kappa\varepsilon_{\mathrm{mach}}$ floor.
 
-**Computed, refinement with an exact (BigFloat) residual.** Starting from a solution perturbed by $10^{-2}$ and refining $x\leftarrow x+LU^{-1}(b-Ax)$ on a symmetric positive definite (**SPD**) $30\times30$ matrix ($\kappa_2=10^6$) and on Hilbert $n=10$, with the residual evaluated in 256-bit `BigFloat` arithmetic:
+**Computed, refinement with an exact (BigFloat) residual.** Starting from a solution perturbed by $10^{-2}$ and refining $x\leftarrow x+LU^{-1}(b-Ax)$ on a symmetric positive definite (SPD) $30\times30$ matrix ($\kappa_2=10^6$) and on Hilbert $n=10$, with the residual evaluated in 256-bit `BigFloat` arithmetic:
 
 | problem | initial error | after 2 steps | after 4 steps | $\kappa_2\varepsilon_{\mathrm{mach}}$ |
 |---|---|---|---|---|
 | SPD, $\kappa=10^{6}$ | $1.14\times10^{-2}$ | $1.59\times10^{-11}$ | $1.59\times10^{-11}$ | $2.2\times10^{-10}$ |
 | Hilbert $n=10$, $\kappa=1.6\times10^{13}$ | $8.38\times10^{-3}$ | $2.80\times10^{-4}$ | $2.80\times10^{-4}$ | $3.6\times10^{-3}$ |
 
-Both cases stall once the true residual reaches $\sim10^{-17}$, leaving the error capped by $\kappa$. On Hilbert $n=10$, the final residual is $1.4\times10^{-16}$ while the forward error stays at $2.80\times10^{-4}$: **thirteen orders of magnitude of residual reduction buy zero additional solution accuracy**, which directly limits what a small residual in the source project's solver logs can certify.
+Both cases stall once the true residual reaches $\sim10^{-17}$, leaving the error capped by $\kappa$. On Hilbert $n=10$, the final residual is $1.4\times10^{-16}$ while the forward error stays at $2.80\times10^{-4}$: thirteen orders of magnitude of residual reduction buy zero additional solution accuracy, which directly limits what a small residual in the source project's solver logs can certify.
 
 ### 4.1 Tolerance semantics: absolute `tol`, relative `rtol`, and weight `cutoff`
 
@@ -218,13 +218,13 @@ Reading solver logs requires distinguishing three tolerance parameters that live
 | relative `rtol` | relative residual $\|b-A\hat x\|_2\le\texttt{rtol}\,\|b\|_2$ | invariant under scaling of $b$; forward error $\le\kappa\,\texttt{rtol}$ |
 | weight `cutoff` | discarded squared weight $\sum_{i>k}\sigma_i^2/\sum_i\sigma_i^2\le\texttt{cutoff}$ | state amplitude error $\le\sqrt{\texttt{cutoff}}$ (Chapter 2, Eq. (11)) |
 
-In `KrylovKit 0.10.4` (`src/linsolve/linsolve.jl:50-66`), `tol` bounds the **absolute** residual $\|b-A\hat x\|_2$, overriding any `rtol` default unless the caller scales `tol` by $\|b\|_2$. Conversely, `ITensors`'s SVD `cutoff` (`truncate_spectrum.jl:29-106`, Chapter 2) bounds a *relative squared weight*, so `cutoff = 1e-10` admits a relative amplitude error up to $10^{-5}$.
+In `KrylovKit 0.10.4`, `tol` bounds the absolute residual $\|b-A\hat x\|_2$, overriding any `rtol` default unless the caller scales `tol` by $\|b\|_2$. Conversely, `ITensors`'s SVD `cutoff` (`truncate_spectrum.jl:29-106`, Chapter 2) bounds a *relative squared weight*, so `cutoff = 1e-10` admits a relative amplitude error up to $10^{-5}$.
 
 Comparing a solver tolerance of $10^{-12}$ directly against `cutoff = 1e-10` without converting scales (and without multiplying residual bounds by $\kappa$) therefore mixes an unnormalised residual with a squared state amplitude. Iterative stopping tests based on *recursive* residuals differ from both and are analysed in Chapter 5.
 
 ## 5. Measuring the residual: the energy-form trap
 
-A residual norm can be computed in two ways. The direct one computes the difference $r=b-A\hat x$ and takes $\|r\|_2$. The **energy form** expands
+A residual norm can be computed in two ways. The direct one computes the difference $r=b-A\hat x$ and takes $\|r\|_2$. The energy form expands
 
 $$
 \|r\|_2^2=\hat x^{*}A^{*}A\hat x-2\operatorname{Re}(\hat x^{*}A^{*}b)+b^{*}b ,
@@ -268,7 +268,7 @@ Before extending conditioning to non-normal operators, note three limits of $\ka
 
 ### 6.1 The $\varepsilon$-pseudospectrum $\Lambda_\varepsilon(A)$
 
-For a non-normal square matrix $A\in\mathbb C^{n\times n}$, the spectrum $\sigma(A)$ can radically understate how $A$ responds to perturbations $\Delta A$ and where $(zI-A)^{-1}$ is large. What replaces $\sigma(A)$ as a quantitative tool is the **$\varepsilon$-pseudospectrum** (Trefethen & Embree 2005):
+For a non-normal square matrix $A\in\mathbb C^{n\times n}$, the spectrum $\sigma(A)$ can radically understate how $A$ responds to perturbations $\Delta A$ and where $(zI-A)^{-1}$ is large. What replaces $\sigma(A)$ as a quantitative tool is the $\varepsilon$-pseudospectrum (Trefethen & Embree 2005):
 
 > [!important] $\varepsilon$-Pseudospectrum
 > For any $\varepsilon>0$, the $\varepsilon$-pseudospectrum of $A\in\mathbb C^{n\times n}$ is
@@ -282,7 +282,7 @@ For a non-normal square matrix $A\in\mathbb C^{n\times n}$, the spectrum $\sigma
 
 Why the two definitions coincide is a one-line singular-value fact: $z$ is an eigenvalue of $A+E$ for some $\|E\|_2\le\varepsilon$ if and only if $zI-A$ can be made singular by a perturbation of spectral norm $\le\varepsilon$, which (§2 and Chapter 2) holds if and only if $\sigma_{\min}(zI-A)=1/\|(zI-A)^{-1}\|_2\le\varepsilon$.
 
-When $A$ is **normal** ($A=U\Lambda U^{*}$ with $U$ unitary, which covers all Hermitian matrices in Chapter 4), unitary invariance (2) gives $\|(zI-A)^{-1}\|_2=\|(zI-\Lambda)^{-1}\|_2=1/\operatorname{dist}(z,\sigma(A))$, so
+When $A$ is normal ($A=U\Lambda U^{*}$ with $U$ unitary, which covers all Hermitian matrices in Chapter 4), unitary invariance (2) gives $\|(zI-A)^{-1}\|_2=\|(zI-\Lambda)^{-1}\|_2=1/\operatorname{dist}(z,\sigma(A))$, so
 
 $$
 \Lambda_\varepsilon(A)=\sigma(A)+\Delta_\varepsilon
@@ -334,3 +334,9 @@ Julia 1.13.2, BLAS 4 threads, seed 20261029. Reproduce first:
 - For non-normal matrices, sensitivity lives in $\Lambda_\varepsilon(A)$ (12) rather than $\sigma(A)$ alone.
 
 Next: [[docs/04-hermitian.md]] (Hermitian eigenproblems, interlacing, and the non-Hermitian contrast), followed by [[docs/05-krylov.md]] (the iterative methods of Part I). Back: [[docs/01-qr-householder.md]] and [[docs/02-svd.md]]. Downstream: [[docs/10-dmrg-linsolve.md]] (shifted systems inside sweeps).
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §4.1: `src/linsolve/linsolve.jl:50-66`

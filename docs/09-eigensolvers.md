@@ -23,7 +23,7 @@ chapters: "9"
 
 ## 1. What does a DMRG sweep solve at each bond?
 
-Ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ serve three purposes in a tensor-network workflow: they fix spectral shifts for other solvers (with $s = E_0$ the shifted operator $\hat I + c(\hat H - s)$ is HPD for every $c > 0$, Chapter 3, §1.2), they normalise projected trajectories, and they provide reference energies for benchmarks. Because exact diagonalisation in $\mathbb C^{2^N}$ becomes infeasible beyond $N \approx 12$ (and matrix-free sector Lanczos beyond $N \approx 24$), practical calculations delegate ground-state extraction to alternating two-site Rayleigh–Ritz sweeps via `ITensorMPS.dmrg` (`ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`):
+Ground states of the Hermitian Hamiltonian $\hat H = \hat H^*$ serve three purposes in a tensor-network workflow: they fix spectral shifts for other solvers (with $s = E_0$ the shifted operator $\hat I + c(\hat H - s)$ is HPD for every $c > 0$, Chapter 3, §1.2), they normalise projected trajectories, and they provide reference energies for benchmarks. Because exact diagonalisation in $\mathbb C^{2^N}$ becomes infeasible beyond $N \approx 12$ (and matrix-free sector Lanczos beyond $N \approx 24$), practical calculations delegate ground-state extraction to alternating two-site Rayleigh–Ritz sweeps via `ITensorMPS.dmrg`:
 
 ```
 dmrg(H, ψ0; nsweeps, maxdim, cutoff, eigsolve_tol = 1e-14,
@@ -48,7 +48,7 @@ with $E = R(\psi)$. Equation (1) is the eigenvalue analogue of the projected lin
 
 ## 2. Does the local Krylov budget matter?
 
-At first sight, the `ITensorMPS.dmrg` defaults (`src/dmrg.jl:168-172, 238-248`) look mismatched: `eigsolve_tol = 1e-14` asks for near-machine accuracy while `eigsolve_krylovdim = 3, eigsolve_maxiter = 1` caps each bond solve at three unrestarted Lanczos vectors. Measured on the 10-site open Heisenberg chain (`maxdim = 64`, `nsweeps = 8`, `cutoff = 1e-12`) against a dense `KrylovKit.eigsolve` reference at `tol = 1e-13` (`checks/09-eigensolvers.jl` §2):
+At first sight, the `ITensorMPS.dmrg` defaults look mismatched: `eigsolve_tol = 1e-14` asks for near-machine accuracy while `eigsolve_krylovdim = 3, eigsolve_maxiter = 1` caps each bond solve at three unrestarted Lanczos vectors. Measured on the 10-site open Heisenberg chain (`maxdim = 64`, `nsweeps = 8`, `cutoff = 1e-12`) against a dense `KrylovKit.eigsolve` reference at `tol = 1e-13` (`checks/09-eigensolvers.jl` §2):
 
 | `eigsolve_krylovdim` | `eigsolve_maxiter` | energy | error $|E - E_{\mathrm{exact}}|$ |
 |---:|---:|---:|---:|
@@ -57,7 +57,7 @@ At first sight, the `ITensorMPS.dmrg` defaults (`src/dmrg.jl:168-172, 238-248`) 
 | 6 | 1 | $-4.258035207$ | `5.62e-12` |
 | 10 | 2 | $-4.258035207$ | `5.60e-12` |
 
-Three Lanczos vectors in a single cycle match ten vectors in two cycles (twenty products) to eleven significant digits. As in Chapter 10, `eigsolve_tol` is a **local absolute residual tolerance** on the two-site block rather than a global energy tolerance, and three Lanczos vectors already push the local Rayleigh–Ritz residual below the sweep truncation floor while outer sweeps propagate corrections across bonds.
+Three Lanczos vectors in a single cycle match ten vectors in two cycles (twenty products) to eleven significant digits. As in Chapter 10, `eigsolve_tol` is a local absolute residual tolerance on the two-site block rather than a global energy tolerance, and three Lanczos vectors already push the local Rayleigh–Ritz residual below the sweep truncation floor while outer sweeps propagate corrections across bonds.
 
 ## 3. What does decide convergence: the spectral gap
 
@@ -97,7 +97,7 @@ $$
 \tag{4}
 $$
 
-The remedy is to evaluate the residual norm **directly** without squaring or subtracting scalars,
+The remedy is to evaluate the residual norm directly without squaring or subtracting scalars,
 
 $$
 r = \bigl\|\hat H|\psi\rangle - E|\psi\rangle\bigr\|_2,
@@ -135,7 +135,7 @@ $$
 | 16 | $12\,870$ | $-6.91173715$ | $-6.91173715$ | `1.69e-11` | $-0.431984$ | `0.219277` | `10.6617` | `6.33` | `54.31` | 43 |
 | 20 | $184\,756$ | $-8.68247333$ | $-8.68247333$ | `3.20e-11` | $-0.434124$ | `0.180095` | `13.4325` | `7.72` | `68.16` | 52 |
 
-Although the spin-$1/2$ Heisenberg chain is a **gapless** $c=1$ critical system ($E/N \to -0.443147$, with logarithmic open-boundary entanglement growth $S_1(N) \sim \tfrac{1}{6}\ln N$; Chapter 6, §6), at $N=16$–$20$ the leading log term stays around $\tfrac{1}{6}\ln 20 \approx 0.50$. Consequently, bond dimensions $\chi = 43$ and $52$ suffice at `cutoff = 1e-12` to match exact $S^z=0$ Lanczos to $3.2\times 10^{-11}$.
+Although the spin-$1/2$ Heisenberg chain is a gapless $c=1$ critical system ($E/N \to -0.443147$, with logarithmic open-boundary entanglement growth $S_1(N) \sim \tfrac{1}{6}\ln N$; Chapter 6, §6), at $N=16$–$20$ the leading log term stays around $\tfrac{1}{6}\ln 20 \approx 0.50$. Consequently, bond dimensions $\chi = 43$ and $52$ suffice at `cutoff = 1e-12` to match exact $S^z=0$ Lanczos to $3.2\times 10^{-11}$.
 
 At the same time, the spectral bandwidth $\Delta E$ grows linearly ($10.66 \to 13.43$), pushing $\kappa_2(\Delta\tau=10)$ from $54.31$ to $68.16$ and confirming the extensive conditioning law of Chapter 3, §1.2.
 
@@ -165,6 +165,13 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 - Variance $\langle\hat H^2\rangle - \langle\hat H\rangle^2$ cancels at $\sqrt{\varepsilon_{\mathrm{mach}}}\|\hat H\|_2$ (printing exact zero at $N=8, \chi=64$); direct residual $\|\hat H\psi - E\psi\|_2$ stays reliable down to $O(\varepsilon_{\mathrm{mach}}\|\hat H\|_2)$.
 - Davidson is absent from both `ITensorMPS` and `KrylovKit` and unnecessary at the bond level.
 - At $N=16, 20$ in the $S^z=0$ sector, logarithmic $c=1$ entanglement growth keeps $\chi = 43$–$52$ small, matching matrix-free Lanczos to $\sim 3\times 10^{-11}$ while confirming linear $\Delta E$ and $\kappa_2(\Delta\tau)$ growth.
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §1: `ITensorMPS 0.4.2`, `src/dmrg.jl:160-255`
+- §2: `src/dmrg.jl:168-172, 238-248`
 
 ---
 

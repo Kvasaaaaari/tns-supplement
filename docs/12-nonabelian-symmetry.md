@@ -54,7 +54,7 @@ $$
 \tag{3}
 $$
 
-The reduced coordinates therefore live in a **weighted** space: the plain Euclidean product $\sum_q\operatorname{tr}(S_q^*T_q)$ of the stored blocks is not the physical one unless every $d_q=1$. Libraries resolve this in one of two ways. Either they keep the reduced blocks as in (1) and put $d_q$ explicitly into every inner product and norm, or they absorb $\sqrt{d_q}$ into the stored data (equivalently, normalise the Clebsch–Gordan tensors to unit Frobenius norm), so that the plain Euclidean product of the stored numbers is the physical one. Both are correct; mixing them is not.
+The reduced coordinates therefore live in a weighted space: the plain Euclidean product $\sum_q\operatorname{tr}(S_q^*T_q)$ of the stored blocks is not the physical one unless every $d_q=1$. Libraries resolve this in one of two ways. Either they keep the reduced blocks as in (1) and put $d_q$ explicitly into every inner product and norm, or they absorb $\sqrt{d_q}$ into the stored data (equivalently, normalise the Clebsch–Gordan tensors to unit Frobenius norm), so that the plain Euclidean product of the stored numbers is the physical one. Both are correct; mixing them is not.
 
 In the language of Chapter 4, §3, using the plain Euclidean product on blocks stored as in (1) is working in a non-isometric basis $W=VD^{-1/2}$ with Gram matrix
 
@@ -78,7 +78,7 @@ H_a=H_a^*,
 \tag{5}
 $$
 
-where $H_a$ is the matrix in coordinates normalised by (3). $H_\theta$ has the same real spectrum as $H_a$ but is **not Hermitian** whenever it couples blocks of different dimension.
+where $H_a$ is the matrix in coordinates normalised by (3). $H_\theta$ has the same real spectrum as $H_a$ but is not Hermitian whenever it couples blocks of different dimension.
 
 **Smallest example.** Take four spins-$\tfrac12$, (left bond, site $i$, site $i+1$, right bond), in the total-singlet sector, with blocks labelled by the spin $j\in\{0,1\}$ of the left pair (equal to that of the right pair). The bond operator $\mathbf S_i\cdot\mathbf S_{i+1}$ has, in orthonormal coupled states and in the reduced block coordinates with $G=\operatorname{diag}(1,3)$,
 
@@ -89,7 +89,7 @@ H_\theta=\begin{pmatrix}0&\tfrac34\\[2pt]\tfrac14&-\tfrac12\end{pmatrix}.
 \tag{6}
 $$
 
-Both have eigenvalues $\tfrac14$ (triplet) and $-\tfrac34$ (singlet). But the symmetric part of $H_\theta$ has eigenvalues $(-1\pm\sqrt5)/4$, so the Rayleigh quotient $\theta^*H_\theta\theta/\theta^*\theta$ computed with the unweighted product ranges over $[-0.809,\,0.309]$: it can report an "energy" **below the true ground energy** $-0.75$. The variational principle of Chapter 4, §2 holds in the metric (3) and fails in the stored coordinates.
+Both have eigenvalues $\tfrac14$ (triplet) and $-\tfrac34$ (singlet). But the symmetric part of $H_\theta$ has eigenvalues $(-1\pm\sqrt5)/4$, so the Rayleigh quotient $\theta^*H_\theta\theta/\theta^*\theta$ computed with the unweighted product ranges over $[-0.809,\,0.309]$: it can report an "energy" below the true ground energy $-0.75$. The variational principle of Chapter 4, §2 holds in the metric (3) and fails in the stored coordinates.
 
 This is the same phenomenon as a non-normal operator that is coercive only in a weighted metric (Chapter 1, §5, class L~): the defect belongs to the coordinates, not to the operator, and disappears after the similarity $G^{1/2}(\cdot)G^{-1/2}$.
 
@@ -118,7 +118,7 @@ Environment tensors (Chapter 6, §3) are invariant tensors whose middle leg is a
 
 **Linear solver (classes L+, L±, L~, Chapter 10).** CG on class L+ is valid only in the metric (3): the energy functional of Chapter 10, §3 is a functional of the physical norm. GMRES remains applicable in any inner product, but it minimises the residual in the norm it is given, so an absolute `tol` (Chapter 3, §4.1) and the reported residual change meaning by up to $\sqrt{\kappa_2(G)}$ of (4). The right-hand side must lie in the same total-spin sector as the solution, and the overlap environment of the projected right-hand side (Chapter 6, §3) is a contraction between two invariant MPS with their own bond spaces; sums of MPS merge equal irreps instead of concatenating them.
 
-**Exponential and TDVP (class X, Chapter 11).** The Lanczos exponential inherits the same requirement. More visible is the bond-space restriction: one-site updates stay in the tangent space of the fixed-rank manifold (Chapter 6, §2), and with non-Abelian symmetry the fixed rank includes the **set of irreps** on each bond. A one-site method started from a singlet-dimer product state, whose bonds carry only $j=0$ (between dimers, one multiplet) or $j=\tfrac12$ (inside dimers), can never leave that product structure. Two-site sweeps or an explicit subspace expansion must populate the bond irreps first; the hybrid schedule of Chapter 10, §8 is the generic form of this rule.
+**Exponential and TDVP (class X, Chapter 11).** The Lanczos exponential inherits the same requirement. More visible is the bond-space restriction: one-site updates stay in the tangent space of the fixed-rank manifold (Chapter 6, §2), and with non-Abelian symmetry the fixed rank includes the set of irreps on each bond. A one-site method started from a singlet-dimer product state, whose bonds carry only $j=0$ (between dimers, one multiplet) or $j=\tfrac12$ (inside dimers), can never leave that product structure. Two-site sweeps or an explicit subspace expansion must populate the bond irreps first; the hybrid schedule of Chapter 10, §8 is the generic form of this rule.
 
 ## 7. How is a non-Abelian run verified?
 

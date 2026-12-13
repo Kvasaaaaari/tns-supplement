@@ -221,9 +221,9 @@ Extracting $\sigma_i$ from an eigenvalue of $A^{*}A$ therefore incurs an absolut
 | $10^6$ | $4.1\times10^{-12}$ | $7.6\times10^{-7}$ |
 | $10^8$ | $2.9\times10^{-10}$ | $6.9\times10^{-2}$ |
 
-At $\kappa=10^8$, the recursive route loses the smallest singular value and underestimates $\kappa$ as $6.7\times10^7$. In `ITensors 0.9.32` (`NDTensors/src/linearalgebra/linearalgebra.jl:91-100`), the fallback chain invokes `"recursive"` only if both `gesdd` and `gesvd` fail; any claim depending on $\sigma_{\min}$ should still record which path ran.
+At $\kappa=10^8$, the recursive route loses the smallest singular value and underestimates $\kappa$ as $6.7\times10^7$. In `ITensors 0.9.32`, the fallback chain invokes `"recursive"` only if both `gesdd` and `gesvd` fail; any claim depending on $\sigma_{\min}$ should still record which path ran.
 
-In `ITensorMPS`, `replacebond!` and `truncate!` delegate to `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:740-877`), which selects among three factorisations by `cutoff` and `ortho`:
+In `ITensorMPS`, `replacebond!` and `truncate!` delegate to `ITensors.factorize`, which selects among three factorisations by `cutoff` and `ortho`:
 
 | `factorize` condition | dispatched backend | numerical consequence |
 |---|---|---|
@@ -246,7 +246,7 @@ w_{\mathrm{disc}}=\frac{\sum_{i>k}\sigma_i^2}{\sum_{i\le r}\sigma_i^2}
 \tag{11}
 $$
 
-Because `cutoff` bounds a squared weight while state error scales with its square root, $\texttt{cutoff}=10^{-10}$ permits a state amplitude error up to $10^{-5}$. In `ITensors 0.9.32` (`NDTensors/src/lib/RankFactorization/src/truncate_spectrum.jl:29-106`), `P` stores the squared singular values $\sigma_i^2$, `scale=sum(P)`, and `truncerr` accumulates discarded weights divided by `scale`.
+Because `cutoff` bounds a squared weight while state error scales with its square root, $\texttt{cutoff}=10^{-10}$ permits a state amplitude error up to $10^{-5}$. In `ITensors 0.9.32`, `P` stores the squared singular values $\sigma_i^2$, `scale=sum(P)`, and `truncerr` accumulates discarded weights divided by `scale`.
 
 ![Figure 2](figures/truncation-weight-vs-amplitude.png)
 
@@ -368,3 +368,11 @@ and the figures by `python3 checks/02-figures.py`. Environment: Julia 1.13.2, IT
 - Truncated rank is bounded by the $\alpha<1$ Rényi entropy via (14), whereas von Neumann entropy $S_1$ alone gives no upper bound on $\chi$.
 
 Next: [[docs/03-conditioning.md]] (conditioning, $\varepsilon$-pseudospectra, and attainable accuracy), then [[docs/04-hermitian.md]] (the variational principle and projection). The link back to the factorization chapter is [[docs/01-qr-householder.md]].
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §6: `NDTensors/src/linearalgebra/linearalgebra.jl:91-100`
+- §6: `ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:740-877`
+- §7: `NDTensors/src/lib/RankFactorization/src/truncate_spectrum.jl:29-106`

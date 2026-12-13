@@ -45,7 +45,7 @@ followed by truncated SVD retraction (`replacebond!`) back onto the fixed-rank m
 
 ## 2. Where does the call chain lose information?
 
-In `ITensorMPS 0.4.2`, `ITensorMPS.linsolve` wraps `KrylovKit.linsolve` inside `alternating_update` (`src/solvers/linsolve.jl:3-59`, `src/solvers/reducedlinearproblem.jl:3-63`, `src/solvers/alternating_update.jl:23-44`), decoupling outer SVD truncation from inner Krylov convergence diagnostics:
+In `ITensorMPS 0.4.2`, `ITensorMPS.linsolve` wraps `KrylovKit.linsolve` inside `alternating_update`, decoupling outer SVD truncation from inner Krylov convergence diagnostics:
 
 ```
 KrylovKit.linsolve(A::MPO, b::MPS, x0::MPS, a0, a1; nsweeps, maxdim, cutoff, updater_kwargs)
@@ -58,10 +58,10 @@ KrylovKit.linsolve(A::MPO, b::MPS, x0::MPS, a0, a1; nsweeps, maxdim, cutoff, upd
 
 A hand-written reference solver that exposes environments, local residuals, and discarded weights is the simplest way to audit this chain. Four details of the `ITensorMPS` wrapper determine what fails silently:
 
-1. **Unrestarted GMRES is the default local solver.** Because `ReducedLinearProblem` is passed without `ishermitian = true, isposdef = true`, `KrylovKit.linselector` (`KrylovKit 0.10.4`, `src/linsolve/linsolve.jl:123-151`) dispatches to `GMRES` with `maxiter = 1` (callers typically choose `krylovdim` between 10 and 20). Since `maxiter` counts restart cycles (Chapter 5, Algorithm 5.2), each local solve runs at most `krylovdim` Arnoldi steps.
+1. **Unrestarted GMRES is the default local solver.** Because `ReducedLinearProblem` is passed without `ishermitian = true, isposdef = true`, `KrylovKit.linselector` dispatches to `GMRES` with `maxiter = 1` (callers typically choose `krylovdim` between 10 and 20). Since `maxiter` counts restart cycles (Chapter 5, Algorithm 5.2), each local solve runs at most `krylovdim` Arnoldi steps.
 2. **Local `tol` is an absolute residual bound.** `tol` is forwarded directly to `KrylovKit.linsolve` (`tol = max(atol, rtol * norm(b))` when unset, or exact absolute `tol` when specified, `linsolve.jl:51-57`). When $\|b_{\mathrm{loc}}\|_2 = O(1)$, `tol = 1e-12` targets near-machine precision; when $\|b_{\mathrm{loc}}\|_2 \ll 1$, an absolute `tol` relaxes the relative accuracy accordingly.
-3. **`info.converged` is discarded inside the sweep.** `linsolve_updater` (`ITensorMPS/src/solvers/linsolve.jl:3-13`) runs `x, info = linsolve(...)` and returns `x, (; info)`, while `sweep_update.jl` never inspects `info.converged`. A local solve that exhausts `krylovdim` without reaching `tol` exits silently.
-4. **The public API returns only the final `MPS`.** Neither `maxtruncerr` nor `info.converged` is surfaced unless the caller attaches a custom `observer!` or `updater` wrapper (`sweep_update.jl:154-170`).
+3. **`info.converged` is discarded inside the sweep.** `linsolve_updater` runs `x, info = linsolve(...)` and returns `x, (; info)`, while `sweep_update.jl` never inspects `info.converged`. A local solve that exhausts `krylovdim` without reaching `tol` exits silently.
+4. **The public API returns only the final `MPS`.** Neither `maxtruncerr` nor `info.converged` is surfaced unless the caller attaches a custom `observer!` or `updater` wrapper.
 
 ## 3. When is the sweep variational?
 
@@ -72,7 +72,7 @@ Whether the alternating sweep minimises a global objective depends on the operat
   \|x - x_*\|_A^2 = 2\bigl(J(x) - J(x_*)\bigr).
   \tag{3}
   $$
-  With exact local solves, canonical isometric bases ($P_i^*P_i = I$), and no truncation, each bond update minimises $\|x - x_*\|_A$ over $V_{i,i+1}$, making $\|x - x_*\|_A$ monotone non-increasing. **SVD retraction (`replacebond!`), inexact local solves, and GMRES restarts break global monotonicity**, so iterates plateau at the truncation floor.
+  With exact local solves, canonical isometric bases ($P_i^*P_i = I$), and no truncation, each bond update minimises $\|x - x_*\|_A$ over $V_{i,i+1}$, making $\|x - x_*\|_A$ monotone non-increasing. SVD retraction (`replacebond!`), inexact local solves, and GMRES restarts break global monotonicity, so iterates plateau at the truncation floor.
 - **Class L~ (non-normal Kronecker sum $\hat M$).** Because $\hat M$ is neither Hermitian nor definite (Chapter 1, §5; Chapter 4, §6), no energy functional (3) exists. Each local GMRES solve performs a Petrov–Galerkin projection on $V_{i,i+1}$ with no global variational principle or monotonicity guarantee; convergence depends on the fixed point of the sweep map and is sensitive to truncation of the auxiliary bond (Chapter 6, §5.1).
 
 ## 4. How many sweeps are needed?
@@ -83,7 +83,7 @@ Because alternating bond updates couple neighbouring sites only through the movi
 |---|---|---|---|---|---|---|---|
 | relative error vs. reference | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` |
 
-The sweep reaches its truncated fixed point in **one pass**, with further sweeps unchanged to all reported digits (`1.44e-4`). Starting from $|b\rangle$ when the right-hand side is a smooth near-eigenstate ($c\Delta E \approx 41.5$), one forward–backward pass settles the two-site approximation, so one sweep suffices for such steps.
+The sweep reaches its truncated fixed point in one pass, with further sweeps unchanged to all reported digits (`1.44e-4`). Starting from $|b\rangle$ when the right-hand side is a smooth near-eigenstate ($c\Delta E \approx 41.5$), one forward–backward pass settles the two-site approximation, so one sweep suffices for such steps.
 
 ### 4.1 Sweep-1 environment lag and initial-guess contamination
 
@@ -137,11 +137,11 @@ With `maxiter = 1` and small `krylovdim`, local solves routinely exhaust their K
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `5, 1` | `4.2990e-13` | `5.6835e-13` | `0.00` | `8 / 20` | 100 |
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `10, 1` | `1.2296e-12` | `1.3379e-12` | `0.00` | `1 / 20` | 85 |
 
-Two failure modes appear in these logs. First, at `krylovdim = 1` and `2`, `20/20` ($N=6$ Néel) and `201/220` ($N=12$) local solves miss `tol = 1e-12`, and even at a typical `krylovdim = 10`, **83 of 220** solves fail to converge with zero diagnostic output. Second, `maxtruncerr` severely under-reports true error: on $N=12$, `maxtruncerr = 1.60e-8` masks a state error of $1.44\times 10^{-4}$ and direct residual of $2.26\times 10^{-3}$; on $N=6$ Néel at `krylovdim = 1`, `maxtruncerr = 0.00` while unconverged local solves leave both state error and residual at $1.3\times 10^{-4}$.
+Two failure modes appear in these logs. First, at `krylovdim = 1` and `2`, `20/20` ($N=6$ Néel) and `201/220` ($N=12$) local solves miss `tol = 1e-12`, and even at a typical `krylovdim = 10`, 83 of 220 solves fail to converge with zero diagnostic output. Second, `maxtruncerr` severely under-reports true error: on $N=12$, `maxtruncerr = 1.60e-8` masks a state error of $1.44\times 10^{-4}$ and direct residual of $2.26\times 10^{-3}$; on $N=6$ Néel at `krylovdim = 1`, `maxtruncerr = 0.00` while unconverged local solves leave both state error and residual at $1.3\times 10^{-4}$.
 
 ### 6.2 Is CG worth enabling on class L+?
 
-When the shift stays inside the HPD window $s < E_0 + 1/c$ (Chapter 1, Eq. (35)), $\hat A = \hat I + c(\hat H - s)$ is Hermitian positive definite, and mixed-canonical projection preserves HPD structure on every bond (Chapter 6, Eq. (8)). Passing `ishermitian = true, isposdef = true` in `updater_kwargs` makes `KrylovKit.linselector` (`linsolve.jl:136-138`) dispatch to **`CG{Float64}`** with budget `krylovdim * maxiter`, storing **4 local vectors** (`x, r, p, q`, `cg.jl:1-40`) instead of GMRES's $k$ Arnoldi vectors and $O(k^2)$ orthogonalisation. Measured side by side (`checks/10-dmrg-linsolve.jl` §7):
+When the shift stays inside the HPD window $s < E_0 + 1/c$ (Chapter 1, Eq. (35)), $\hat A = \hat I + c(\hat H - s)$ is Hermitian positive definite, and mixed-canonical projection preserves HPD structure on every bond (Chapter 6, Eq. (8)). Passing `ishermitian = true, isposdef = true` in `updater_kwargs` makes `KrylovKit.linselector` dispatch to `CG{Float64}` with budget `krylovdim * maxiter`, storing 4 local vectors instead of GMRES's $k$ Arnoldi vectors and $O(k^2)$ orthogonalisation. Measured side by side (`checks/10-dmrg-linsolve.jl` §7):
 
 | system | solver (`k`) | state error | direct $\|b-\hat A x\|_2/\|b\|_2$ | total matvecs | `unconv` / solves |
 |---|---|---:|---:|---:|---:|
@@ -156,7 +156,7 @@ When the shift stays inside the HPD window $s < E_0 + 1/c$ (Chapter 1, Eq. (35))
 | $N=12, \Delta\tau=10, \chi=16$ | GMRES (`30`) | `1.4414e-4` | `2.2589e-3` | 2097 | `0 / 220` |
 | $N=12, \Delta\tau=10, \chi=16$ | CG (`30`) | `1.4414e-4` | `2.2589e-3` | **1995** | `0 / 220` |
 
-CG matches GMRES in accuracy across every tested regime while cutting local matvecs by **5%–15%** and removing $O(k^2)$ orthogonalisation memory. Enabling `ishermitian = true, isposdef = true` on class L+ is therefore safe and cheaper whenever $s < E_0 + 1/c$ is enforced (Chapter 1, Eq. (35)).
+CG matches GMRES in accuracy across every tested regime while cutting local matvecs by 5%–15% and removing $O(k^2)$ orthogonalisation memory. Enabling `ishermitian = true, isposdef = true` on class L+ is therefore safe and cheaper whenever $s < E_0 + 1/c$ is enforced (Chapter 1, Eq. (35)).
 
 ### 6.3 How does the budget scale with the local spectrum?
 
@@ -177,7 +177,7 @@ $$
 \tag{6}
 $$
 
-  two penalties act simultaneously: (i) the eigenvalues $1 + \frac{h}{2}\lambda_k^{\mathrm{RK}}\lambda_{\mathrm{eff}}$ fan out into a **2D complex wedge** in the right half-plane, destroying real-interval $\sqrt{\kappa}$ Chebyshev scaling and pushing worst-case convergence closer to $O(\kappa)$; and (ii) eigenvector ill-conditioning $\kappa_2(X_{\mathrm{loc}})$ delays the initial decay. A class-L~ solve therefore needs a larger local budget than a class-L+ solve at the same spectral scale $h\Lambda_{\mathrm{loc}}$, growing with the number of stages $p$.
+  two penalties act simultaneously: (i) the eigenvalues $1 + \frac{h}{2}\lambda_k^{\mathrm{RK}}\lambda_{\mathrm{eff}}$ fan out into a 2D complex wedge in the right half-plane, destroying real-interval $\sqrt{\kappa}$ Chebyshev scaling and pushing worst-case convergence closer to $O(\kappa)$; and (ii) eigenvector ill-conditioning $\kappa_2(X_{\mathrm{loc}})$ delays the initial decay. A class-L~ solve therefore needs a larger local budget than a class-L+ solve at the same spectral scale $h\Lambda_{\mathrm{loc}}$, growing with the number of stages $p$.
 
 ## 7. How large is the solution's bond dimension?
 
@@ -209,6 +209,17 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 - At $N=12$, one class-L+ sweep suffices and `cutoff`/`maxdim` dominate local `tol` across eight orders of magnitude (with the truncation-induced residual floor $\sim \kappa_2\sqrt{\texttt{cutoff}}$).
 - Passing `ishermitian = true, isposdef = true` dispatches KrylovKit to `CG{Float64}`, matching GMRES accuracy while cutting matvecs by 5%–15% and memory to 4 vectors whenever the shift stays strictly inside the HPD window $s<E_0+1/c$.
 - A hybrid schedule of two-site expansion followed by one-site polishing is safe only after the two-site phase has stopped changing the bond profile.
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §2: `src/solvers/linsolve.jl:3-59`, `src/solvers/reducedlinearproblem.jl:3-63`, `src/solvers/alternating_update.jl:23-44`
+- §2: `KrylovKit 0.10.4`, `src/linsolve/linsolve.jl:123-151`
+- §2: `ITensorMPS/src/solvers/linsolve.jl:3-13`
+- §2: `sweep_update.jl:154-170`
+- §6.2: `linsolve.jl:136-138`
+- §6.2: `x, r, p, q`, `cg.jl:1-40`
 
 ---
 

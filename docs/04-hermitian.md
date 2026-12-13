@@ -52,7 +52,7 @@ The degeneracy already illustrates the central subspace theme of this review: th
 
 ## 2. The variational characterisation
 
-For large Hamiltonians where full diagonalisation is infeasible, extreme eigenvalues must be characterised by scalar optimisation over subspaces. For any nonzero $x\in\mathbb C^n$, define the **Rayleigh quotient**
+For large Hamiltonians where full diagonalisation is infeasible, extreme eigenvalues must be characterised by scalar optimisation over subspaces. For any nonzero $x\in\mathbb C^n$, define the Rayleigh quotient
 
 $$
 R(x)=\frac{x^{*}Ax}{x^{*}x}.
@@ -108,7 +108,7 @@ Completing any isometric basis $V\in\mathbb C^{n\times k}$ ($V^*V=I_k$) to a uni
 > \tag{7}
 > $$
 
-Equation (6) is the $k=n-1$ special case of (7). An immediate consequence for Hermitian positive definite (**HPD**) linear systems ($\lambda_1>0$) is that an isometric projection can *never* worsen the spectral condition number: since $\lambda_1\le\theta_1\le\theta_k\le\lambda_n$,
+Equation (6) is the $k=n-1$ special case of (7). An immediate consequence for Hermitian positive definite (HPD) linear systems ($\lambda_1>0$) is that an isometric projection can *never* worsen the spectral condition number: since $\lambda_1\le\theta_1\le\theta_k\le\lambda_n$,
 
 > [!important] Isometric conditioning preservation
 > For any HPD matrix $A\in\mathbb C^{n\times n}$ and any orthonormal basis $V\in\mathbb C^{n\times k}$ ($V^*V=I_k$),
@@ -141,7 +141,7 @@ The *projector* onto the 2-dimensional pair is well conditioned (gap $2$ to $\la
 
 ## 4. Rayleigh–Ritz, residuals, and Galerkin
 
-When an iterative solver builds a $k$-dimensional subspace $\mathcal V$ with orthonormal basis $V\in\mathbb C^{n\times k}$ ($V^{*}V=I_k$), **Rayleigh–Ritz** extracts approximate eigenpairs by diagonalising the small compressed matrix $A_{\mathcal V}=V^{*}AV$ and certifies their accuracy through the residual norm:
+When an iterative solver builds a $k$-dimensional subspace $\mathcal V$ with orthonormal basis $V\in\mathbb C^{n\times k}$ ($V^{*}V=I_k$), Rayleigh–Ritz extracts approximate eigenpairs by diagonalising the small compressed matrix $A_{\mathcal V}=V^{*}AV$ and certifies their accuracy through the residual norm:
 
 $$
 A_{\mathcal V}=V^{*}AV,\qquad A_{\mathcal V}y_j=\theta_j y_j,\qquad
@@ -149,7 +149,7 @@ x_j=Vy_j,\qquad j=1,\dots,k ,
 \tag{9}
 $$
 
-calling $\theta_j$ the **Ritz values** and $x_j$ the **Ritz vectors**. Let $R_{\mathrm{res}}=AV-VA_{\mathcal V}$ be the subspace residual matrix; then the residual vector $r_j=Ax_j-\theta_j x_j$ satisfies
+calling $\theta_j$ the Ritz values and $x_j$ the Ritz vectors. Let $R_{\mathrm{res}}=AV-VA_{\mathcal V}$ be the subspace residual matrix; then the residual vector $r_j=Ax_j-\theta_j x_j$ satisfies
 
 $$
 \|Ax_j-\theta_j x_j\|_2=\|R_{\mathrm{res}}y_j\|_2\le\|R_{\mathrm{res}}\|_2 .
@@ -186,7 +186,7 @@ Consistent with §2 Corollary 3, the eigenvalue error ($4.92\times 10^{-4}$) is 
 
 ### 4.1 Galerkin for linear systems and Céa's lemma
 
-Applying the same residual-orthogonality principle to a linear system $Ax=b$ gives the **Galerkin condition**, requiring $Ax_{\mathcal V}-b$ to be orthogonal to $\mathcal V$:
+Applying the same residual-orthogonality principle to a linear system $Ax=b$ gives the Galerkin condition, requiring $Ax_{\mathcal V}-b$ to be orthogonal to $\mathcal V$:
 
 $$
 V^{*}(Ax_{\mathcal V}-b)=0
@@ -215,7 +215,7 @@ Allowing the test space $\mathcal W$ to differ from the trial space $\mathcal V$
 
 ### 5.1 Power iteration, inverse iteration, and shift-and-invert
 
-If $A$ has eigenvalues ordered by magnitude $|\mu_1|>|\mu_2|\ge\dots\ge|\mu_n|$ and unit starting vector $x^{(0)}=\sum_i \alpha_i u_i$ with $\alpha_1\ne 0$, repeated multiplication **power iteration** $x^{(k)}=A^k x^{(0)}/\|A^k x^{(0)}\|_2$ yields
+If $A$ has eigenvalues ordered by magnitude $|\mu_1|>|\mu_2|\ge\dots\ge|\mu_n|$ and unit starting vector $x^{(0)}=\sum_i \alpha_i u_i$ with $\alpha_1\ne 0$, repeated multiplication power iteration $x^{(k)}=A^k x^{(0)}/\|A^k x^{(0)}\|_2$ yields
 
 $$
 x^{(k)}\propto u_1 + \sum_{i\ge 2}\frac{\alpha_i}{\alpha_1}\left(\frac{\mu_i}{\mu_1}\right)^k u_i ,
@@ -234,7 +234,7 @@ g_s(A)=(A-sI)^{-1},
 \tag{15}
 $$
 
-which maps the eigenvalue $\lambda_{\mathrm{near}}$ closest to $s$ to the largest eigenvalue of $g_s(A)$ (**inverse iteration** is the special case $s=0$; **Rayleigh-quotient iteration** updates $s_k=R(x^{(k)})$ at each step to achieve cubic convergence for Hermitian matrices). The implicit trapezoid propagator satisfies the exact rational identity $(I+c(H-sI))^{-1}(I-c(H-sI)) = -I + 2(I+c(H-sI))^{-1}$, linking a class-L+ solve directly to the shifted resolvent (15).
+which maps the eigenvalue $\lambda_{\mathrm{near}}$ closest to $s$ to the largest eigenvalue of $g_s(A)$ (inverse iteration is the special case $s=0$; Rayleigh-quotient iteration updates $s_k=R(x^{(k)})$ at each step to achieve cubic convergence for Hermitian matrices). The implicit trapezoid propagator satisfies the exact rational identity $(I+c(H-sI))^{-1}(I-c(H-sI)) = -I + 2(I+c(H-sI))^{-1}$, linking a class-L+ solve directly to the shifted resolvent (15).
 
 **Computed on dense $16\times 16$ $H_4$ (`checks/output/04-hermitian.txt`, §5).** For $H_4$ ($E_0=-1.616025$, $E_1=-0.957107$, $E_{\max}=0.75$), power iteration on $M=(E_{\max}+1)I-H_4$ has spectral contraction ratio $\mu_2/\mu_1=0.80424$, whereas shift-and-invert $(H_4-sI)^{-1}$ at $s=E_0-0.1$ has contraction ratio $|(\lambda_1-s)/(\lambda_2-s)|=0.1318$:
 
@@ -251,7 +251,7 @@ Six shifted solves beat twenty unshifted multiplications by more than six orders
 
 ### 5.2 What the local block solvers inherit
 
-In two-site DMRG (Chapters 6–10), the local effective operator is $A_{\mathrm{loc}}=P_{\mathrm{blk}}^{*}HP_{\mathrm{blk}}$, where $P_{\mathrm{blk}}$ is the product basis of $[\text{left bond}]\otimes[\text{site}]\otimes[\text{site}]\otimes[\text{right bond}]$. The `ITensorMPS 0.4.2` eigensolve call (`src/dmrg.jl:236-250`) runs Krylov Rayleigh–Ritz (Chapter 5) inside that compressed block:
+In two-site DMRG (Chapters 6–10), the local effective operator is $A_{\mathrm{loc}}=P_{\mathrm{blk}}^{*}HP_{\mathrm{blk}}$, where $P_{\mathrm{blk}}$ is the product basis of $[\text{left bond}]\otimes[\text{site}]\otimes[\text{site}]\otimes[\text{right bond}]$. The `ITensorMPS 0.4.2` eigensolve call runs Krylov Rayleigh–Ritz (Chapter 5) inside that compressed block:
 
 - **when the block basis is isometric** (canonical gauge, Chapter 6), (7)–(8) guarantee that local eigenvalues interlace $\sigma(H)$ and, for HPD shifted operators, $\kappa_2(A_{\mathrm{loc}})\le\kappa_2(A)$;
 - **exact local solves** satisfy (11) (eigenproblem) or (14) (HPD linear solve), but across sweeps SVD truncation alters the subspace $\mathcal V$ and invalidates global monotonicity;
@@ -340,3 +340,9 @@ Julia 1.13.2, BLAS 4 threads, seed 20261029. Reproduce first:
 - For non-normal matrices, Bauer–Fike (19) replaces Weyl, eigenvectors collapse while invariant subspaces stay stable, and small residuals can produce Ritz values inside $\Lambda_\varepsilon(A)$ far from $\sigma(A)$.
 
 Next: [[docs/05-krylov.md]] for the Krylov subspace algorithms (`GMRES`, `CG`, Lanczos, and $f(A)b$) built directly on these projections. Back: [[docs/01-qr-householder.md]], [[docs/02-svd.md]], and [[docs/03-conditioning.md]].
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §5.2: `src/dmrg.jl:236-250`

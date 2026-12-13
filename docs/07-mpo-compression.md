@@ -32,15 +32,15 @@ $$
 
 where each term acts nontrivially on sites $j_{\min}(t) \le \dots \le j_{\max}(t)$. Constructing an MPO representation $\hat H = W^{[1]} W^{[2]} \cdots W^{[N]}$ naively—assigning one dedicated virtual bond channel to every term—produces a finite-state machine (FSM) of bond dimension $w = O(K)$, inflating every Part III sweep contraction by $O(K^2)$ (Chapter 6, §3).
 
-In `ITensorMPS 0.4.2` (`src/opsum_to_mpo/opsum_to_mpo_generic.jl:167-290`), compilation begins with two canonicalisation passes:
+In `ITensorMPS 0.4.2`, compilation begins with two canonicalisation passes:
 1. **Site sorting (`sorteachterm`):** each term's local factors are sorted into ascending site order, accumulating a $-1$ anticommutation sign whenever two fermionic operators (marked by `has_fermion_string`) swap past one another.
 2. **Term merging (`sortmergeterms`):** identical site-ordered operator strings are deduplicated by summing their scalar coefficients.
 
-Rather than instantiating the full $O(K)$ automaton and compressing afterward, `ITensorMPS` performs low-rank SVD compression **on the fly** at every bond.
+Rather than instantiating the full $O(K)$ automaton and compressing afterward, `ITensorMPS` performs low-rank SVD compression on the fly at every bond.
 
 ## 2. How does bipartite SVD compress an MPO bond by bond (`svdMPO`)?
 
-At each bond $(n-1, n)$, `svdMPO` (`ITensorMPS/src/opsum_to_mpo/opsum_to_mpo.jl:5-143`) reduces the crossing terms to a scalar bipartite coefficient matrix and compresses it by truncated SVD (Chapter 2, §4):
+At each bond $(n-1, n)$, `svdMPO` reduces the crossing terms to a scalar bipartite coefficient matrix and compresses it by truncated SVD (Chapter 2, §4):
 
 1. **Three-way term partition at site $n$:** every term with $j_{\min} \le n \le j_{\max}$ is factored into
    $$
@@ -74,7 +74,7 @@ Across every profile and cutoff, `svdMPO` reproduces $D = 2 + r$ to the exact in
 
 ## 3. What changes with conserved charges (`qn_svdMPO`)?
 
-When `sites` carry Abelian quantum numbers (Chapter 8), every operator string has a unique **additive** charge transfer across bond $(n-1, n)$ (`ITensorMPS/src/opsum_to_mpo/opsum_to_mpo_qn.jl:5-256`):
+When `sites` carry Abelian quantum numbers (Chapter 8), every operator string has a unique additive charge transfer across bond $(n-1, n)$:
 
 $$
 q_{\mathrm{left}}(L) = -\sum_{t \in L} \mathrm{flux}(t),
@@ -93,9 +93,9 @@ with zero cross-sector mixing. For nearest-neighbour spin-$1/2$ Heisenberg ($U(1
 
 ## 4. Where does per-bond SVD compression fail?
 
-Although `svdMPO` and `qn_svdMPO` are fast and exact for small-rank local models, performing **independent** relative-cutoff SVDs on individual bond matrices $M^{(n-1)}$ suffers from two structural limitations rooted in numerical linear algebra:
+Although `svdMPO` and `qn_svdMPO` are fast and exact for small-rank local models, performing independent relative-cutoff SVDs on individual bond matrices $M^{(n-1)}$ suffers from two structural limitations rooted in numerical linear algebra:
 
-1. **Non-global optimality and intra-sector scale-hierarchy dropping.** Because each bond SVD uses a *relative* discarded-weight cutoff $\sum_{k>r}\sigma_k^2 \le \texttt{cutoff}\sum_k \sigma_k^2$ without global canonicalisation across the chain (`ITensorMPS/src/mpo.jl:82`), combining a strong nearest-neighbour coupling and a weak long-range coupling inside the **same** symmetry sector places $\sigma_{\mathrm{nn}} \gg \sigma_{\mathrm{lr}}$ in the same block $M_q^{(n-1)}$. Measured on an $N=8$ $S^z$–$S^z$ model with $J_{\mathrm{nn}} = 10^4$ and $J_{\mathrm{lr}} = 10^{-3}|i-j|^{-2}$ (`checks/output/07-mpo-compression.txt`, §3): at `cutoff = 0.0` the MPO has $D = 6$ and long-range expectation $\langle\hat H_{\mathrm{lr}}\rangle = 6.254\times 10^{-4}$ on $|\uparrow\dots\uparrow\rangle$, whereas at `cutoff = 1e-12` ($\sigma_{\mathrm{lr}}^2 / \sigma_{\mathrm{nn}}^2 \sim 10^{-14} < 10^{-12}$) `svdMPO` collapses $D$ from $6$ to $3$ and **silently drops 40.0% of the long-range tail** ($\langle\hat H_{\mathrm{lr}}\rangle = 3.750\times 10^{-4}$).
+1. **Non-global optimality and intra-sector scale-hierarchy dropping.** Because each bond SVD uses a *relative* discarded-weight cutoff $\sum_{k>r}\sigma_k^2 \le \texttt{cutoff}\sum_k \sigma_k^2$ without global canonicalisation across the chain, combining a strong nearest-neighbour coupling and a weak long-range coupling inside the same symmetry sector places $\sigma_{\mathrm{nn}} \gg \sigma_{\mathrm{lr}}$ in the same block $M_q^{(n-1)}$. Measured on an $N=8$ $S^z$–$S^z$ model with $J_{\mathrm{nn}} = 10^4$ and $J_{\mathrm{lr}} = 10^{-3}|i-j|^{-2}$ (`checks/output/07-mpo-compression.txt`, §3): at `cutoff = 0.0` the MPO has $D = 6$ and long-range expectation $\langle\hat H_{\mathrm{lr}}\rangle = 6.254\times 10^{-4}$ on $|\uparrow\dots\uparrow\rangle$, whereas at `cutoff = 1e-12` ($\sigma_{\mathrm{lr}}^2 / \sigma_{\mathrm{nn}}^2 \sim 10^{-14} < 10^{-12}$) `svdMPO` collapses $D$ from $6$ to $3$ and silently drops 40.0% of the long-range tail ($\langle\hat H_{\mathrm{lr}}\rangle = 3.750\times 10^{-4}$).
 2. **Extensive-versus-intensive Jordan-block operator Schmidt scaling.** Even if one instead compresses a compiled MPO globally via MPS-style sequential SVD (`truncate!(H)`), a local Hamiltonian $\hat H = \sum_{n=1}^N \hat h_n$ has a $2\times 2$ Jordan block connecting the "ready" and "finished" identity channels. Under the normalized Hilbert–Schmidt inner product $\operatorname{Tr}(A^*B)/2^N$, the two extensive identity-channel operator Schmidt values grow as $\sigma_1 = \sigma_2 \propto \sqrt{N}$ while the active local interaction channels stay intensive ($O(1)$). Measured at the midpoint cut of the open Heisenberg MPO (`checks/output/07-mpo-compression.txt`, §3):
 
 | chain length $N$ | extensive $\sigma_1 = \sigma_2$ | intensive $\sigma_3 = \sigma_4 = \sigma_5$ | ratio $\sigma_1 / \sigma_3$ |
@@ -124,7 +124,7 @@ Across common benchmark models, exact Abelian `qn_svdMPO` bond dimensions compar
 | Auxiliary-leg Kronecker sum $\hat A\otimes\hat I + \hat B\otimes\hat H_s$ | $U(1)_{S^z}$ + `QN()` auxiliary | $D_H + 1 = 6$ | $D_H + 1 = 4$ | One trivial-sector identity channel prepended via Chapter 6, §5.1 |
 
 Two operational consequences follow directly for Parts II–III:
-1. **Distributed local shifting is free in MPO rank.** Absorbing a scalar offset $-E_0/N$ into every site's onsite block `(end, 1)` removes the need to add $E_0|\psi\rangle$ as a separate, nearly cancelling MPS term (the cancellation of Chapter 8, §5.2) at **zero** increase in $D_H$ ($D = 5 \to 5$).
+1. **Distributed local shifting is free in MPO rank.** Absorbing a scalar offset $-E_0/N$ into every site's onsite block `(end, 1)` removes the need to add $E_0|\psi\rangle$ as a separate, nearly cancelling MPS term (the cancellation of Chapter 8, §5.2) at zero increase in $D_H$ ($D = 5 \to 5$).
 2. **Non-Abelian compilation hits representation-theoretic obstructions.** Because `qn_svdMPO` relies fundamentally on additive charge arithmetic (3), rank-2 charge-shifting operators, and element-wise `setindex!`, it does not carry over directly to non-Abelian $SU(2)/SU(N)$ symmetry; Chapter 12 (§4) analyses the structural obstructions and the resulting tiers (two-body compression without recoupling vs. general $k$-body coupling trees).
 
 ## 6. Checks
@@ -141,6 +141,15 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, seed 20261029. The
 - For Abelian QNs, `qn_svdMPO` exploits additive charge conservation (3) to partition each bond matrix by $q_{\mathrm{left}}$ and compress sectors independently.
 - Independent per-bond SVDs lack global canonicalisation: intra-sector scale hierarchies ($10^4$ vs. $10^{-3}$) can silently discard weak long-range tails under relative `cutoff`, while extensive identity-channel Jordan blocks scale as $\sigma_1 \propto \sqrt{N}$ against intensive $O(1)$ couplings—motivating Hubig et al. (2017) deparallelisation and Parker–Cao–Zaletel (2020) balanced truncation.
 - Distributed local MPO shifting leaves $D_H$ strictly unchanged ($D=5$ for Abelian Heisenberg), and single-orbital star-geometry AIM retains exact bath-size-independent bond dimension ($D=6$ Abelian, $D=4$ $SU(2)$).
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §1: `src/opsum_to_mpo/opsum_to_mpo_generic.jl:167-290`
+- §2: `ITensorMPS/src/opsum_to_mpo/opsum_to_mpo.jl:5-143`
+- §3: `ITensorMPS/src/opsum_to_mpo/opsum_to_mpo_qn.jl:5-256`
+- §4: `ITensorMPS/src/mpo.jl:82`
 
 ---
 

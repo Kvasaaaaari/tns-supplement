@@ -30,7 +30,7 @@ In MPS computations global matrices are never formed, yet QR returns in two plac
 
 ## 1. QR factorization
 
-Solving dense linear systems and least-squares problems stably requires rewriting $A$ in an orthonormal basis without squaring its condition number. A **QR factorization** of $A\in\mathbb C^{m\times n}$ ($m\ge n$) writes
+Solving dense linear systems and least-squares problems stably requires rewriting $A$ in an orthonormal basis without squaring its condition number. A QR factorization of $A\in\mathbb C^{m\times n}$ ($m\ge n$) writes
 
 $$
 A=QR,
@@ -41,7 +41,7 @@ R=\begin{bmatrix}\hat R\\ 0\end{bmatrix}\in\mathbb C^{m\times n},
 \tag{1}
 $$
 
-where $R$ is upper triangular. The **reduced** (or thin) form keeps only the first $n$ columns of $Q$ and the first $n$ rows of $R$:
+where $R$ is upper triangular. The reduced (or thin) form keeps only the first $n$ columns of $Q$ and the first $n$ rows of $R$:
 
 $$
 A=\hat Q\hat R,
@@ -101,7 +101,7 @@ r_{ij}=0\ \ (i>j).
 \tag{6}
 $$
 
-This is **classical Gram–Schmidt** (CGS): about $2mn^2$ flops, mathematically correct, not backward stable. In CGS every inner product $r_{ij}=q_i^*a_j$ is taken against the unmodified input column $a_j$; when $a_j$ nearly lies in $\operatorname{span}\{a_1,\dots,a_{j-1}\}$, the residual vector $v_j$ is a small difference of large cancelling terms, and roundoff in the computed $q_i$ gives $v_j$ a large relative error and destroys orthogonality.
+This is classical Gram–Schmidt (CGS): about $2mn^2$ flops, mathematically correct, not backward stable. In CGS every inner product $r_{ij}=q_i^*a_j$ is taken against the unmodified input column $a_j$; when $a_j$ nearly lies in $\operatorname{span}\{a_1,\dots,a_{j-1}\}$, the residual vector $v_j$ is a small difference of large cancelling terms, and roundoff in the computed $q_i$ gives $v_j$ a large relative error and destroys orthogonality.
 
 **Modified Gram–Schmidt** (MGS) computes each coefficient against the running residual $v$ and subtracts one component at a time,
 
@@ -129,7 +129,7 @@ P_j^*=P_j,\quad P_j^2=P_j.
 \tag{8}
 $$
 
-The two expressions agree in exact arithmetic because $q_i^*q_k=\delta_{ik}$ kills every cross term in the product. In floating point they are distinct algorithms: CGS (5) applies the single rank-$(j-1)$ subtraction $v_j=(I_m-Q_{j-1}Q_{j-1}^*)a_j$ in one shot, whereas MGS (7) applies the sequence of rank-one projections $v_j=(I_m-q_{j-1}q_{j-1}^*)\cdots(I_m-q_1q_1^*)a_j$ successively. When the input column $a_j$ is replaced by the Krylov vector $Aq_j$, this projector step $w_j = P_{j+1}(Aq_j)$ becomes the **Arnoldi iteration** of Chapter 5, §1 ([[docs/05-krylov.md]]): MGS (with an optional second pass for reorthogonalisation) is how `KrylovKit` builds an orthonormal Krylov basis when $A$ is available only as a matrix–vector action and Householder reflectors cannot be applied to columns of $A$.
+The two expressions agree in exact arithmetic because $q_i^*q_k=\delta_{ik}$ kills every cross term in the product. In floating point they are distinct algorithms: CGS (5) applies the single rank-$(j-1)$ subtraction $v_j=(I_m-Q_{j-1}Q_{j-1}^*)a_j$ in one shot, whereas MGS (7) applies the sequence of rank-one projections $v_j=(I_m-q_{j-1}q_{j-1}^*)\cdots(I_m-q_1q_1^*)a_j$ successively. When the input column $a_j$ is replaced by the Krylov vector $Aq_j$, this projector step $w_j = P_{j+1}(Aq_j)$ becomes the Arnoldi iteration of Chapter 5, §1 ([[docs/05-krylov.md]]): MGS (with an optional second pass for reorthogonalisation) is how `KrylovKit` builds an orthonormal Krylov basis when $A$ is available only as a matrix–vector action and Householder reflectors cannot be applied to columns of $A$.
 
 ---
 
@@ -144,14 +144,14 @@ P=I-\frac{vv^*}{v^*v}.
 \tag{9}
 $$
 
-Decompose $y=y_{\mathcal H}+y_v$ with $y_{\mathcal H}\in\mathcal H$ and $y_v=(v^*y/v^*v)v$; then $Py=y_{\mathcal H}$. A **reflection** across $\mathcal H$ keeps the component in $\mathcal H$ and reverses the normal component, $Fy=y_{\mathcal H}-y_v=2y_{\mathcal H}-y=(2P-I)y$, i.e.
+Decompose $y=y_{\mathcal H}+y_v$ with $y_{\mathcal H}\in\mathcal H$ and $y_v=(v^*y/v^*v)v$; then $Py=y_{\mathcal H}$. A reflection across $\mathcal H$ keeps the component in $\mathcal H$ and reverses the normal component, $Fy=y_{\mathcal H}-y_v=2y_{\mathcal H}-y=(2P-I)y$, i.e.
 
 $$
 F=I-2\frac{vv^*}{v^*v}.
 \tag{10}
 $$
 
-This is a **Householder reflector**. It is Hermitian and unitary:
+This is a Householder reflector. It is Hermitian and unitary:
 
 $$
 F^*=F,
@@ -219,7 +219,7 @@ Fx
 \tag{16}
 $$
 
-This is the whole step: **choose $v=x+s\|x\|e_1$ and the reflection sends $x$ to $-s\|x\|e_1$.**
+This is the whole step: choose $v=x+s\|x\|e_1$ and the reflection sends $x$ to $-s\|x\|e_1$.
 
 ### 3.3 Why the sign is chosen this way
 
@@ -389,7 +389,7 @@ For a square matrix this is $4n^3/3+O(n^2)$, the same leading term Trefethen–B
 
 ## 4. Stability, least squares, and what QR guarantees
 
-An algorithm is **backward stable** if its computed result is the exact answer to a nearby problem $A+\delta A$ with $\|\delta A\|_2/\|A\|_2 = O(\varepsilon_{\mathrm{mach}})$ (formalised in Chapter 3, §3). Unlike Gaussian elimination without pivoting, which can suffer exponential element growth, Householder QR is unconditionally backward stable. Let $\hat v_k$ be the computed reflector vectors, let
+An algorithm is backward stable if its computed result is the exact answer to a nearby problem $A+\delta A$ with $\|\delta A\|_2/\|A\|_2 = O(\varepsilon_{\mathrm{mach}})$ (formalised in Chapter 3, §3). Unlike Gaussian elimination without pivoting, which can suffer exponential element growth, Householder QR is unconditionally backward stable. Let $\hat v_k$ be the computed reflector vectors, let
 
 $$
 \hat Q=\hat F_1\hat F_2\cdots\hat F_n,
@@ -413,7 +413,7 @@ and let $\hat R$ be the computed upper triangle. Because each $\hat F_k$ is exac
 >
 > with no growth factor and no pivoting.
 
-Backward stability does **not** make $\hat Q$ and $\hat R$ individually close to $Q$ and $R$. In Trefethen–Bau's Lecture 16 $50\times50$ experiment — constructed by multiplying a random orthogonal matrix $Q$ with a random upper-triangular matrix $R$ whose diagonal entries decay geometrically to produce a large condition number —
+Backward stability does not make $\hat Q$ and $\hat R$ individually close to $Q$ and $R$. In Trefethen–Bau's Lecture 16 $50\times50$ experiment — constructed by multiplying a random orthogonal matrix $Q$ with a random upper-triangular matrix $R$ whose diagonal entries decay geometrically to produce a large condition number —
 
 $$
 \|\hat Q-Q\|_2=8.89\times10^{-3},
@@ -447,7 +447,7 @@ Solve accuracy is therefore set by the conditioning of $A$, which Chapter 3 anal
 
 ### 4.1 Least squares versus the normal equations
 
-For an overdetermined system $Ax\approx b$ with $A\in\mathbb C^{m\times n}$ ($m\ge n$, full column rank), forming the textbook **normal equations** $A^*Ax=A^*b$ squares the spectral condition number ($\kappa_2(A^*A)=\kappa_2(A)^2$) and loses up to half the working digits. Working directly on $A$ via reduced QR ($A=\hat Q\hat R$) avoids forming $A^*A$ by splitting the Euclidean residual orthogonally: since $\hat Q\hat Q^*$ projects onto $\operatorname{col}(A)$ and $I_m-\hat Q\hat Q^*$ onto $\operatorname{col}(A)^\perp$, decomposing $b=\hat Q\hat Q^*b+(I_m-\hat Q\hat Q^*)b$ gives
+For an overdetermined system $Ax\approx b$ with $A\in\mathbb C^{m\times n}$ ($m\ge n$, full column rank), forming the textbook normal equations $A^*Ax=A^*b$ squares the spectral condition number ($\kappa_2(A^*A)=\kappa_2(A)^2$) and loses up to half the working digits. Working directly on $A$ via reduced QR ($A=\hat Q\hat R$) avoids forming $A^*A$ by splitting the Euclidean residual orthogonally: since $\hat Q\hat Q^*$ projects onto $\operatorname{col}(A)$ and $I_m-\hat Q\hat Q^*$ onto $\operatorname{col}(A)^\perp$, decomposing $b=\hat Q\hat Q^*b+(I_m-\hat Q\hat Q^*)b$ gives
 
 $$
 \|Ax-b\|_2^2
@@ -525,7 +525,7 @@ $$
 \tag{34}
 $$
 
-Definiteness is **not** unconditional in the shift:
+Definiteness is not unconditional in the shift:
 
 $$
 A\ \text{is HPD}\iff s<E_0+\frac{1}{c},
@@ -538,7 +538,7 @@ An adaptive shift such as the Rayleigh quotient $s=E[\psi]\ge E_0$ therefore mov
 
 Class L~ couples a small dense $p\times p$ structure to $\hat H$. On each eigenvector of $\hat H$ with eigenvalue $\lambda$ the operator reduces to the $p\times p$ block $A+\lambda B$; when $A$ and $B$ are non-normal (implicit Runge–Kutta stage matrices are the standard example), the blocks have complex eigenvalues and an indefinite symmetric part in the natural coordinates even though $\hat H$ is Hermitian. Cholesky and conjugate gradients do not apply; GMRES, built on the Arnoldi projector (8), is the default. Chapter 6, §5.1 shows how such operators are stored as an MPO with one extra channel.
 
-For small dense $\hat H$, Cholesky solves (33) when $s<E_0+1/c$ and Householder QR serves as the general fallback for small-$N$ references. At realistic chain lengths global matrices are never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and each solve runs two-site sweeps with local Krylov solves and truncated SVD retractions. The Householder principle—implicit $Q$ and orthonormal local updates—carries over directly: `ITensorMPS.orthogonalize!` (`ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659`) delegates gauge moves to local QR via `ITensors.factorize` (`ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877`) whenever no truncation is requested (Chapter 6, §2).
+For small dense $\hat H$, Cholesky solves (33) when $s<E_0+1/c$ and Householder QR serves as the general fallback for small-$N$ references. At realistic chain lengths global matrices are never formed: $|x\rangle$ is an MPS, $\hat H$ is an MPO, and each solve runs two-site sweeps with local Krylov solves and truncated SVD retractions. The Householder principle—implicit $Q$ and orthonormal local updates—carries over directly: `ITensorMPS.orthogonalize!` delegates gauge moves to local QR via `ITensors.factorize` whenever no truncation is requested (Chapter 6, §2).
 
 ---
 
@@ -561,6 +561,13 @@ Chapter 1 carries no standalone Julia script in `checks/`; its quantitative stat
 - Five local-problem classes organise the review (E, L+, L±, L~, X). The shifted operator $I+c(H-sI)$ is HPD only for $s<E_0+1/c$ (with $\kappa_2=1+c\Delta E$ at $s=E_0$), while auxiliary-leg Kronecker sums with non-normal $A,B$ have complex spectra; the Householder principle survives locally via QR-based `orthogonalize!`.
 
 Next: [[docs/02-svd.md]] (singular values, Eckart–Young, and MPS truncation), then [[docs/05-krylov.md]] (where the projector $P_j$ drives Arnoldi and GMRES). Index: [[000_Index_MOC.md]].
+
+## Source anchors
+
+Library and source locations cited in the sections above, moved out of the running text:
+
+- §5: `ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659`
+- §5: `ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877`
 
 ---
 

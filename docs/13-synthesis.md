@@ -93,7 +93,7 @@ Energy convergence alone certifies nothing. Three checks together do:
 
 ## 7. How does a client project attach a case module?
 
-A case module applies the core to one project. It opens with an **interface card** that answers four questions, so that every later statement can be traced to a core chapter:
+A case module applies the core to one project. It opens with an interface card that answers four questions, so that every later statement can be traced to a core chapter:
 
 | question | why the core needs it |
 |---|---|
