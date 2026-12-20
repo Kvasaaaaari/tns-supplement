@@ -82,7 +82,7 @@ $$
 
 where $P = P_{i,i+1}^{(2)} \in \mathbb C^{d^N \times (\chi_{i-1} d^2 \chi_{i+1})}$ has orthonormal columns ($P^* P = I$) because sites $1..i-1$ are left-isometric and sites $i+2..N$ are right-isometric.
 
-![Figure 1](figures/projected-local-problem.png)
+![Figure 1|982](figures/projected-local-problem.png)
 
 *Figure 1. The two-site local problem. The left and right environments are contracted from isometric tensors, so the map $P$ that inserts $\theta$ into the chain has orthonormal columns and the Galerkin condition on the bra side reduces to Eq. (6).*
 
