@@ -1,4 +1,4 @@
-# 08-abelian-symmetry
+# sym/03-abelian-block-sparse
 
 - Julia 1.13.2
 - ITensors 0.9.32

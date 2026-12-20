@@ -5,21 +5,24 @@ tags:
   - method/svd
   - concept/eckart-young
   - concept/truncation
-  - review/part-i
+  - track/nla
 source: "Trefethen & Bau, Lecture 4; Golub & Van Loan, §2.4–2.6; Oseledets (2011); ITensors 0.9.32 sources"
 status: final
 sr: passed
-series: "Numerical linear algebra review"
-part: "I"
-chapters: "2"
+sr_basis: "6735e42@docs/02-svd.md"
+series: "TNs supplement"
+track: "nla"
+id: "nla-02"
+aliases: ["nla-02"]
+requires: ["nla-01"]
 ---
 
 # Singular value decomposition, truncation, and perturbation
 
-*Part I, Chapter 2 of the numerical-linear-algebra review.*
+*Track NLA, nla-02 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> Chapter 1 built orthonormal bases by elimination ($A=QR$), exposing column spaces without separating large and small stretching directions. The singular value decomposition (SVD) exposes those gains directly, establishes when rank-$k$ truncation is optimal (and why sequential MPS sweeps are only quasi-optimal), and quantifies how perturbations rotate singular subspaces near degeneracies.
+> nla-01 built orthonormal bases by elimination ($A=QR$), exposing column spaces without separating large and small stretching directions. The singular value decomposition (SVD) exposes those gains directly, establishes when rank-$k$ truncation is optimal (and why sequential MPS sweeps are only quasi-optimal), and quantifies how perturbations rotate singular subspaces near degeneracies.
 
 ## 1. The factorization
 
@@ -49,9 +52,9 @@ Three readings are used below:
 - **Rank.** $\operatorname{rank}A$ is the number of nonzero $\sigma_i$. In floating point "nonzero" needs a threshold; §2's worked example has a computed $\sigma_3=2.4\times10^{-16}$ against $\sigma_1=8.71$, and calling that a rank-3 matrix would make $\kappa_2=3.6\times10^{16}$.
 - **Subspaces.** $\operatorname{range}A=\operatorname{span}\{u_i:\sigma_i>0\}$, $\operatorname{null}A=\operatorname{span}\{v_i:\sigma_i=0\}$, and likewise for $A^{*}$ with the roles of $U$ and $V$ exchanged.
 
-![Figure 1](figures/svd-unit-ball.png)
+![Figure 1](../figures/svd-unit-ball.png)
 
-*Figure 1. The unit circle and its image under $B=\begin{bmatrix}2&1\\0&1\end{bmatrix}$ ($\sigma_1=2.2882$, $\sigma_2=0.8740$, computed). The dashed arrows are the right singular vectors $v_i$ on the circle; the solid arrows are $\sigma_i u_i$, the semi-axes of the ellipse. Redrawn for this review from the data in `checks/output/02-svd.txt`; the construction follows Trefethen–Bau, Lecture 4.*
+*Figure 1. The unit circle and its image under $B=\begin{bmatrix}2&1\\0&1\end{bmatrix}$ ($\sigma_1=2.2882$, $\sigma_2=0.8740$, computed). The dashed arrows are the right singular vectors $v_i$ on the circle; the solid arrows are $\sigma_i u_i$, the semi-axes of the ellipse. Redrawn for this review from the data in `checks/output/nla/02-svd.txt`; the construction follows Trefethen–Bau, Lecture 4.*
 
 The four fundamental subspaces are therefore read off the same factorization: $A$ is one-to-one on $\operatorname{span}\{v_1,\dots,v_r\}$ and zero on $\operatorname{span}\{v_{r+1},\dots,v_n\}$; its range is $\operatorname{span}\{u_1,\dots,u_r\}$ and its left null space is $\operatorname{span}\{u_{r+1},\dots,u_m\}$.
 
@@ -90,7 +93,7 @@ The relative errors $|\hat\sigma_i-\sigma_i|/\sigma_i$ for $\sigma_1,\sigma_2$ a
 
 ## 3. Rank, pseudoinverse, and least squares
 
-When $A$ is rank-deficient, the upper-triangular factor $\hat R$ of Chapter 1's QR least-squares solve is singular and minimisers of $\|Ax-b\|_2$ are non-unique. For $A=U\Sigma V^{*}$, the Moore–Penrose pseudoinverse resolves both issues by inverting only the nonzero singular values:
+When $A$ is rank-deficient, the upper-triangular factor $\hat R$ of nla-01's QR least-squares solve is singular and minimisers of $\|Ax-b\|_2$ are non-unique. For $A=U\Sigma V^{*}$, the Moore–Penrose pseudoinverse resolves both issues by inverting only the nonzero singular values:
 
 $$
 A^{+}=V\Sigma^{+}U^{*},\qquad
@@ -110,7 +113,7 @@ $$
 Two properties follow immediately:
 
 - Every minimiser of $\|Ax-b\|_2$ satisfies $V_r^{*}x=\Sigma_r^{-1}U_r^{*}b$ (leaving minimal residual $\|U_\perp^{*}b\|_2$), and choosing $V_\perp^{*}x=0$ yields the unique minimiser $x^{+}=V_r\Sigma_r^{-1}U_r^{*}b=A^{+}b$ of smallest Euclidean norm.
-- $\|A^{+}\|_2=1/\sigma_r$, so the sensitivity of the least-squares solution to a perturbation of $b$ is governed by $1/\sigma_r$, and the sensitivity to a perturbation of $A$ by $1/\sigma_r^2$ through the normal equations (Chapter 3 derives the conditioning bounds for both).
+- $\|A^{+}\|_2=1/\sigma_r$, so the sensitivity of the least-squares solution to a perturbation of $b$ is governed by $1/\sigma_r$, and the sensitivity to a perturbation of $A$ by $1/\sigma_r^2$ through the normal equations (nla-03 derives the conditioning bounds for both).
 
 The second point is why the *normal equations* $A^{*}Ax=A^{*}b$ are a poor computational route even though they are algebraically correct: they square the condition number and lose half the digits. §6 makes this concrete on the computed SVD.
 
@@ -173,7 +176,7 @@ Subspaces are more sensitive still. Projecting $(A+E)\tilde V_k$ onto the orthog
 
 Subspace error therefore scales as $\|E\|_2/\delta$ while singular-value error scales as $\|E\|_2$. When $\delta \lesssim \|E\|_2$, principal angles reach $\sin\Theta = O(1)$ (an $O(1)\text{ rad}$ rotation of the retained basis) even while the truncation error remains small; at exact degeneracy ($\sigma_k=\sigma_{k+1}$), any orthonormal basis of the shared subspace is valid and an arbitrary perturbation selects one.
 
-The measurements in `checks/output/02-svd.txt` show both regimes:
+The measurements in `checks/output/nla/02-svd.txt` show both regimes:
 
 | experiment | quantity | value |
 |---|---|---|
@@ -192,7 +195,7 @@ At $\sigma_1=\sigma_2=1$, a $10^{-8}$ perturbation shifts the singular values by
 > > [!success]- Answer
 > > $k=1$ and $k=4$ give $O(10^{-16})$: each cut sits in a gap, so Wedin's bound keeps the roundoff small. $k=2$ cuts inside the triplet, where the gap is zero, and the two copies keep different directions within the triplet. They differ by $1.19\times10^{-5}$, the size of the degenerate singular value. The table below shows the measured values.
 
-When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multiplet ($\sigma_k = \sigma_{k+1} = \sigma_{\mathrm{deg}}$, so the Wedin gap $\delta = 0$), two representations of the same state differing only by machine roundoff $\|E\|_2 = O(10^{-16})$ select completely different orthogonal subspaces inside the degenerate block. Because the kept and discarded vectors carry amplitude $\sigma_{\mathrm{deg}}$, the two truncated approximations diverge by $O(\sigma_{\mathrm{deg}}) = O(\sqrt{\texttt{cutoff}})$ even while their global energies match. Measured on a $4\times 4$ matrix with singular values $(1, 10^{-5}, 10^{-5}, 10^{-5})$ under two independent $10^{-16}$ perturbations (`checks/output/02-svd.txt`, §8):
+When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multiplet ($\sigma_k = \sigma_{k+1} = \sigma_{\mathrm{deg}}$, so the Wedin gap $\delta = 0$), two representations of the same state differing only by machine roundoff $\|E\|_2 = O(10^{-16})$ select completely different orthogonal subspaces inside the degenerate block. Because the kept and discarded vectors carry amplitude $\sigma_{\mathrm{deg}}$, the two truncated approximations diverge by $O(\sigma_{\mathrm{deg}}) = O(\sqrt{\texttt{cutoff}})$ even while their global energies match. Measured on a $4\times 4$ matrix with singular values $(1, 10^{-5}, 10^{-5}, 10^{-5})$ under two independent $10^{-16}$ perturbations (`checks/output/nla/02-svd.txt`, §8):
 
 | truncation cut | Frobenius difference $\|A_1 - A_2\|_F$ | mechanism |
 |---|---:|---|
@@ -200,7 +203,7 @@ When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multip
 | $k = 1$ (below triplet, $\delta \approx 1$) | $5.880\times 10^{-16}$ | separated spectral gap |
 | $k = 4$ (full triplet retained) | $7.238\times 10^{-16}$ | intact multiplet |
 
-The same mechanism appears inside dense MPS sweeps on states with exact spin multiplets, such as $SU(2)$ singlet-dimer states: two roundoff-equivalent solvers that both truncate inside a degenerate multiplet return states that differ by $O(\sqrt{\texttt{cutoff}})$ at identical energy. The discrepancy disappears once a tighter `cutoff` keeps the whole multiplet, or once symmetry-protected block-sparse storage (Chapter 8) or non-Abelian multiplets (Chapter 12) keep complete multiplets together.
+The same mechanism appears inside dense MPS sweeps on states with exact spin multiplets, such as $SU(2)$ singlet-dimer states: two roundoff-equivalent solvers that both truncate inside a degenerate multiplet return states that differ by $O(\sqrt{\texttt{cutoff}})$ at identical energy. The discrepancy disappears once a tighter `cutoff` keeps the whole multiplet, or once symmetry-protected block-sparse storage (sym-03) or non-Abelian multiplets (sym-04) keep complete multiplets together.
 
 ## 6. Computing the SVD, and the three ITensors routes
 
@@ -237,7 +240,7 @@ In `ITensorMPS`, `replacebond!` and `truncate!` delegate to `ITensors.factorize`
 | truncated with `cutoff <= 1e-12` | `"svd"` (`gesdd`, fallback `gesvd`) | backward stable, preserves $\sigma_{\min}$ to $O(\varepsilon_{\mathrm{mach}}\kappa_2)$ |
 | truncated with `cutoff > 1e-12` | `"eigen"` on $AA^*$ or $A^*A$ | faster on square matrices, **squares $\kappa_2$** as in (10) |
 
-Measured on a $\kappa_2 = 10^6$ test matrix (`checks/output/02-svd.txt`, §8), `which_decomp = "eigen"` loses five digits on $\sigma_{\min}$ (relative error $6.23\times 10^{-6}$) relative to `"svd"` ($3.27\times 10^{-11}$), while untruncated `factorize` achieves $1.94\times 10^{-16}$ reconstruction error on dense tensors and $0.00$ on a QN block-sparse tensor via block-sparse QR (Chapter 8, §3). At a typical `cutoff = 1e-10` (above the `1e-12` threshold), `replacebond!` therefore routes through `eigen` unless `"svd"` is explicitly requested, which is benign only because discarded singular values below $\sqrt{10^{-10}} = 10^{-5}$ sit well above the $\sqrt{\varepsilon_{\mathrm{mach}}} \sim 10^{-8}$ Gram-matrix floor.
+Measured on a $\kappa_2 = 10^6$ test matrix (`checks/output/nla/02-svd.txt`, §8), `which_decomp = "eigen"` loses five digits on $\sigma_{\min}$ (relative error $6.23\times 10^{-6}$) relative to `"svd"` ($3.27\times 10^{-11}$), while untruncated `factorize` achieves $1.94\times 10^{-16}$ reconstruction error on dense tensors and $0.00$ on a QN block-sparse tensor via block-sparse QR (sym-03, §3). At a typical `cutoff = 1e-10` (above the `1e-12` threshold), `replacebond!` therefore routes through `eigen` unless `"svd"` is explicitly requested, which is benign only because discarded singular values below $\sqrt{10^{-10}} = 10^{-5}$ sit well above the $\sqrt{\varepsilon_{\mathrm{mach}}} \sim 10^{-8}$ Gram-matrix floor.
 
 ## 7. Truncation in an MPS: weight, amplitude, and the cutoff
 
@@ -254,7 +257,7 @@ $$
 
 Because `cutoff` bounds a squared weight while state error scales with its square root, $\texttt{cutoff}=10^{-10}$ permits a state amplitude error up to $10^{-5}$. In `ITensors 0.9.32`, `P` stores the squared singular values $\sigma_i^2$, `scale=sum(P)`, and `truncerr` accumulates discarded weights divided by `scale`.
 
-![Figure 2](figures/truncation-weight-vs-amplitude.png)
+![Figure 2](../figures/truncation-weight-vs-amplitude.png)
 
 *Figure 2. The cutoff is a weight, so the amplitude threshold is its square root. At `cutoff = 1e-10` the code discards singular values below $\sqrt{10^{-10}}=10^{-5}$.*
 
@@ -270,7 +273,7 @@ With `cutoff = 1e-10` and no bond cap, $\eta=10^{-4}$ is kept (discarded weight 
 
 In canonical form the sequential truncation sweep is one line per bond:
 
-> **Algorithm 2.1 (MPS truncation, one bond at a time).**
+> **Algorithm nla-02.1 (MPS truncation, one bond at a time).**
 >
 > ```
 > orthogonalize!(psi, last)                 # sites left of `last` left-orthogonal
@@ -294,7 +297,7 @@ In canonical form the sequential truncation sweep is one line per bond:
 | sequential / single-bond | $1.3452$ (worst $2.0602$) |
 | sequential / best product state | $1.0008$–$1.1202$, bound $\sqrt3=1.7321$ |
 
-In this ensemble, the sequential sweep stays within $1$–$12\%$ of the best product state (well inside the $\sqrt 3$ Oseledets bound) while averaging $35\%$ above the single-bond optimum—confirming that single-bond Eckart–Young cannot be cited as a global guarantee for a sweep. Chapter 6 audits how `ITensorMPS.truncate!`, canonical gauge, and `replacebond!` execute Algorithm 2.1, and Chapter 10 analyses how pre-solve `trapezoid_rhs` truncation (`cutoff = 1e-10`) interacts with the sweep error budget.
+In this ensemble, the sequential sweep stays within $1$–$12\%$ of the best product state (well inside the $\sqrt 3$ Oseledets bound) while averaging $35\%$ above the single-bond optimum—confirming that single-bond Eckart–Young cannot be cited as a global guarantee for a sweep. tn-01 audits how `ITensorMPS.truncate!`, canonical gauge, and `replacebond!` execute Algorithm nla-02.1, and alg-02 analyses how pre-solve `trapezoid_rhs` truncation (`cutoff = 1e-10`) interacts with the sweep error budget.
 
 ## 8. Schmidt spectrum, Rényi entropy, and rank bounds
 
@@ -330,7 +333,7 @@ Since $\chi\, p_\chi^\alpha\le\sum_{k=1}^\chi p_k^\alpha\le Z_\alpha$, we have $
 
 As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ diverges, confirming why $S_1$ alone gives no upper bound on $\chi$. For any fixed $0<\alpha<1$, (14) yields an explicit upper bound $\chi\le e^{S_\alpha}\epsilon^{-2\alpha/(1-\alpha)}$ that can be conservative on fast-decaying exponential spectra yet faithfully tracks $\ln\chi$ scaling (up to the additive $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ offset) on heavy-tailed spectra.
 
-**Computed.** Both regimes are verified in `checks/output/02-svd.txt` (§7):
+**Computed.** Both regimes are verified in `checks/output/nla/02-svd.txt` (§7):
 
 - **Exponential spectrum ($p_k\propto e^{-0.4(k-1)}$, $D=1024$):** $S_1=1.922931$, $S_{1/2}=2.305911$. For $\epsilon^2=10^{-4}$ the exact minimal rank is $\chi=24$ ($\ln\chi=3.178\le 11.52$ from (14) at $\alpha=1/2$); for $\epsilon^2=10^{-8}$ it is $\chi=47$ ($\ln\chi=3.850\le 20.73$).
 - **Heavy-tail counterexample ($p_1=1-\eta$, $p_2=\dots=p_D=\eta/(D-1)$ with $\eta=0.5/\ln D$ and $\epsilon^2=10^{-2}$, $\alpha=1/2$):**
@@ -341,23 +344,23 @@ As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while $\frac{\alpha}{1-\
 | $10^4$ | $0.05429$ | $0.7109$ | $6.379$ | $8159$ | $9.007$ | $10.98$ |
 | $10^6$ | $0.03619$ | $0.6556$ | $10.51$ | $723691$ | $13.49$ | $15.11$ |
 
-As $D$ grows by four orders of magnitude, $S_1$ actually *decreases* from $0.8424$ to $0.6556$, yet the required rank $\chi$ grows linearly with $D$ from $91$ to $723\,691$; $S_{1/2}$ tracks $\ln\chi$ faithfully up to the additive $\ln(1/\epsilon^2)=\ln 100\approx 4.605$ offset of (14). In Part II (Chapter 6), $A$ is the matricised wave function across an MPS cut and (14) governs how physical critical entanglement and stage-space mixing determine $\chi(\tau)$.
+As $D$ grows by four orders of magnitude, $S_1$ actually *decreases* from $0.8424$ to $0.6556$, yet the required rank $\chi$ grows linearly with $D$ from $91$ to $723\,691$; $S_{1/2}$ tracks $\ln\chi$ faithfully up to the additive $\ln(1/\epsilon^2)=\ln 100\approx 4.605$ offset of (14). In Track TN (tn-01), $A$ is the matricised wave function across an MPS cut and (14) governs how physical critical entanglement and stage-space mixing determine $\chi(\tau)$.
 
 ## 9. Related topics in downstream chapters
 
-- **Hermitian eigendecomposition** is treated in Chapter 4: while a Hermitian matrix has SVD $A=V|\Lambda|V^{*}$, eigenvalue perturbation theory depends on normality (absolute for Hermitian vs. Jordan-sensitive for non-normal matrices).
-- **Linear-system conditioning** is treated in Chapter 3, separating the matrix condition number $\kappa(A)$ in (10) from algorithm backward stability.
-- **Krylov iteration on projected problems** is treated in Chapter 5, where convergence depends on the spectrum and pseudospectrum of the projected operator.
+- **Hermitian eigendecomposition** is treated in nla-04: while a Hermitian matrix has SVD $A=V|\Lambda|V^{*}$, eigenvalue perturbation theory depends on normality (absolute for Hermitian vs. Jordan-sensitive for non-normal matrices).
+- **Linear-system conditioning** is treated in nla-03, separating the matrix condition number $\kappa(A)$ in (10) from algorithm backward stability.
+- **Krylov iteration on projected problems** is treated in nla-05, where convergence depends on the spectrum and pseudospectrum of the projected operator.
 
 ## 10. Checks
 
-The transcript is `checks/output/02-svd.txt`, produced by
+The transcript is `checks/output/nla/02-svd.txt`, produced by
 
 ```
-julia --project=checks checks/02-svd.jl > checks/output/02-svd.txt 2>&1
+julia --project=checks checks/nla/02-svd.jl > checks/output/nla/02-svd.txt 2>&1
 ```
 
-and the figures by `python3 checks/02-figures.py`. Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, seed 20261029. Every number in the text appears there; the four checks that a reader should reproduce first are
+and the figures by `python3 checks/nla/02-figures.py`. Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, seed 20261029. Every number in the text appears there; the four checks that a reader should reproduce first are
 
 - $\sigma_3=2.44\times10^{-16}$ against $\sigma_1=8.706$, with $\|A-A_2\|_2=5.8\times10^{-15}$;
 - the 1.0000 ratio of amplitude to $\sqrt{\text{weight}}$ in the three MPS truncations;
@@ -373,7 +376,7 @@ and the figures by `python3 checks/02-figures.py`. Environment: Julia 1.13.2, IT
 - `cutoff` is a discarded squared weight, so state amplitude error scales as $\sqrt{\texttt{cutoff}}$ (e.g. `cutoff = 1e-10` sets a $10^{-5}$ amplitude floor, far above a `tol = 1e-12` linear solver tolerance).
 - Truncated rank is bounded by the $\alpha<1$ Rényi entropy via (14), whereas von Neumann entropy $S_1$ alone gives no upper bound on $\chi$.
 
-Next: [[docs/03-conditioning.md]] (conditioning, $\varepsilon$-pseudospectra, and attainable accuracy), then [[docs/04-hermitian.md]] (the variational principle and projection). The link back to the factorization chapter is [[docs/01-qr-householder.md]].
+Next: [[docs/nla/03-conditioning.md]] (conditioning, $\varepsilon$-pseudospectra, and attainable accuracy), then [[docs/nla/04-hermitian.md]] (the variational principle and projection). The link back to the factorization chapter is [[docs/nla/01-qr-householder.md]].
 
 ## Source anchors
 

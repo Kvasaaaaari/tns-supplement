@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Render the Chapter 2 figures from the checks output.
+"""Render the nla-02 figures from the checks output.
 
-    python3 checks/02-figures.py
+    python3 checks/nla/02-figures.py
 
-Inputs:  checks/output/02-unit-ball.csv  (written by checks/02-svd.jl)
+Inputs:  checks/output/nla/02-unit-ball.csv  (written by checks/nla/02-svd.jl)
 Outputs: docs/figures/svd-unit-ball.png
          docs/figures/truncation-weight-vs-amplitude.png
 
 The numbers in the second figure are the ones measured in section 5 of
-checks/output/02-svd.txt: a discarded weight w produces the amplitude error
+checks/output/nla/02-svd.txt: a discarded weight w produces the amplitude error
 sqrt(w).
 """
 
@@ -21,7 +21,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FIG = os.path.join(ROOT, "docs", "figures")
 os.makedirs(FIG, exist_ok=True)
 
@@ -36,7 +36,7 @@ plt.rcParams.update(
 
 
 def unit_ball():
-    path = os.path.join(ROOT, "checks", "output", "02-unit-ball.csv")
+    path = os.path.join(ROOT, "checks", "output", "nla", "02-unit-ball.csv")
     rows = list(csv.DictReader(open(path)))
     px = np.array([float(r["px"]) for r in rows])
     py = np.array([float(r["py"]) for r in rows])

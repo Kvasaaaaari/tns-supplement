@@ -1,12 +1,12 @@
-# 12-nonabelian-symmetry.jl — checks for Chapter 12 (non-Abelian symmetry: lifting the sweep stack).
+# sym/04-nonabelian-sweep-stack.jl — checks for sym-04 (non-Abelian symmetry: lifting the sweep stack).
 # Dense LinearAlgebra only; no tensor-network library is needed.
-# Transcript: checks/output/12-nonabelian-symmetry.txt.
+# Transcript: checks/output/sym/04-nonabelian-sweep-stack.txt.
 
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 using LinearAlgebra
 using Printf
 
-banner("12-nonabelian-symmetry")
+banner("sym/04-nonabelian-sweep-stack")
 
 const sx = [0 1; 1 0] / 2
 const sy = [0 -im; im 0] / 2

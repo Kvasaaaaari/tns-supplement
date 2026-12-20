@@ -1,17 +1,17 @@
-# 02-svd.jl — checks for Chapter 2 (singular value decomposition).
+# nla/02-svd.jl — checks for nla-02 (singular value decomposition).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/02-svd.jl > checks/output/02-svd.txt 2>&1
+#     julia --project=checks checks/nla/02-svd.jl > checks/output/nla/02-svd.txt 2>&1
 #
-# The transcript is the source of every number quoted in `docs/02-svd.md`.
+# The transcript is the source of every number quoted in `docs/nla/02-svd.md`.
 
 using ITensors
 using ITensorMPS
 
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 
-banner("02-svd.jl — SVD, Eckart–Young, perturbation, truncation")
+banner("nla/02-svd.jl — SVD, Eckart–Young, perturbation, truncation")
 
 # ---------------------------------------------------------------------------
 sec("1. Worked example: a rank-2 3x3 matrix")
@@ -96,7 +96,7 @@ row("example matrix B", "[2 1; 0 1]")
 row("σ(B)", join((@sprintf("%.4f", x) for x in FB.S), ", "))
 row("u₁, u₂", join((@sprintf("%.4f", x) for x in FB.U[:, 1]), ",") * " / " *
                   join((@sprintf("%.4f", x) for x in FB.U[:, 2]), ","))
-open(joinpath(@__DIR__, "output", "02-unit-ball.csv"), "w") do io
+open(joinpath(dirname(Base.active_project()), "output", "nla", "02-unit-ball.csv"), "w") do io
     println(io, "theta,px,py,ax1x,ax1y,ax2x,ax2y,v1x,v1y,v2x,v2y")
     for t in range(0, 2pi; length = 361)
         v = [cos(t), sin(t)]
@@ -108,7 +108,7 @@ open(joinpath(@__DIR__, "output", "02-unit-ball.csv"), "w") do io
                 FB.V[1, 1], FB.V[2, 1], FB.V[1, 2], FB.V[2, 2])
     end
 end
-row("wrote", "checks/output/02-unit-ball.csv")
+row("wrote", "checks/output/nla/02-unit-ball.csv")
 
 # ---------------------------------------------------------------------------
 sec("3. Perturbation bounds")

@@ -1,0 +1,142 @@
+{
+  "series": "TNs supplement",
+  "base_sha": "6735e42",
+  "prefix_map": {
+    "nla": {
+      "dir": "nla",
+      "track": "nla",
+      "layer": "core",
+      "tag": "track/nla",
+      "label": "Track NLA — Matrix foundations",
+      "order": 1
+    },
+    "sym": {
+      "dir": "sym",
+      "track": "sym",
+      "layer": "core",
+      "tag": "track/sym",
+      "label": "Track Sym — Symmetry & representation theory",
+      "order": 2
+    },
+    "tn": {
+      "dir": "tn",
+      "track": "tn",
+      "layer": "core",
+      "tag": "track/tn",
+      "label": "Track TN — Tensor-network structure",
+      "order": 3
+    },
+    "alg": {
+      "dir": "alg",
+      "track": "alg",
+      "layer": "core",
+      "tag": "track/alg",
+      "label": "Track Alg — Sweep solvers",
+      "order": 4
+    },
+    "syn": {
+      "dir": "synthesis",
+      "track": "synthesis",
+      "layer": "core",
+      "tag": "track/syn",
+      "label": "Track Synthesis — Error budgets & failure modes",
+      "order": 5
+    },
+    "case-a": {
+      "dir": "cases/case-a-implicit-ite",
+      "track": "cases",
+      "layer": "case",
+      "case_id": "A",
+      "tag": "track/case-a",
+      "label": "Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)",
+      "order": 6
+    }
+  },
+  "layers": {
+    "core": {
+      "docs_dirs": ["docs/nla", "docs/sym", "docs/tn", "docs/alg", "docs/synthesis"],
+      "checks_dirs": ["checks/nla", "checks/sym", "checks/tn", "checks/alg", "checks/synthesis"],
+      "invariant3": "strict"
+    },
+    "case": {
+      "docs_root": "docs/cases",
+      "checks_root": "checks/cases",
+      "invariant3": "one_way_to_core"
+    },
+    "index": {
+      "files": ["000_Index_MOC.md", "README.md"],
+      "invariant3": "exempt"
+    },
+    "archive": {
+      "dirs": ["reviews"],
+      "invariant3": "historical_record"
+    }
+  },
+  "case_source_tokens": {
+    "A": "imaginary_time_evo|\\bsrc/(?:trapezoid|spectral|heun)\\.jl\\b|\\bref/[\\w.-]+\\.(?:md|jl)\\b|\\bdocs/(?:algorithm_overview|trapezoid|spectral|benchmarks_paper_L100|telum_migration)\\.md\\b|\\bscripts/compare_heisenberg\\.jl\\b|\\bTelum\\b|\\bTLArray\\b"
+  },
+  "core_script_case_tokens": "checks/cases/|\\b(?:Radau\\s+IIA|Stage-MPO|stage_mps|solve_stage_probe|spectral_rule|stage\\s+MPS\\s+sweep|Stage\\s+sweep-count)\\b",
+  "mixed_script_allowlist": {
+    "expiry_policy": "Must be emptied post-Gate-2: CI fails if non-empty when all present gate2_ids have status: final OR when any second case directory under docs/cases/ exists.",
+    "gate2_ids": ["sym-04", "syn-01", "sym-01", "sym-02"],
+    "entries": [
+      {
+        "script": "checks/tn/01-mps-geometry.jl",
+        "section_headings": [
+          "5. Stage-space entanglement, r_mode collapse, and zero-charge QN() pruning (N=8, p=4)"
+        ],
+        "base_sha_line_ranges": ["304-460"],
+        "core_doc_spillover": {
+          "id": "tn-01",
+          "doc": "docs/tn/01-mps-geometry.md",
+          "section_heading": "## 9. Checks",
+          "base_sha_line": 273
+        },
+        "cited_by_cases": ["case-a-02"]
+      },
+      {
+        "script": "checks/sym/03-abelian-block-sparse.jl",
+        "section_headings": [
+          "4. Zero-charge QN() Stage-MPO construction and dense parity (N=8, p=4)",
+          "5. Unshifted-MPO QN densitymatrix trace inflation & c²-cancellation (n-inversion)"
+        ],
+        "base_sha_line_ranges": ["208-348", "349-414"],
+        "core_doc_spillover": {
+          "id": "sym-03",
+          "doc": "docs/sym/03-abelian-block-sparse.md",
+          "section_heading": "## 6. Checks",
+          "base_sha_line": 127
+        },
+        "cited_by_cases": ["case-a-01", "case-a-02"]
+      },
+      {
+        "script": "checks/alg/02-dmrg-linsolve.jl",
+        "section_headings": [
+          "8. Small-N stage MPS sweep (p=4): init_guess, endpoint, and solver",
+          "9. Stage sweep-count propagation (N=6, p=6, h=4.0 from Neel) and hybrid 2s/1s threshold"
+        ],
+        "base_sha_line_ranges": ["242-504", "505-538"],
+        "core_doc_spillover": {
+          "id": "alg-02",
+          "doc": "docs/alg/02-dmrg-linsolve.md",
+          "section_heading": "## 9. Checks",
+          "base_sha_line": 209
+        },
+        "cited_by_cases": ["case-a-02"]
+      }
+    ]
+  },
+  "nondeterministic_masks": {
+    "checks/output/cases/case-a-implicit-ite/03-synthesis.txt": [
+      {
+        "heading": "## 3. Warmed-up wall times (non-deterministic across runs)",
+        "line_regex": "^Δτ=\\d+(?:\\.\\d+)?\\s+.+:\\s+\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\s+ms$",
+        "min_lines": 1
+      }
+    ]
+  },
+  "moc_markers": {
+    "begin": "<!-- BEGIN:GENERATED_TRACK_TABLES -->",
+    "end": "<!-- END:GENERATED_TRACK_TABLES -->"
+  }
+}

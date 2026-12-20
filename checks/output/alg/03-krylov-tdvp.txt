@@ -1,4 +1,4 @@
-# 11-tdvp
+# alg/03-krylov-tdvp
 
 - Julia 1.13.2
 - ITensors 0.9.32

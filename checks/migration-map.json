@@ -1,0 +1,620 @@
+{
+  "base_sha": "6735e42",
+  "series": "TNs supplement",
+  "docs": [
+    {
+      "legacy_path": "docs/01-qr-householder.md",
+      "new_path": "docs/nla/01-qr-householder.md",
+      "id": "nla-01",
+      "prefix": "nla",
+      "track": "nla",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": [],
+      "unchanged_wikilinks": ["[[000_Index_MOC.md]]"],
+      "expected_counts": {"T1_wiki": 3, "T2_img": 2, "T3_chk": 2, "T4_ch1": 15, "T5_chn": 1, "T6_part": 1, "T7_h1": 0, "T8_algo": 1}
+    },
+    {
+      "legacy_path": "docs/02-svd.md",
+      "new_path": "docs/nla/02-svd.md",
+      "id": "nla-02",
+      "prefix": "nla",
+      "track": "nla",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-01"],
+      "expected_counts": {"T1_wiki": 3, "T2_img": 2, "T3_chk": 9, "T4_ch1": 13, "T5_chn": 0, "T6_part": 2, "T7_h1": 0, "T8_algo": 2}
+    },
+    {
+      "legacy_path": "docs/03-conditioning.md",
+      "new_path": "docs/nla/03-conditioning.md",
+      "id": "nla-03",
+      "prefix": "nla",
+      "track": "nla",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-01", "nla-02"],
+      "expected_counts": {"T1_wiki": 5, "T2_img": 0, "T3_chk": 7, "T4_ch1": 21, "T5_chn": 2, "T6_part": 4, "T7_h1": 0, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/04-hermitian.md",
+      "new_path": "docs/nla/04-hermitian.md",
+      "id": "nla-04",
+      "prefix": "nla",
+      "track": "nla",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-02", "nla-03"],
+      "expected_counts": {"T1_wiki": 4, "T2_img": 0, "T3_chk": 6, "T4_ch1": 22, "T5_chn": 1, "T6_part": 3, "T7_h1": 0, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/05-krylov.md",
+      "new_path": "docs/nla/05-krylov.md",
+      "id": "nla-05",
+      "prefix": "nla",
+      "track": "nla",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-01", "nla-03", "nla-04"],
+      "expected_counts": {"T1_wiki": 5, "T2_img": 0, "T3_chk": 12, "T4_ch1": 34, "T5_chn": 0, "T6_part": 2, "T7_h1": 0, "T8_algo": 6}
+    },
+    {
+      "legacy_path": "docs/06-mps-geometry.md",
+      "new_path": "docs/tn/01-mps-geometry.md",
+      "id": "tn-01",
+      "prefix": "tn",
+      "track": "tn",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-01", "nla-02", "nla-04", "nla-05"],
+      "expected_counts": {"T1_wiki": 7, "T2_img": 1, "T3_chk": 6, "T4_ch1": 26, "T5_chn": 5, "T6_part": 4, "T7_h1": 1, "T8_algo": 1}
+    },
+    {
+      "legacy_path": "docs/07-mpo-compression.md",
+      "new_path": "docs/tn/02-mpo-compression.md",
+      "id": "tn-02",
+      "prefix": "tn",
+      "track": "tn",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-02", "tn-01"],
+      "expected_counts": {"T1_wiki": 4, "T2_img": 0, "T3_chk": 7, "T4_ch1": 16, "T5_chn": 0, "T6_part": 3, "T7_h1": 1, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/08-abelian-symmetry.md",
+      "new_path": "docs/sym/03-abelian-block-sparse.md",
+      "id": "sym-03",
+      "prefix": "sym",
+      "track": "sym",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-02", "nla-04", "tn-01", "tn-02"],
+      "expected_counts": {"T1_wiki": 6, "T2_img": 0, "T3_chk": 9, "T4_ch1": 14, "T5_chn": 0, "T6_part": 2, "T7_h1": 1, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/09-eigensolvers.md",
+      "new_path": "docs/alg/01-dmrg-eigensolvers.md",
+      "id": "alg-01",
+      "prefix": "alg",
+      "track": "alg",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-03", "nla-04", "nla-05", "tn-01"],
+      "expected_counts": {"T1_wiki": 5, "T2_img": 0, "T3_chk": 7, "T4_ch1": 20, "T5_chn": 0, "T6_part": 2, "T7_h1": 1, "T8_algo": 1}
+    },
+    {
+      "legacy_path": "docs/10-dmrg-linsolve.md",
+      "new_path": "docs/alg/02-dmrg-linsolve.md",
+      "id": "alg-02",
+      "prefix": "alg",
+      "track": "alg",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-03", "nla-05", "tn-01", "tn-02", "sym-03", "alg-01"],
+      "expected_counts": {"T1_wiki": 6, "T2_img": 0, "T3_chk": 8, "T4_ch1": 24, "T5_chn": 0, "T6_part": 1, "T7_h1": 1, "T8_algo": 1}
+    },
+    {
+      "legacy_path": "docs/11-krylov-exponentiation.md",
+      "new_path": "docs/alg/03-krylov-tdvp.md",
+      "id": "alg-03",
+      "prefix": "alg",
+      "track": "alg",
+      "depth": 1,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-05", "tn-01", "alg-01"],
+      "expected_counts": {"T1_wiki": 5, "T2_img": 0, "T3_chk": 10, "T4_ch1": 15, "T5_chn": 0, "T6_part": 1, "T7_h1": 1, "T8_algo": 3}
+    },
+    {
+      "legacy_path": "docs/12-nonabelian-symmetry.md",
+      "new_path": "docs/sym/04-nonabelian-sweep-stack.md",
+      "id": "sym-04",
+      "prefix": "sym",
+      "track": "sym",
+      "depth": 1,
+      "status": "draft",
+      "sr": "pending",
+      "requires": ["nla-02", "nla-04", "sym-03", "tn-01", "tn-02", "alg-01", "alg-02", "alg-03"],
+      "expected_counts": {"T1_wiki": 9, "T2_img": 1, "T3_chk": 2, "T4_ch1": 34, "T5_chn": 2, "T6_part": 1, "T7_h1": 1, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/13-synthesis.md",
+      "new_path": "docs/synthesis/01-error-budgets-and-failures.md",
+      "id": "syn-01",
+      "prefix": "syn",
+      "track": "synthesis",
+      "depth": 1,
+      "status": "draft",
+      "sr": "pending",
+      "requires": ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "sym-03", "sym-04", "alg-01", "alg-02", "alg-03"],
+      "source_override": "Core tracks (nla, tn, sym, alg) of this supplement",
+      "expected_counts": {"T1_wiki": 8, "T2_img": 0, "T3_chk": 0, "T4_ch1": 51, "T5_chn": 1, "T6_part": 1, "T7_h1": 1, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/A1-time-stepping.md",
+      "new_path": "docs/cases/case-a-implicit-ite/01-time-stepping.md",
+      "id": "case-a-01",
+      "prefix": "case-a",
+      "track": "cases",
+      "depth": 2,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-01", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-03", "alg-01", "alg-02", "alg-03"],
+      "expected_counts": {"T1_wiki": 6, "T2_img": 1, "T3_chk": 5, "T4_ch1": 37, "T5_chn": 1, "T6_part": 3, "T7_h1": 1, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/A2-stage-systems.md",
+      "new_path": "docs/cases/case-a-implicit-ite/02-stage-systems.md",
+      "id": "case-a-02",
+      "prefix": "case-a",
+      "track": "cases",
+      "depth": 2,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-03", "nla-04", "nla-05", "tn-01", "sym-03", "alg-02", "case-a-01"],
+      "expected_counts": {"T1_wiki": 7, "T2_img": 0, "T3_chk": 16, "T4_ch1": 29, "T5_chn": 0, "T6_part": 1, "T7_h1": 0, "T8_algo": 0}
+    },
+    {
+      "legacy_path": "docs/A3-synthesis.md",
+      "new_path": "docs/cases/case-a-implicit-ite/03-synthesis.md",
+      "id": "case-a-03",
+      "prefix": "case-a",
+      "track": "cases",
+      "depth": 2,
+      "status": "final",
+      "sr": "passed",
+      "requires": ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-03", "alg-01", "alg-02", "alg-03", "case-a-01", "case-a-02"],
+      "source_override": "Core tracks (nla, tn, sym-03, alg) and case-a-01, case-a-02 of this supplement; imaginary_time_evo: src/trapezoid.jl, src/spectral.jl, docs/benchmarks_paper_L100.md",
+      "expected_counts": {"T1_wiki": 13, "T2_img": 0, "T3_chk": 5, "T4_ch1": 66, "T5_chn": 7, "T6_part": 2, "T7_h1": 1, "T8_algo": 0}
+    }
+  ],
+  "token_rules": {
+    "T1_wiki": {
+      "[[docs/01-qr-householder.md]]": "[[docs/nla/01-qr-householder.md]]",
+      "[[docs/02-svd.md]]": "[[docs/nla/02-svd.md]]",
+      "[[docs/03-conditioning.md]]": "[[docs/nla/03-conditioning.md]]",
+      "[[docs/04-hermitian.md]]": "[[docs/nla/04-hermitian.md]]",
+      "[[docs/05-krylov.md]]": "[[docs/nla/05-krylov.md]]",
+      "[[docs/06-mps-geometry.md]]": "[[docs/tn/01-mps-geometry.md]]",
+      "[[docs/07-mpo-compression.md]]": "[[docs/tn/02-mpo-compression.md]]",
+      "[[docs/08-abelian-symmetry.md]]": "[[docs/sym/03-abelian-block-sparse.md]]",
+      "[[docs/09-eigensolvers.md]]": "[[docs/alg/01-dmrg-eigensolvers.md]]",
+      "[[docs/10-dmrg-linsolve.md]]": "[[docs/alg/02-dmrg-linsolve.md]]",
+      "[[docs/11-krylov-exponentiation.md]]": "[[docs/alg/03-krylov-tdvp.md]]",
+      "[[docs/12-nonabelian-symmetry.md]]": "[[docs/sym/04-nonabelian-sweep-stack.md]]",
+      "[[docs/13-synthesis.md]]": "[[docs/synthesis/01-error-budgets-and-failures.md]]",
+      "[[docs/A1-time-stepping.md]]": "[[docs/cases/case-a-implicit-ite/01-time-stepping.md]]",
+      "[[docs/A2-stage-systems.md]]": "[[docs/cases/case-a-implicit-ite/02-stage-systems.md]]",
+      "[[docs/A3-synthesis.md]]": "[[docs/cases/case-a-implicit-ite/03-synthesis.md]]"
+    },
+    "T2_img": {
+      "depth_1": {
+        "(figures/householder-reflection.png)": "(../figures/householder-reflection.png)",
+        "(figures/householder-two-reflections.png)": "(../figures/householder-two-reflections.png)",
+        "(figures/svd-unit-ball.png)": "(../figures/svd-unit-ball.png)",
+        "(figures/truncation-weight-vs-amplitude.png)": "(../figures/truncation-weight-vs-amplitude.png)",
+        "(figures/projected-local-problem.png)": "(../figures/projected-local-problem.png)",
+        "(figures/nonabelian-rayleigh-range.png)": "(../figures/nonabelian-rayleigh-range.png)"
+      },
+      "depth_2": {
+        "(figures/stability-functions.png)": "(../../figures/stability-functions.png)"
+      }
+    },
+    "T3_chk": {
+      "checks/02-figures.py": "checks/nla/02-figures.py",
+      "checks/02-svd.jl": "checks/nla/02-svd.jl",
+      "checks/03-conditioning.jl": "checks/nla/03-conditioning.jl",
+      "checks/04-hermitian.jl": "checks/nla/04-hermitian.jl",
+      "checks/05-krylov.jl": "checks/nla/05-krylov.jl",
+      "checks/06-mps-geometry.jl": "checks/tn/01-mps-geometry.jl",
+      "checks/07-mpo-compression.jl": "checks/tn/02-mpo-compression.jl",
+      "checks/08-abelian-symmetry.jl": "checks/sym/03-abelian-block-sparse.jl",
+      "checks/09-eigensolvers.jl": "checks/alg/01-dmrg-eigensolvers.jl",
+      "checks/10-dmrg-linsolve.jl": "checks/alg/02-dmrg-linsolve.jl",
+      "checks/11-tdvp.jl": "checks/alg/03-krylov-tdvp.jl",
+      "checks/12-nonabelian-symmetry.jl": "checks/sym/04-nonabelian-sweep-stack.jl",
+      "checks/A1-time-stepping.jl": "checks/cases/case-a-implicit-ite/01-time-stepping.jl",
+      "checks/A2-stage-systems.jl": "checks/cases/case-a-implicit-ite/02-stage-systems.jl",
+      "checks/A3-synthesis.jl": "checks/cases/case-a-implicit-ite/03-synthesis.jl",
+      "checks/output/02-svd.txt": "checks/output/nla/02-svd.txt",
+      "checks/output/02-unit-ball.csv": "checks/output/nla/02-unit-ball.csv",
+      "checks/output/03-conditioning.txt": "checks/output/nla/03-conditioning.txt",
+      "checks/output/04-hermitian.txt": "checks/output/nla/04-hermitian.txt",
+      "checks/output/05-krylov.txt": "checks/output/nla/05-krylov.txt",
+      "checks/output/06-mps-geometry.txt": "checks/output/tn/01-mps-geometry.txt",
+      "checks/output/07-mpo-compression.txt": "checks/output/tn/02-mpo-compression.txt",
+      "checks/output/08-abelian-symmetry.txt": "checks/output/sym/03-abelian-block-sparse.txt",
+      "checks/output/09-eigensolvers.txt": "checks/output/alg/01-dmrg-eigensolvers.txt",
+      "checks/output/10-dmrg-linsolve.txt": "checks/output/alg/02-dmrg-linsolve.txt",
+      "checks/output/11-tdvp.txt": "checks/output/alg/03-krylov-tdvp.txt",
+      "checks/output/12-nonabelian-symmetry.txt": "checks/output/sym/04-nonabelian-sweep-stack.txt",
+      "checks/output/A1-time-stepping.txt": "checks/output/cases/case-a-implicit-ite/01-time-stepping.txt",
+      "checks/output/A2-stage-systems.txt": "checks/output/cases/case-a-implicit-ite/02-stage-systems.txt",
+      "checks/output/A3-synthesis.txt": "checks/output/cases/case-a-implicit-ite/03-synthesis.txt"
+    },
+    "T4_ch1": {
+      "1": "nla-01",
+      "2": "nla-02",
+      "3": "nla-03",
+      "4": "nla-04",
+      "5": "nla-05",
+      "6": "tn-01",
+      "7": "tn-02",
+      "8": "sym-03",
+      "9": "alg-01",
+      "10": "alg-02",
+      "11": "alg-03",
+      "12": "sym-04",
+      "13": "syn-01",
+      "A1": "case-a-01",
+      "A2": "case-a-02",
+      "A3": "case-a-03"
+    },
+    "T5_chn": {
+      "Chapters 2 (§6, for the `\"recursive\"` $A^*A$ SVD fallback) and 4": "nla-02 (§6, for the `\"recursive\"` $A^*A$ SVD fallback) and nla-04",
+      "Chapters 6–11, A1, and A2": "tn-01–tn-02, sym-03, alg-01–alg-03, case-a-01, and case-a-02",
+      "Chapters 6–11 and A1–A3": "tn-01–tn-02, sym-03, alg-01–alg-03, and case-a-01–case-a-03",
+      "Chapters 1–11 and A1–A3": "nla-01–nla-05, tn-01–tn-02, sym-03, alg-01–alg-03, and case-a-01–case-a-03",
+      "Chapters 6–8 and 10": "tn-01–tn-02, sym-03, and alg-02",
+      "Chapters 1 and 2": "nla-01 and nla-02",
+      "Chapters 6 and A2": "tn-01 and case-a-02",
+      "Chapters 6–10": "tn-01–tn-02, sym-03, and alg-01–alg-02",
+      "Chapters 7–8": "tn-02 and sym-03",
+      "Chapters 9–11": "alg-01–alg-03",
+      "Chapters 1–12": "nla-01–nla-05, tn-01–tn-02, sym-03–sym-04, and alg-01–alg-03",
+      "Chapters A1–A2": "case-a-01–case-a-02",
+      "Chapters 6, 12 and A1": "tn-01, sym-04, and case-a-01"
+    },
+    "T6_part": {
+      "global_pairs": {
+        "Parts II and III": "Tracks TN, Sym, and Alg",
+        "Parts II–III": "Tracks TN, Sym, and Alg",
+        "Part II's": "Track TN and Sym's",
+        "Part IV": "Track Synthesis",
+        "Part III": "Track Alg",
+        "Part II": "Track TN",
+        "Part I": "Track NLA"
+      },
+      "doc_preamble_overrides": {
+        "sym-03": ["Part II", "Track Sym"],
+        "sym-04": ["Part III", "Track Sym"],
+        "case-a-03": ["Part III", "Case A"]
+      }
+    },
+    "T7_h1": {
+      "# 6. ": "# ",
+      "# 7. ": "# ",
+      "# 8. ": "# ",
+      "# 9. ": "# ",
+      "# 10. ": "# ",
+      "# 11. ": "# ",
+      "# 12. ": "# ",
+      "# 13. ": "# ",
+      "# A1. ": "# ",
+      "# A3. ": "# "
+    },
+    "T8_algo": {
+      "Algorithm 1.1": "Algorithm nla-01.1",
+      "Algorithm 2.1": "Algorithm nla-02.1",
+      "Algorithm 5.1": "Algorithm nla-05.1",
+      "Algorithm 5.2": "Algorithm nla-05.2",
+      "Algorithm 5.3": "Algorithm nla-05.3",
+      "Algorithm 6.1": "Algorithm tn-01.1",
+      "Algorithm 11.1": "Algorithm alg-03.1"
+    }
+  },
+  "checks_files": [
+    {
+      "git_legacy_path": "checks/02-svd.jl",
+      "new_path": "checks/nla/02-svd.jl",
+      "replacements": [
+        ["# 02-svd.jl — checks for Chapter 2", "# nla/02-svd.jl — checks for nla-02"],
+        ["checks/02-svd.jl", "checks/nla/02-svd.jl"],
+        ["checks/output/02-svd.txt", "checks/output/nla/02-svd.txt"],
+        ["docs/02-svd.md", "docs/nla/02-svd.md"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"02-svd.jl — SVD, Eckart–Young, perturbation, truncation\")", "banner(\"nla/02-svd.jl — SVD, Eckart–Young, perturbation, truncation\")"],
+        ["open(joinpath(@__DIR__, \"output\", \"02-unit-ball.csv\"), \"w\")", "open(joinpath(dirname(Base.active_project()), \"output\", \"nla\", \"02-unit-ball.csv\"), \"w\")"],
+        ["row(\"wrote\", \"checks/output/02-unit-ball.csv\")", "row(\"wrote\", \"checks/output/nla/02-unit-ball.csv\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/03-conditioning.jl",
+      "new_path": "checks/nla/03-conditioning.jl",
+      "replacements": [
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"03-conditioning\")", "banner(\"nla/03-conditioning\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/04-hermitian.jl",
+      "new_path": "checks/nla/04-hermitian.jl",
+      "replacements": [
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"04-hermitian\")", "banner(\"nla/04-hermitian\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/05-krylov.jl",
+      "new_path": "checks/nla/05-krylov.jl",
+      "replacements": [
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"05-krylov\")", "banner(\"nla/05-krylov\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/06-mps-geometry.jl",
+      "new_path": "checks/tn/01-mps-geometry.jl",
+      "replacements": [
+        ["# 06-mps-geometry.jl — checks for Chapter 6", "# tn/01-mps-geometry.jl — checks for tn-01"],
+        ["checks/06-mps-geometry.jl", "checks/tn/01-mps-geometry.jl"],
+        ["checks/output/06-mps-geometry.txt", "checks/output/tn/01-mps-geometry.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"06-mps-geometry\")", "banner(\"tn/01-mps-geometry\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/07-mpo-compression.jl",
+      "new_path": "checks/tn/02-mpo-compression.jl",
+      "replacements": [
+        ["# 07-mpo-compression.jl — executable checks for Chapter 7", "# tn/02-mpo-compression.jl — executable checks for tn-02"],
+        ["checks/07-mpo-compression.jl", "checks/tn/02-mpo-compression.jl"],
+        ["checks/output/07-mpo-compression.txt", "checks/output/tn/02-mpo-compression.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"07-mpo-compression\")", "banner(\"tn/02-mpo-compression\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/08-abelian-symmetry.jl",
+      "new_path": "checks/sym/03-abelian-block-sparse.jl",
+      "replacements": [
+        ["# 08-abelian-symmetry.jl — executable checks for Chapter 8", "# sym/03-abelian-block-sparse.jl — executable checks for sym-03"],
+        ["checks/08-abelian-symmetry.jl", "checks/sym/03-abelian-block-sparse.jl"],
+        ["checks/output/08-abelian-symmetry.txt", "checks/output/sym/03-abelian-block-sparse.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"08-abelian-symmetry\")", "banner(\"sym/03-abelian-block-sparse\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/09-eigensolvers.jl",
+      "new_path": "checks/alg/01-dmrg-eigensolvers.jl",
+      "replacements": [
+        ["# 09-eigensolvers.jl — checks for Chapter 9", "# alg/01-dmrg-eigensolvers.jl — checks for alg-01"],
+        ["checks/09-eigensolvers.jl", "checks/alg/01-dmrg-eigensolvers.jl"],
+        ["checks/output/09-eigensolvers.txt", "checks/output/alg/01-dmrg-eigensolvers.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"09-eigensolvers\")", "banner(\"alg/01-dmrg-eigensolvers\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/10-dmrg-linsolve.jl",
+      "new_path": "checks/alg/02-dmrg-linsolve.jl",
+      "replacements": [
+        ["# 10-dmrg-linsolve.jl — checks for Chapter 10", "# alg/02-dmrg-linsolve.jl — checks for alg-02"],
+        ["checks/10-dmrg-linsolve.jl", "checks/alg/02-dmrg-linsolve.jl"],
+        ["checks/output/10-dmrg-linsolve.txt", "checks/output/alg/02-dmrg-linsolve.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"10-dmrg-linsolve\")", "banner(\"alg/02-dmrg-linsolve\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/11-tdvp.jl",
+      "new_path": "checks/alg/03-krylov-tdvp.jl",
+      "replacements": [
+        ["# 11-tdvp.jl — checks for Chapter 11", "# alg/03-krylov-tdvp.jl — checks for alg-03"],
+        ["checks/11-tdvp.jl", "checks/alg/03-krylov-tdvp.jl"],
+        ["checks/output/11-tdvp.txt", "checks/output/alg/03-krylov-tdvp.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"11-tdvp\")", "banner(\"alg/03-krylov-tdvp\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/12-nonabelian-symmetry.jl",
+      "new_path": "checks/sym/04-nonabelian-sweep-stack.jl",
+      "replacements": [
+        ["# 12-nonabelian-symmetry.jl — checks for Chapter 12", "# sym/04-nonabelian-sweep-stack.jl — checks for sym-04"],
+        ["checks/output/12-nonabelian-symmetry.txt", "checks/output/sym/04-nonabelian-sweep-stack.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"12-nonabelian-symmetry\")", "banner(\"sym/04-nonabelian-sweep-stack\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/A1-time-stepping.jl",
+      "new_path": "checks/cases/case-a-implicit-ite/01-time-stepping.jl",
+      "replacements": [
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"A1-time-stepping\")", "banner(\"cases/case-a-implicit-ite/01-time-stepping\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/A2-stage-systems.jl",
+      "new_path": "checks/cases/case-a-implicit-ite/02-stage-systems.jl",
+      "replacements": [
+        ["# A2-stage-systems.jl — checks for Chapter A2", "# cases/case-a-implicit-ite/02-stage-systems.jl — checks for case-a-02"],
+        ["checks/A2-stage-systems.jl", "checks/cases/case-a-implicit-ite/02-stage-systems.jl"],
+        ["checks/output/A2-stage-systems.txt", "checks/output/cases/case-a-implicit-ite/02-stage-systems.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"A2-stage-systems\")", "banner(\"cases/case-a-implicit-ite/02-stage-systems\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/A3-synthesis.jl",
+      "new_path": "checks/cases/case-a-implicit-ite/03-synthesis.jl",
+      "replacements": [
+        ["# A3-synthesis.jl — checks for Chapter A3", "# cases/case-a-implicit-ite/03-synthesis.jl — checks for case-a-03"],
+        ["checks/A3-synthesis.jl", "checks/cases/case-a-implicit-ite/03-synthesis.jl"],
+        ["checks/output/A3-synthesis.txt", "checks/output/cases/case-a-implicit-ite/03-synthesis.txt"],
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"],
+        ["banner(\"A3-synthesis\")", "banner(\"cases/case-a-implicit-ite/03-synthesis\")"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/common.jl",
+      "new_path": "checks/common.jl",
+      "replacements": [
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/test_common.jl",
+      "new_path": "checks/test_common.jl",
+      "replacements": [
+        ["include(joinpath(@__DIR__, \"common.jl\"))", "include(joinpath(dirname(Base.active_project()), \"common.jl\"))"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/figures.py",
+      "new_path": "checks/figures.py",
+      "replacements": [
+        ["Chapters 6, 12 and A1", "tn-01, sym-04, and case-a-01"],
+        ["Chapter 6", "tn-01"],
+        ["Chapter 12", "sym-04"],
+        ["Chapter A1", "case-a-01"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/02-figures.py",
+      "new_path": "checks/nla/02-figures.py",
+      "replacements": [
+        ["Chapter 2", "nla-02"],
+        ["checks/02-figures.py", "checks/nla/02-figures.py"],
+        ["checks/output/02-unit-ball.csv", "checks/output/nla/02-unit-ball.csv"],
+        ["checks/02-svd.jl", "checks/nla/02-svd.jl"],
+        ["checks/output/02-svd.txt", "checks/output/nla/02-svd.txt"],
+        ["ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))", "ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))"],
+        ["os.path.join(ROOT, \"checks\", \"output\", \"02-unit-ball.csv\")", "os.path.join(ROOT, \"checks\", \"output\", \"nla\", \"02-unit-ball.csv\")"]
+      ]
+    }
+  ],
+  "transcript_files": [
+    {
+      "git_legacy_path": "checks/output/02-svd.txt",
+      "new_path": "checks/output/nla/02-svd.txt",
+      "replacements": [
+        ["# 02-svd.jl — SVD, Eckart–Young, perturbation, truncation", "# nla/02-svd.jl — SVD, Eckart–Young, perturbation, truncation"],
+        ["checks/output/02-unit-ball.csv", "checks/output/nla/02-unit-ball.csv"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/03-conditioning.txt",
+      "new_path": "checks/output/nla/03-conditioning.txt",
+      "replacements": [
+        ["# 03-conditioning", "# nla/03-conditioning"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/04-hermitian.txt",
+      "new_path": "checks/output/nla/04-hermitian.txt",
+      "replacements": [
+        ["# 04-hermitian", "# nla/04-hermitian"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/05-krylov.txt",
+      "new_path": "checks/output/nla/05-krylov.txt",
+      "replacements": [
+        ["# 05-krylov", "# nla/05-krylov"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/06-mps-geometry.txt",
+      "new_path": "checks/output/tn/01-mps-geometry.txt",
+      "replacements": [
+        ["# 06-mps-geometry", "# tn/01-mps-geometry"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/07-mpo-compression.txt",
+      "new_path": "checks/output/tn/02-mpo-compression.txt",
+      "replacements": [
+        ["# 07-mpo-compression", "# tn/02-mpo-compression"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/08-abelian-symmetry.txt",
+      "new_path": "checks/output/sym/03-abelian-block-sparse.txt",
+      "replacements": [
+        ["# 08-abelian-symmetry", "# sym/03-abelian-block-sparse"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/09-eigensolvers.txt",
+      "new_path": "checks/output/alg/01-dmrg-eigensolvers.txt",
+      "replacements": [
+        ["# 09-eigensolvers", "# alg/01-dmrg-eigensolvers"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/10-dmrg-linsolve.txt",
+      "new_path": "checks/output/alg/02-dmrg-linsolve.txt",
+      "replacements": [
+        ["# 10-dmrg-linsolve", "# alg/02-dmrg-linsolve"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/11-tdvp.txt",
+      "new_path": "checks/output/alg/03-krylov-tdvp.txt",
+      "replacements": [
+        ["# 11-tdvp", "# alg/03-krylov-tdvp"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/12-nonabelian-symmetry.txt",
+      "new_path": "checks/output/sym/04-nonabelian-sweep-stack.txt",
+      "replacements": [
+        ["# 12-nonabelian-symmetry", "# sym/04-nonabelian-sweep-stack"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/A1-time-stepping.txt",
+      "new_path": "checks/output/cases/case-a-implicit-ite/01-time-stepping.txt",
+      "replacements": [
+        ["# A1-time-stepping", "# cases/case-a-implicit-ite/01-time-stepping"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/A2-stage-systems.txt",
+      "new_path": "checks/output/cases/case-a-implicit-ite/02-stage-systems.txt",
+      "replacements": [
+        ["# A2-stage-systems", "# cases/case-a-implicit-ite/02-stage-systems"]
+      ]
+    },
+    {
+      "git_legacy_path": "checks/output/A3-synthesis.txt",
+      "new_path": "checks/output/cases/case-a-implicit-ite/03-synthesis.txt",
+      "replacements": [
+        ["# A3-synthesis", "# cases/case-a-implicit-ite/03-synthesis"]
+      ]
+    }
+  ]
+}

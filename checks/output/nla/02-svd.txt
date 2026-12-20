@@ -1,4 +1,4 @@
-# 02-svd.jl — SVD, Eckart–Young, perturbation, truncation
+# nla/02-svd.jl — SVD, Eckart–Young, perturbation, truncation
 
 - Julia 1.13.2
 - ITensors 0.9.32
@@ -48,7 +48,7 @@ relative error of the zero eigenvalue          1.0                       absolut
 example matrix B                               [2 1; 0 1]
 σ(B)                                           2.2882, 0.8740
 u₁, u₂                                         0.9732,0.2298 / 0.2298,-0.9732
-wrote                                          checks/output/02-unit-ball.csv
+wrote                                          checks/output/nla/02-unit-ball.csv
 
 ## 3. Perturbation bounds
 

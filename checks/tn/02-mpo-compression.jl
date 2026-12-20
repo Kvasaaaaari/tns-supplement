@@ -1,16 +1,16 @@
-# 07-mpo-compression.jl — executable checks for Chapter 7 (MPO construction as
+# tn/02-mpo-compression.jl — executable checks for tn-02 (MPO construction as
 # low-rank operator compression: svdMPO, qn_svdMPO, bipartite SVD, and scale traps).
 #
-# Run: julia --project=checks checks/07-mpo-compression.jl > checks/output/07-mpo-compression.txt 2>&1
+# Run: julia --project=checks checks/tn/02-mpo-compression.jl > checks/output/tn/02-mpo-compression.txt 2>&1
 
 using LinearAlgebra
 using Printf
 using ITensors
 using ITensorMPS
 
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 
-banner("07-mpo-compression")
+banner("tn/02-mpo-compression")
 
 # ---------------------------------------------------------------------------
 sec("1. Exact minimal MPO bond dimensions across benchmark models (Abelian ITensorMPS)")

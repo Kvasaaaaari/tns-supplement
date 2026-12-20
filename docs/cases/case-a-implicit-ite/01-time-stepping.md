@@ -6,27 +6,30 @@ tags:
   - method/runge-kutta
   - concept/stability-function
   - concept/shift
-  - review/case-a
+  - track/case-a
 source: "imaginary_time_evo: src/trapezoid.jl, src/heun.jl, src/spectral.jl, docs/trapezoid.md, docs/spectral.md; Hairer & Wanner 1996; Dahlquist 1963; Butcher 1964; Trefethen & Bau Lecture 37"
 status: final
 sr: passed
-series: "Numerical linear algebra review"
-part: "A"
-chapters: "A1"
+sr_basis: "6735e42@docs/A1-time-stepping.md"
+series: "TNs supplement"
+track: "cases"
+id: "case-a-01"
+aliases: ["case-a-01"]
+requires: ["nla-01", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-03", "alg-01", "alg-02", "alg-03"]
 ---
 
-*Case A, Chapter A1 — Operator generators from imaginary-time discretisation. The trapezoid step gives an HPD operator with $[1/1]$ Padé stability; the Gauss–Legendre collocation step gives the $[p/p]$ diagonal Padé family. This chapter derives the Runge–Kutta dictionary, the stiff-mode deficiency law, and the dominance-based safe-shift window; Chapter A2 analyses the non-normal stage operator itself.*
+*Case A, case-a-01 — Operator generators from imaginary-time discretisation. The trapezoid step gives an HPD operator with $[1/1]$ Padé stability; the Gauss–Legendre collocation step gives the $[p/p]$ diagonal Padé family. This chapter derives the Runge–Kutta dictionary, the stiff-mode deficiency law, and the dominance-based safe-shift window; case-a-02 analyses the non-normal stage operator itself.*
 
-# A1. Implicit time stepping, Padé stability, and the safe-shift window
+# Implicit time stepping, Padé stability, and the safe-shift window
 
-Part I established conditioning and attainable accuracy (Chapter 3), variational projection and its non-Hermitian limits (Chapter 4), and Krylov approximations to $f(A)b$ (Chapter 5). Case A applies those tools to the linear systems generated at each step of imaginary-time evolution, $\partial_\tau|\psi\rangle = -(\hat H - s)|\psi\rangle$.
+Track NLA established conditioning and attainable accuracy (nla-03), variational projection and its non-Hermitian limits (nla-04), and Krylov approximations to $f(A)b$ (nla-05). Case A applies those tools to the linear systems generated at each step of imaginary-time evolution, $\partial_\tau|\psi\rangle = -(\hat H - s)|\psi\rangle$.
 
-> [!note] Case A interface card (Chapter 13, §7)
+> [!note] Case A interface card (syn-01, §7)
 > **Project.** `imaginary_time_evo`: implicit imaginary-time evolution of MPS on logarithmic time grids, for ground states and thermal (METTS) runs.
-> **Local-problem classes** (Chapter 1, §5). L+: trapezoid step with $s$ inside the safe window (§2–§3). L±: the same step once an adaptive shift leaves it (§3). L~: Gauss–Legendre or Radau IIA stage system, an auxiliary-leg Kronecker sum (Chapter A2). X: two-site TDVP (Chapter A3). E: ground energy for the shift (Chapter 9).
-> **Where truncation enters.** In the trapezoid right-hand side before the solve (§3.1; Chapter A2, §4.2), in every sweep retraction (Chapter 6, §5), in stage endpoint reconstruction after the solve (Chapter A2, §4.1, §4.4), and in the TDVP backward step (Chapter 11, §4).
-> **Right-hand sides and initial guesses.** Trapezoid: $|b\rangle=[\hat I-c(\hat H-s)]|\psi\rangle$, an MPO–MPS product compressed before the solve. Stage: $\mathbf e_1\otimes|\psi\rangle$, rank 1 on the auxiliary bond. Initial guesses follow the `:auto` policy of Chapter A2, §4.1.
-> **Symmetry.** Abelian $U(1)$ $S^z$ with `ITensors` QN blocks (Chapter 8); a non-Abelian port is specified in the source project's own documents (Chapter 12 gives the library-agnostic theory).
+> **Local-problem classes** (nla-01, §5). L+: trapezoid step with $s$ inside the safe window (§2–§3). L±: the same step once an adaptive shift leaves it (§3). L~: Gauss–Legendre or Radau IIA stage system, an auxiliary-leg Kronecker sum (case-a-02). X: two-site TDVP (case-a-03). E: ground energy for the shift (alg-01).
+> **Where truncation enters.** In the trapezoid right-hand side before the solve (§3.1; case-a-02, §4.2), in every sweep retraction (tn-01, §5), in stage endpoint reconstruction after the solve (case-a-02, §4.1, §4.4), and in the TDVP backward step (alg-03, §4).
+> **Right-hand sides and initial guesses.** Trapezoid: $|b\rangle=[\hat I-c(\hat H-s)]|\psi\rangle$, an MPO–MPS product compressed before the solve. Stage: $\mathbf e_1\otimes|\psi\rangle$, rank 1 on the auxiliary bond. Initial guesses follow the `:auto` policy of case-a-02, §4.1.
+> **Symmetry.** Abelian $U(1)$ $S^z$ with `ITensors` QN blocks (sym-03); a non-Abelian port is specified in the source project's own documents (sym-04 gives the library-agnostic theory).
 
 ## 1. What a step has to solve
 
@@ -71,7 +74,7 @@ $$
 \tag{2}
 $$
 
-with $\mathbf c=(c_1,\dots,c_p)$ and $\mathbf 1=(1,\dots,1)^{\mathsf T}$. Because all $p$ Gauss–Legendre nodes lie strictly in the *interior* $(-1, 1)$ ($-1 < x_1 < \dots < x_p < 1$), solving (2) yields interior polynomial coefficients rather than the right-boundary state $|\psi'\rangle = u(1)$ needed to start the next panel; reconstructing that endpoint gives $|\psi'\rangle=u(1)=|\psi\rangle-h(\hat H-s)|c_0\rangle$, where $|c_0\rangle$ is the $P_0$ component of $\mathbf c$ (`_coefficient(Ψ, t, 1)`, using $\int_{-1}^{1}P_0=2$). Alternative reconstructions (`:hw`, `:modal`) and the stiffly accurate Radau IIA variant that pins $x_p = +1$ are analysed in Chapter A2, §4.1.
+with $\mathbf c=(c_1,\dots,c_p)$ and $\mathbf 1=(1,\dots,1)^{\mathsf T}$. Because all $p$ Gauss–Legendre nodes lie strictly in the *interior* $(-1, 1)$ ($-1 < x_1 < \dots < x_p < 1$), solving (2) yields interior polynomial coefficients rather than the right-boundary state $|\psi'\rangle = u(1)$ needed to start the next panel; reconstructing that endpoint gives $|\psi'\rangle=u(1)=|\psi\rangle-h(\hat H-s)|c_0\rangle$, where $|c_0\rangle$ is the $P_0$ component of $\mathbf c$ (`_coefficient(Ψ, t, 1)`, using $\int_{-1}^{1}P_0=2$). Alternative reconstructions (`:hw`, `:modal`) and the stiffly accurate Radau IIA variant that pins $x_p = +1$ are analysed in case-a-02, §4.1.
 
 Although (2) is written in Legendre-coefficient form, it is a classical implicit Runge–Kutta method. Translating it into Runge–Kutta form explains both its $2p$ order and its lack of stiff-mode damping within one framework.
 
@@ -94,7 +97,7 @@ $$
 \psi_{n+1}=\psi_n-h\,(b^{\mathsf T}\otimes(\hat H-s))\,Y .
 $$
 
-Factoring $V$ out of (2) on the left versus eliminating $V$ on the right (setting $Y=(V\otimes\hat I)\mathbf c$) yields two similar stage matrices: the modal matrix $A_{\mathrm{leg}}=\frac12V^{-1}S$ and the nodal textbook matrix $A=\frac12SV^{-1}$ ($V^{-1}S=V^{-1}(SV^{-1})V$). Both share the exact same eigenvalues and stability function, while Chapter A2, §1 shows why their non-normality, conditioning, and truncated-MPS Galerkin behaviour differ sharply.
+Factoring $V$ out of (2) on the left versus eliminating $V$ on the right (setting $Y=(V\otimes\hat I)\mathbf c$) yields two similar stage matrices: the modal matrix $A_{\mathrm{leg}}=\frac12V^{-1}S$ and the nodal textbook matrix $A=\frac12SV^{-1}$ ($V^{-1}S=V^{-1}(SV^{-1})V$). Both share the exact same eigenvalues and stability function, while case-a-02, §1 shows why their non-normality, conditioning, and truncated-MPS Galerkin behaviour differ sharply.
 
 **Collocation as quadrature.** Choosing a degree-$s$ polynomial $u$ on $[-1,1]$ with $u(-1)=y_n$, enforcing $\mathrm du/\mathrm dx=f(u)$ at $s$ nodes $-1<x_1<\dots<x_s\le1$, and setting $y_{n+1}=u(1)$ determines $(A,b)$ in the Lagrange basis $\ell_j$ of the nodes:
 
@@ -109,9 +112,9 @@ Equation (2) performs the same integration in the Legendre basis, with $S$ integ
 **Classical order and stability barriers.** Two theorems frame the choice of family:
 
 - *Butcher's order barrier (Butcher 1964).* An $s$-stage Runge–Kutta method has order at most $2s$ (at most $s$ if explicit). Because Gauss–Legendre attains $2s$, raising accuracy at fixed $h$ requires adding stages, each expanding the block system (2); this trade-off motivates the source project's default $p=4$.
-- *Dahlquist's second barrier (Dahlquist 1963).* No $A$-stable linear multistep method has order above $2$, whereas Gauss–Legendre one-step methods are $A$-stable at every order $2s$. Beyond order $>2$, one-step methods fit MPS workflows because they are self-starting and avoid storing and linearly combining multiple prior MPS states (each compressed sum adding SVD truncation error; Chapter 6, §5 and Chapter 10, §5).
+- *Dahlquist's second barrier (Dahlquist 1963).* No $A$-stable linear multistep method has order above $2$, whereas Gauss–Legendre one-step methods are $A$-stable at every order $2s$. Beyond order $>2$, one-step methods fit MPS workflows because they are self-starting and avoid storing and linearly combining multiple prior MPS states (each compressed sum adding SVD truncation error; tn-01, §5 and alg-02, §5).
 
-**The trade-off with stiff damping.** On an eigenmode with $z=h(\lambda-s)$, a one-step method multiplies the mode by a rational stability function $R(z)$. Among $A$-stable rational approximations ($|R(iy)|\le 1$) with $s$ poles, the order-$2s$ Gauss–Legendre method yields the diagonal Padé approximant $R_{s,s}$, which satisfies $R_{s,s}(\infty)=(-1)^s$: infinitely stiff modes are mapped to $\pm 1$ with unit modulus. Enforcing $L$-stability ($R(\infty)=0$) reduces the maximum order with $s$ stages to $2s-1$, attained by the stiffly accurate Radau IIA family (pinning $x_s = +1$, supported as opt-in `collocation = :radau_iia` in `src/spectral.jl:135-146,181-204` and benchmarked in Chapter A2, §4.1 and §4.4). Gauss–Legendre trades $L$-damping for one extra order per stage.
+**The trade-off with stiff damping.** On an eigenmode with $z=h(\lambda-s)$, a one-step method multiplies the mode by a rational stability function $R(z)$. Among $A$-stable rational approximations ($|R(iy)|\le 1$) with $s$ poles, the order-$2s$ Gauss–Legendre method yields the diagonal Padé approximant $R_{s,s}$, which satisfies $R_{s,s}(\infty)=(-1)^s$: infinitely stiff modes are mapped to $\pm 1$ with unit modulus. Enforcing $L$-stability ($R(\infty)=0$) reduces the maximum order with $s$ stages to $2s-1$, attained by the stiffly accurate Radau IIA family (pinning $x_s = +1$, supported as opt-in `collocation = :radau_iia` in `src/spectral.jl:135-146,181-204` and benchmarked in case-a-02, §4.1 and §4.4). Gauss–Legendre trades $L$-damping for one extra order per stage.
 
 | $s$ | nodes $\theta_i=(x_i+1)/2$ | order | $R_s(\infty)$ |
 |----:|---|---:|---:|
@@ -130,7 +133,7 @@ Q=SV^{-1}=2A .
 \tag{4}
 $$
 
-The factor $\tfrac12$ maps the panel $[-1,1]$ to the step interval $[0,1]$ (matching $h/2$ in (2)), and $Q = 2A$ is the nodal stage matrix diagonalised in Chapter A2, §2. Both $\sum_j b_j = 1$ and $\sum_j a_{ij} = \theta_i$ hold automatically and are verified in Section 4 (`checks/A1-time-stepping.jl` §8): the order conditions $B(2s)$, $C(s)$, and $D(s)$ hold for $s=1,\dots,4$ to $2\times10^{-16}$; $\operatorname{eig}(Q)=2\operatorname{eig}(A)$ to $2\times10^{-15}$; and the $s=2$ tableau matches $a_{11}=a_{22}=1/4$, $a_{12}=1/4-\sqrt3/6$, $a_{21}=1/4+\sqrt3/6$, $b=(1/2,1/2)$. At $s=1$ the method reduces to the implicit midpoint rule, which coincides with the trapezoid rule (1) on linear problems. The label "spectral" in the source code refers to order $2s$ growing with $s$, distinguishing it from a Fourier or Chebyshev spatial discretisation.
+The factor $\tfrac12$ maps the panel $[-1,1]$ to the step interval $[0,1]$ (matching $h/2$ in (2)), and $Q = 2A$ is the nodal stage matrix diagonalised in case-a-02, §2. Both $\sum_j b_j = 1$ and $\sum_j a_{ij} = \theta_i$ hold automatically and are verified in Section 4 (`checks/cases/case-a-implicit-ite/01-time-stepping.jl` §8): the order conditions $B(2s)$, $C(s)$, and $D(s)$ hold for $s=1,\dots,4$ to $2\times10^{-16}$; $\operatorname{eig}(Q)=2\operatorname{eig}(A)$ to $2\times10^{-15}$; and the $s=2$ tableau matches $a_{11}=a_{22}=1/4$, $a_{12}=1/4-\sqrt3/6$, $a_{21}=1/4+\sqrt3/6$, $b=(1/2,1/2)$. At $s=1$ the method reduces to the implicit midpoint rule, which coincides with the trapezoid rule (1) on linear problems. The label "spectral" in the source code refers to order $2s$ growing with $s$, distinguishing it from a Fourier or Chebyshev spatial discretisation.
 
 ### 1.2 The stability function, and why no member is L-stable
 
@@ -176,7 +179,7 @@ Stiff-mode stagnation therefore sets in around $z \approx 2s(s+1)$ ($4$, $12$, a
 | 10 | $-0.6667$ | 0.3023 | 0.0220 | $2.7\times10^{-17}$ | $4.5\times10^{-5}$ |
 | 100 | $-0.9608$ | 0.8869 | 0.6704 | $1.8\times10^{-2}$ | $3.7\times10^{-44}$ |
 
-![Figure 1](figures/stability-functions.png)
+![Figure 1](../../figures/stability-functions.png)
 
 *Figure 1. Per-step amplification $|R(z)|$ on the positive real axis. Gauss–Legendre factors follow $e^{-z}$ only up to $z\approx 2s(s+1)$ (Eq. (8)) and then return to modulus one. Radau IIA gives up one order to send stiff modes to zero. Explicit Heun is stable only for $z\le 2$.*
 
@@ -184,9 +187,9 @@ At $z=1$ the errors against $e^{-1}$ drop rapidly with order $2s$ ($3.5\times10^
 
 On the imaginary axis, $|R_s(iy)|=1$ identically for every $s$ and $y$. While unit modulus on $i\mathbb R$ preserves energy in unitary real-time evolution, in imaginary-time relaxation it pairs with $R_s(\infty)=(-1)^s$ to leave high-energy modes undamped; hence $A$-stability alone does not guarantee ground-state convergence.
 
-**Why $|R_s(\infty)|=1$ survives on logarithmic grids in exact arithmetic—and breaks under MPS truncation.** On panel $j$ ($[\tau_{j-1}, \tau_j]$ with $h_j \asymp \tau_{j-1}$), active infrared modes ($\lambda\tau_{j-1} \lesssim 1$) satisfy $z = h_j\lambda \lesssim 1$, where $R_s(z) = e^{-z} + O(z^{2s+1})$ tracks the exact exponential accurately; stiff ultraviolet modes ($\lambda\tau_{j-1} \gg 1$) already experienced $z \lesssim 1$ on *earlier* narrow panels and decayed to $e^{-\lambda\tau_{j-1}} \ll 1$ before panel $j$ began, so multiplying a $10^{-16}$ amplitude by $(-1)^s$ leaves it at $10^{-16}$. This protection relies strictly on exact eigenmode decoupling. Once Parts II–III introduce low-rank MPS SVD truncation (Chapters 6–8 and 10), spatial truncation fails to commute with $\hat H_s$ and continuously re-injects $O(\sqrt{\texttt{cutoff}})$ perturbations into stiff ultraviolet sectors—turning $|R_s(\infty)| = 1$ from a harmless exact-arithmetic footnote into a live source of artificial ultraviolet entanglement.
+**Why $|R_s(\infty)|=1$ survives on logarithmic grids in exact arithmetic—and breaks under MPS truncation.** On panel $j$ ($[\tau_{j-1}, \tau_j]$ with $h_j \asymp \tau_{j-1}$), active infrared modes ($\lambda\tau_{j-1} \lesssim 1$) satisfy $z = h_j\lambda \lesssim 1$, where $R_s(z) = e^{-z} + O(z^{2s+1})$ tracks the exact exponential accurately; stiff ultraviolet modes ($\lambda\tau_{j-1} \gg 1$) already experienced $z \lesssim 1$ on *earlier* narrow panels and decayed to $e^{-\lambda\tau_{j-1}} \ll 1$ before panel $j$ began, so multiplying a $10^{-16}$ amplitude by $(-1)^s$ leaves it at $10^{-16}$. This protection relies strictly on exact eigenmode decoupling. Once Tracks TN, Sym, and Alg introduce low-rank MPS SVD truncation (tn-01–tn-02, sym-03, and alg-02), spatial truncation fails to commute with $\hat H_s$ and continuously re-injects $O(\sqrt{\texttt{cutoff}})$ perturbations into stiff ultraviolet sectors—turning $|R_s(\infty)| = 1$ from a harmless exact-arithmetic footnote into a live source of artificial ultraviolet entanglement.
 
-Finally, the denominator of (6) is $\det M(\lambda)$ for the stage block $M(\lambda) = V + \frac{z}{2}S$ of Chapter A2, Eq. (2): a near-singular stage block corresponds directly to a pole of $R_s(z)$, linking stage conditioning (Chapter A2, §1) to time-stepping accuracy.
+Finally, the denominator of (6) is $\det M(\lambda)$ for the stage block $M(\lambda) = V + \frac{z}{2}S$ of case-a-02, Eq. (2): a near-singular stage block corresponds directly to a pole of $R_s(z)$, linking stage conditioning (case-a-02, §1) to time-stepping accuracy.
 
 ## 2. When is the trapezoid operator HPD, and how well conditioned is it?
 
@@ -197,7 +200,7 @@ g(z)=\frac{1-z/2}{1+z/2}.
 \tag{9}
 $$
 
-**HPD threshold.** $A_s$ is the shifted operator of Chapter 1, Eq. (33) with $c=\Delta\tau/2$, so Chapter 1, Eq. (35) gives positive definiteness iff
+**HPD threshold.** $A_s$ is the shifted operator of nla-01, Eq. (33) with $c=\Delta\tau/2$, so nla-01, Eq. (35) gives positive definiteness iff
 
 $$
 s<E_0+\frac1c=E_0+\frac{2}{\Delta\tau}.
@@ -219,9 +222,9 @@ $$
 \tag{11}
 $$
 
-with $\Delta E=E_{\max}-E_0$. Because $\Delta E$ is extensive for a local Hamiltonian ($\Delta E/N\to\ln 2$ on this Heisenberg chain regardless of whether the system is gapped), $\kappa_2(A_{E_0})\approx 1+0.347\,N\Delta\tau$. Chapter 3, §1.2 tabulates the exact values for $N=4$–$8$: $\kappa$ grows from $2.18$ to $3.56$ at $\Delta\tau=1$ and from $12.8$ to $26.6$ at $\Delta\tau=10$.
+with $\Delta E=E_{\max}-E_0$. Because $\Delta E$ is extensive for a local Hamiltonian ($\Delta E/N\to\ln 2$ on this Heisenberg chain regardless of whether the system is gapped), $\kappa_2(A_{E_0})\approx 1+0.347\,N\Delta\tau$. nla-03, §1.2 tabulates the exact values for $N=4$–$8$: $\kappa$ grows from $2.18$ to $3.56$ at $\Delta\tau=1$ and from $12.8$ to $26.6$ at $\Delta\tau=10$.
 
-At these condition numbers CG is the natural Krylov solver (Chapter 5, §4). The source code nevertheless runs unrestarted GMRES (`src/trapezoid.jl:257-269` passes `updater_kwargs=(; krylovdim, maxiter, tol)` without `isposdef = true`) to share one generic wrapper with the non-normal stage solver. At $\kappa\approx 27$ the overhead is a small constant factor; at large $N\Delta\tau$ ($\kappa\sim 350$ for $N=100, \Delta\tau=10$), GMRES pays $O(k^2)$ orthogonalisation per step and can stall when `krylovdim = 10` falls below $O(\sqrt{\kappa})$, whereas CG stays short-recurrence (benchmarked in Chapter 10, §6.2 and Chapter A3, §6).
+At these condition numbers CG is the natural Krylov solver (nla-05, §4). The source code nevertheless runs unrestarted GMRES (`src/trapezoid.jl:257-269` passes `updater_kwargs=(; krylovdim, maxiter, tol)` without `isposdef = true`) to share one generic wrapper with the non-normal stage solver. At $\kappa\approx 27$ the overhead is a small constant factor; at large $N\Delta\tau$ ($\kappa\sim 350$ for $N=100, \Delta\tau=10$), GMRES pays $O(k^2)$ orthogonalisation per step and can stall when `krylovdim = 10` falls below $O(\sqrt{\kappa})$, whereas CG stays short-recurrence (benchmarked in alg-02, §6.2 and case-a-03, §6).
 
 ## 3. Which shifts are safe, and when does the Rayleigh quotient leave the window?
 
@@ -256,7 +259,7 @@ Tracing $g(z)$ from (9) across $z>0$ (decreasing from $1$ to $0$ at $z=2$, then 
 >
 > Inside (13), $A_s$ is HPD by (10), ground-state dominance holds, and no mode meets the pole. Below (13), dominance holds only while $h^2(E_0-s)(\lambda_{\max}-s)\le 4$ and fails silently once that threshold is crossed, with a well-posed linear solve converging into excited states. Above (13), $A_s$ turns indefinite or singular immediately.
 
-**Where the Rayleigh quotient lands.** By the variational principle (Chapter 4, §2), $E[\psi]\ge E_0$, so update (12) never drops below (13). It exits the top of the window whenever the residual excitation energy satisfies $E[\psi]-E_0\ge 2/\Delta\tau$. Measured on 4- and 6-site chains from a random initial state:
+**Where the Rayleigh quotient lands.** By the variational principle (nla-04, §2), $E[\psi]\ge E_0$, so update (12) never drops below (13). It exits the top of the window whenever the residual excitation energy satisfies $E[\psi]-E_0\ge 2/\Delta\tau$. Measured on 4- and 6-site chains from a random initial state:
 
 | $N$ | $\Delta\tau$ | $E[\psi]-E_0$ | $2/\Delta\tau$ | inside (13)? | HPD? |
 |----:|-------------:|--------------:|---------------:|:------------:|:----:|
@@ -271,11 +274,11 @@ Update (12) is therefore safe once $E[\psi]$ approaches $E_0$ or $\Delta\tau$ is
 
 ### 3.1 Why does an unshifted MPO break the trapezoid right-hand side?
 
-Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar to an unshifted Hamiltonian $\hat H$ forces the trapezoid right-hand side $((1 + c E_0)\hat I - c\hat H)|\psi\rangle$ to subtract two $O(c|E_0|)$ vectors on large chains ($E_0 \propto -L$), which both cancels leading digits and inflates QN `densitymatrix` addition traces as $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$. As derived below, that trace inflation discards a fraction $\sim 2\epsilon_{\mathrm{disc}} E_0^2/\sigma_H^2(\tau)$ of cooling directions per substep, accumulating linearly in step count $n$ and reversing convergence order (`n=16 > n=8 > n=4`). Pre-shifting the Hamiltonian MPO directly by absorbing $-E_0/L$ into each single-site identity term, $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, leaves the MPO bond dimension $D_H$ unchanged (Chapter 7, §5) while eliminating $O(c|E_0|)$ bulk cancellation everywhere.
+Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar to an unshifted Hamiltonian $\hat H$ forces the trapezoid right-hand side $((1 + c E_0)\hat I - c\hat H)|\psi\rangle$ to subtract two $O(c|E_0|)$ vectors on large chains ($E_0 \propto -L$), which both cancels leading digits and inflates QN `densitymatrix` addition traces as $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$. As derived below, that trace inflation discards a fraction $\sim 2\epsilon_{\mathrm{disc}} E_0^2/\sigma_H^2(\tau)$ of cooling directions per substep, accumulating linearly in step count $n$ and reversing convergence order (`n=16 > n=8 > n=4`). Pre-shifting the Hamiltonian MPO directly by absorbing $-E_0/L$ into each single-site identity term, $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, leaves the MPO bond dimension $D_H$ unchanged (tn-02, §5) while eliminating $O(c|E_0|)$ bulk cancellation everywhere.
 
-The mechanism is the generic cancellation of compressed MPS sums (Chapter 8, §5.2, Eq. (4)) applied to the trapezoid right-hand side.
+The mechanism is the generic cancellation of compressed MPS sums (sym-03, §5.2, Eq. (4)) applied to the trapezoid right-hand side.
 
-Because opposing link arrows force QN `trapezoid_rhs` onto `+(ψscaled, (-c) * Hψ; alg = "densitymatrix")` (Chapter 8, §2), `ITensorMPS` builds the bond reduced density matrix as an incoherent sum without cross-term interference:
+Because opposing link arrows force QN `trapezoid_rhs` onto `+(ψscaled, (-c) * Hψ; alg = "densitymatrix")` (sym-03, §2), `ITensorMPS` builds the bond reduced density matrix as an incoherent sum without cross-term interference:
 
 $$
 \rho_n = \operatorname{Tr}_L(\rho_1) + \operatorname{Tr}_L(\rho_2),
@@ -293,7 +296,7 @@ $$
 
 of the cooling signal independent of $c$, accumulating proportionally to the substep count $n$ and producing the counterintuitive `n=16 > n=8 > n=4` error inversion observed on $L = 100$.
 
-Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.0$ ($E_0 = -55.142$, matching an $L \approx 125$ chain) from a smooth late-$\tau$ state ($\sigma_H^2 = 1.721\times 10^{-4}$, giving $2\epsilon_{\mathrm{disc}}E_0^2/\sigma_H^2 = 0.353$ per substep at `cutoff = 1e-8`, `checks/output/08-abelian-symmetry.txt`, §5):
+Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.0$ ($E_0 = -55.142$, matching an $L \approx 125$ chain) from a smooth late-$\tau$ state ($\sigma_H^2 = 1.721\times 10^{-4}$, giving $2\epsilon_{\mathrm{disc}}E_0^2/\sigma_H^2 = 0.353$ per substep at `cutoff = 1e-8`, `checks/output/sym/03-abelian-block-sparse.txt`, §5):
 
 | substeps $n$ ($\tau_{\mathrm{tot}} = 4.0$) | $c = \Delta\tau/2$ | $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$ | unshifted MPO error | distributed shifted MPO error | ratio |
 |---:|---:|---:|---:|---:|---:|
@@ -302,15 +305,15 @@ Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.
 | 8 | 0.250 | 381.1 | `9.225e-3` | `2.301e-4` | **40.1×** |
 | 16 | 0.125 | 96.0 | `8.483e-3` | `4.898e-4` | **17.3×** |
 
-Cutting $c$ by $8\times$ shrinks $\operatorname{Tr}(\rho)$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ directly as predicted by (15), whereas pre-distributing $-E_0/L$ into the MPO drops error $45.4\times$ (at zero MPO bond-dimension cost, Chapter 7 §5). Moreover, hardware-matched $L = 100$ cluster benchmarks (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2) confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
+Cutting $c$ by $8\times$ shrinks $\operatorname{Tr}(\rho)$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ directly as predicted by (15), whereas pre-distributing $-E_0/L$ into the MPO drops error $45.4\times$ (at zero MPO bond-dimension cost, tn-02 §5). Moreover, hardware-matched $L = 100$ cluster benchmarks (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2) confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
 
 ## 4. Checks
 
 ```
-julia --project=checks checks/A1-time-stepping.jl > checks/output/A1-time-stepping.txt 2>&1
+julia --project=checks checks/cases/case-a-implicit-ite/01-time-stepping.jl > checks/output/cases/case-a-implicit-ite/01-time-stepping.txt 2>&1
 ```
 
-The script rebuilds the Gauss–Legendre rule of `src/spectral.jl:113-204`, tabulates the shift conditions and the stability function, and evaluates the Rayleigh-quotient shift on random states. Section 8 of the script verifies the Runge–Kutta dictionary: the order conditions $B(2s)$, $C(s)$, $D(s)$ for $s=1,\dots,4$, the identity $\operatorname{eig}(Q)=2\operatorname{eig}(A)$, the three forms of (6) against the Padé formula (7), $R_s(\infty)=(-1)^s$, and the table values of Section 1.2. Section 9 verifies the sign in (6) against $g$ of (9), the deficiency law (8), and the dominance ordering of Section 3 (four shifts, ground mode against the largest excited mode). Transcript: `checks/output/A1-time-stepping.txt`; seed 20261029; Julia 1.13.2.
+The script rebuilds the Gauss–Legendre rule of `src/spectral.jl:113-204`, tabulates the shift conditions and the stability function, and evaluates the Rayleigh-quotient shift on random states. Section 8 of the script verifies the Runge–Kutta dictionary: the order conditions $B(2s)$, $C(s)$, $D(s)$ for $s=1,\dots,4$, the identity $\operatorname{eig}(Q)=2\operatorname{eig}(A)$, the three forms of (6) against the Padé formula (7), $R_s(\infty)=(-1)^s$, and the table values of Section 1.2. Section 9 verifies the sign in (6) against $g$ of (9), the deficiency law (8), and the dominance ordering of Section 3 (four shifts, ground mode against the largest excited mode). Transcript: `checks/output/cases/case-a-implicit-ite/01-time-stepping.txt`; seed 20261029; Julia 1.13.2.
 
 ## 5. Summary
 
@@ -320,7 +323,7 @@ The script rebuilds the Gauss–Legendre rule of `src/spectral.jl:113-204`, tabu
 - The trapezoid operator is HPD iff $s<E_0+2/\Delta\tau$; its condition number is $1+\frac{\Delta\tau}{2}\Delta E$, i.e. $O(N\Delta\tau)$.
 - The guaranteed-safe window is $E_0\le s<E_0+2/\Delta\tau$, governed by ground-state dominance ($|g(z_{E_0})|\ge|g(z_\lambda)|$) rather than non-amplification. Below the window, dominance holds only while $h^2(E_0-s)(\lambda_{\max}-s)\le 4$ and fails silently beyond it; above it, $A_s$ turns indefinite and then singular. The Rayleigh-quotient shift stays at or above $E_0$ and exits only at the top when $E[\psi]-E_0\ge 2/\Delta\tau$.
 
-The next chapter ([[docs/A2-stage-systems.md]]) dissects the non-normal stage operator generated by (2), its preconditioning and reconstruction conditioning, and its divergence from the HPD trapezoid operator (synthesised in Chapter A3, §1) before Part II enters MPS/MPO representation.
+The next chapter ([[docs/cases/case-a-implicit-ite/02-stage-systems.md]]) dissects the non-normal stage operator generated by (2), its preconditioning and reconstruction conditioning, and its divergence from the HPD trapezoid operator (synthesised in case-a-03, §1) before Track TN enters MPS/MPO representation.
 
 ## Source anchors
 
@@ -336,5 +339,5 @@ Library and source locations cited in the sections above, moved out of the runni
 
 ---
 
-**Links:** [[docs/05-krylov.md]] · [[docs/03-conditioning.md]] ·
-[[docs/04-hermitian.md]] · [[docs/A2-stage-systems.md]] · [[docs/06-mps-geometry.md]]
+**Links:** [[docs/nla/05-krylov.md]] · [[docs/nla/03-conditioning.md]] ·
+[[docs/nla/04-hermitian.md]] · [[docs/cases/case-a-implicit-ite/02-stage-systems.md]] · [[docs/tn/01-mps-geometry.md]]

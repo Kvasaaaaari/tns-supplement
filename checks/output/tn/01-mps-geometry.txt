@@ -1,4 +1,4 @@
-# 06-mps-geometry
+# tn/01-mps-geometry
 
 - Julia 1.13.2
 - ITensors 0.9.32

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Render the analytic figures of Chapters 6, 12 and A1 (no checks transcript needed).
+"""Render the analytic figures of tn-01, sym-04, and case-a-01 (no checks transcript needed).
 
     python3 checks/figures.py
 
-Outputs: docs/figures/projected-local-problem.png      (Chapter 6, §3)
-         docs/figures/nonabelian-rayleigh-range.png     (Chapter 12, §3)
-         docs/figures/stability-functions.png           (Chapter A1, §1.2)
+Outputs: docs/figures/projected-local-problem.png      (tn-01, §3)
+         docs/figures/nonabelian-rayleigh-range.png     (sym-04, §3)
+         docs/figures/stability-functions.png           (case-a-01, §1.2)
 """
 
 import os
@@ -26,7 +26,7 @@ GREY, BLUE, ORANGE, GREEN, RED = "#6b6b6b", "#2f6db5", "#d9822b", "#3a8a4a", "#b
 
 
 def pade_diag(s, z):
-    """Diagonal Pade polynomial P_s(z) of Chapter A1, Eq. (7)."""
+    """Diagonal Pade polynomial P_s(z) of case-a-01, Eq. (7)."""
     from math import factorial
 
     return sum(factorial(2 * s - k) * factorial(s) / (factorial(2 * s) * factorial(s - k) * factorial(k)) * z**k
@@ -36,7 +36,7 @@ def pade_diag(s, z):
 def stability_functions():
     z = np.logspace(-2, 3, 600)
     gl = {s: pade_diag(s, -z) / pade_diag(s, z) for s in (1, 2, 4)}
-    # Chapter A1, §1.2 table: R_1(10) = -0.6667, R_2(100) = 0.8869, R_4(10) = 0.0220, R_4(100) = 0.6704.
+    # case-a-01, §1.2 table: R_1(10) = -0.6667, R_2(100) = 0.8869, R_4(10) = 0.0220, R_4(100) = 0.6704.
     for s, zz, want in ((1, 10.0, -0.6667), (2, 100.0, 0.8869), (4, 10.0, 0.0220), (4, 100.0, 0.6704)):
         got = pade_diag(s, -zz) / pade_diag(s, zz)
         assert abs(got - want) < 6e-5, (s, zz, got, want)

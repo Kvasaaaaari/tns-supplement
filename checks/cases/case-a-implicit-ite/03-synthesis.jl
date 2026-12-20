@@ -1,13 +1,13 @@
-# A3-synthesis.jl — checks for Chapter A3 (unified 6-site three-path benchmark and three-pillar convergence).
+# cases/case-a-implicit-ite/03-synthesis.jl — checks for case-a-03 (unified 6-site three-path benchmark and three-pillar convergence).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/A3-synthesis.jl > checks/output/A3-synthesis.txt 2>&1
+#     julia --project=checks checks/cases/case-a-implicit-ite/03-synthesis.jl > checks/output/cases/case-a-implicit-ite/03-synthesis.txt 2>&1
 
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 using ITensors, ITensorMPS, KrylovKit, LinearAlgebra, Random, Printf
 
-banner("A3-synthesis")
+banner("cases/case-a-implicit-ite/03-synthesis")
 
 function heisenberg_mpo(sites, N; shift = 0.0)
     os = OpSum()

@@ -2,7 +2,7 @@
 # Run: julia --project=checks checks/test_common.jl
 
 using Test
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 
 @testset "OperatorClass dispatch" begin
     @test supports_cg(TrapezoidHPD()) === true

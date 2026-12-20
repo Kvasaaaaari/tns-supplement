@@ -1,13 +1,13 @@
-# 06-mps-geometry.jl — checks for Chapter 6 (MPS/MPO geometry, subspaces, entanglement).
+# tn/01-mps-geometry.jl — checks for tn-01 (MPS/MPO geometry, subspaces, entanglement).
 #
 # Run from the vault root:
 #
-#     julia --project=checks checks/06-mps-geometry.jl > checks/output/06-mps-geometry.txt 2>&1
+#     julia --project=checks checks/tn/01-mps-geometry.jl > checks/output/tn/01-mps-geometry.txt 2>&1
 
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 using ITensors, ITensorMPS, KrylovKit, LinearAlgebra, Random, Printf
 
-banner("06-mps-geometry")
+banner("tn/01-mps-geometry")
 
 """Open Heisenberg chain, H = sum_j Sz Sz + 1/2 (S+ S- + S- S+), spin 1/2."""
 function heisenberg(N)

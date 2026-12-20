@@ -1,4 +1,4 @@
-# 07-mpo-compression
+# tn/02-mpo-compression
 
 - Julia 1.13.2
 - ITensors 0.9.32

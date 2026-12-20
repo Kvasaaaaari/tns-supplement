@@ -1,8 +1,8 @@
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 using LinearAlgebra, Random, Printf, Statistics
 using LinearAlgebra: lu, qr
 
-banner("03-conditioning")
+banner("nla/03-conditioning")
 
 hilbert(n) = [1.0 / (i + j - 1) for i in 1:n, j in 1:n]
 

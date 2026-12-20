@@ -1,8 +1,8 @@
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 using LinearAlgebra, Random, Printf, Statistics
 import KrylovKit
 
-banner("05-krylov")
+banner("nla/05-krylov")
 
 """Arnoldi with modified Gram-Schmidt. Returns V (n x k+1), Hbar (k+1 x k)."""
 function arnoldi(A, b, k)

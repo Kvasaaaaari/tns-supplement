@@ -6,21 +6,24 @@ tags:
   - concept/gauge
   - concept/galerkin
   - concept/entanglement
-  - review/part-ii
+  - track/tn
 source: "ITensorMPS 0.4.2; ITensors 0.9.32; Schollwöck 2011; Oseledets 2011; Holtz–Rohwedder–Schneider 2013; Haegeman et al. 2016"
 status: final
 sr: passed
-series: "Numerical linear algebra review"
-part: "II"
-chapters: "6"
+sr_basis: "6735e42@docs/06-mps-geometry.md"
+series: "TNs supplement"
+track: "tn"
+id: "tn-01"
+aliases: ["tn-01"]
+requires: ["nla-01", "nla-02", "nla-04", "nla-05"]
 ---
 
-*Part II, Chapter 6 — Shared geometric foundation for Chapters 9–11. Because forming a global $d^N\times d^N$ matrix is infeasible, every local-problem class of Chapter 1, §5 is projected onto local one-site or two-site subspaces along an MPS chain. This chapter separates the fixed-rank manifold, the exact one-site tangent space, and the two-site enriched subspace, derives the local projected problem and environment contraction cost, establishes the Calabrese–Cardy $c=1$ physical entanglement scaling of the gapless Heisenberg chain, and analyses the rank and cost of auxiliary-leg Kronecker-sum operators.*
+*Track TN, tn-01 — Shared geometric foundation for alg-01–alg-03. Because forming a global $d^N\times d^N$ matrix is infeasible, every local-problem class of nla-01, §5 is projected onto local one-site or two-site subspaces along an MPS chain. This chapter separates the fixed-rank manifold, the exact one-site tangent space, and the two-site enriched subspace, derives the local projected problem and environment contraction cost, establishes the Calabrese–Cardy $c=1$ physical entanglement scaling of the gapless Heisenberg chain, and analyses the rank and cost of auxiliary-leg Kronecker-sum operators.*
 
 > [!note] Where this chapter sits
-> Part I treated fixed matrices. From here on the operators of Chapter 1, §5 act on $\mathbb C^{d^N}$ and are never formed: states are MPS and operators are MPO. This chapter supplies the geometry every sweep uses: gauge and the three spaces (§2), the projected local problem (§3), its conditioning (§4, building on Chapter 4, §3), truncation (§5, building on Chapter 2, §4 and §7), and auxiliary-leg operators (§5.1). Chapters 7–8 refine the operator and symmetry layers; Chapters 9–11 run the solvers on top of §3.
+> Track NLA treated fixed matrices. From here on the operators of nla-01, §5 act on $\mathbb C^{d^N}$ and are never formed: states are MPS and operators are MPO. This chapter supplies the geometry every sweep uses: gauge and the three spaces (§2), the projected local problem (§3), its conditioning (§4, building on nla-04, §3), truncation (§5, building on nla-02, §4 and §7), and auxiliary-leg operators (§5.1). tn-02 and sym-03 refine the operator and symmetry layers; alg-01–alg-03 run the solvers on top of §3.
 
-# 6. MPS/MPO geometry: gauge, subspaces, and entanglement
+# MPS/MPO geometry: gauge, subspaces, and entanglement
 
 ## 1. What does an MPS store, and what does applying an MPO cost?
 
@@ -33,16 +36,16 @@ $$
 
 storing $O(N d\chi^2)$ parameters instead of $d^N$. Across bond $k$ (separating sites $1\dots k$ from $k+1\dots N$), $\chi_k$ equals the Schmidt rank of $|\psi\rangle$. Unlike a gapped system whose entanglement entropy saturates to an area law ($\chi=O(1)$), the spin-$1/2$ antiferromagnetic Heisenberg chain studied in this review is gapless ($c=1$ Luttinger liquid, §6), so its ground-state entanglement grows logarithmically with $N$ and $\chi_{\mathrm{gs}}$ grows polynomially in $N$.
 
-Linear operators $\hat H : \mathbb C^{d^N}\to\mathbb C^{d^N}$ of every class (Chapter 1, §5) are stored as matrix product operators (MPOs),
+Linear operators $\hat H : \mathbb C^{d^N}\to\mathbb C^{d^N}$ of every class (nla-01, §5) are stored as matrix product operators (MPOs),
 
 $$
 \hat H=\sum_{\alpha_1\dots\alpha_{N-1}} W_1^{\alpha_1}\otimes W_2^{\alpha_1,\alpha_2}\otimes\cdots\otimes W_N^{\alpha_{N-1}},
 \tag{2}
 $$
 
-with local MPO tensors $W_k\in\mathbb C^{w_{k-1}\times d\times d\times w_k}$ and MPO bond dimension $w = \max_k w_k$ ($w_0=w_N=1$). For the nearest-neighbour spin-$1/2$ Heisenberg chain and the shifted operator $\hat A = (1-c s)\hat I + c\hat H$ (Chapter 1, Eq. (33)), $w=5$ independent of $N$; for an auxiliary-leg Kronecker sum built on it (§5.1), $w = D_H + 1 = 6$ on the physical bonds.
+with local MPO tensors $W_k\in\mathbb C^{w_{k-1}\times d\times d\times w_k}$ and MPO bond dimension $w = \max_k w_k$ ($w_0=w_N=1$). For the nearest-neighbour spin-$1/2$ Heisenberg chain and the shifted operator $\hat A = (1-c s)\hat I + c\hat H$ (nla-01, Eq. (33)), $w=5$ independent of $N$; for an auxiliary-leg Kronecker sum built on it (§5.1), $w = D_H + 1 = 6$ on the physical bonds.
 
-Applying an MPO of bond dimension $w$ directly to an MPS of bond dimension $\chi$ produces an unrounded MPS of bond dimension $w\chi$ in $O(N w\chi^2 d^2)$ flops, and compressing it back to $\chi$ by sequential SVD truncation (`apply(..., alg="densitymatrix")`) costs $O(N w^3\chi^3 d)$ flops while adding rounding error on every operator application. Avoiding repeated global MPO-MPS compression is why Chapters 9–11 project the global problem onto local one- or two-site subspaces and sweep bond by bond.
+Applying an MPO of bond dimension $w$ directly to an MPS of bond dimension $\chi$ produces an unrounded MPS of bond dimension $w\chi$ in $O(N w\chi^2 d^2)$ flops, and compressing it back to $\chi$ by sequential SVD truncation (`apply(..., alg="densitymatrix")`) costs $O(N w^3\chi^3 d)$ flops while adding rounding error on every operator application. Avoiding repeated global MPO-MPS compression is why alg-01–alg-03 project the global problem onto local one- or two-site subspaces and sweep bond by bond.
 
 ## 2. Why fix the gauge, and which three spaces does a sweep move in?
 
@@ -55,12 +58,12 @@ $$
 
 which leave $|\psi\rangle$ unchanged. Left unfixed, this gauge freedom undermines local sweeps in three ways:
 1. **Orthonormal Galerkin basis.** When the left and right environments are orthonormal ($P^*P = I$), the local operator $P^*\hat A P$ is a true Rayleigh–Ritz or Galerkin projection. In an arbitrary gauge, $P^*P \ne I$, turning the local problem into a generalised pencil $(P^*\hat A P, P^*P)$ whose raw matrix $P^*\hat A P$ can be far worse conditioned than $\hat A$ (§4).
-2. **Global SVD optimality.** Truncating the orthogonality centre tensor in mixed-canonical gauge gives an Eckart–Young optimal projection of the global state across that bond (Chapter 2, §4); in a non-canonical gauge, local singular values do not match the global Schmidt spectrum.
+2. **Global SVD optimality.** Truncating the orthogonality centre tensor in mixed-canonical gauge gives an Eckart–Young optimal projection of the global state across that bond (nla-02, §4); in a non-canonical gauge, local singular values do not match the global Schmidt spectrum.
 3. **Roundoff amplification.** Gauge transforms with large $\kappa_2(X_k)$ amplify floating-point roundoff in the site tensors even though the global state is unchanged.
 
-Mixed-canonical gauge removes this redundancy around an orthogonality centre at site $c$ by putting every tensor $k < c$ in left-isometric form $\sum_{s_k} (A_k^{s_k})^* A_k^{s_k} = I_{\chi_k}$ and every tensor $k > c$ in right-isometric form $\sum_{s_k} A_k^{s_k} (A_k^{s_k})^* = I_{\chi_{k-1}}$. In `ITensorMPS 0.4.2`, `orthogonalize!` restores this gauge via QR or SVD factorisations. On the 8-site Heisenberg test at $\chi=4$ centred at site 4 (`checks/06-mps-geometry.jl` §2), the measured gauge deviations are $\max_{k<4}\|L_k^*L_k - I\|_F = 1.63\times 10^{-15}$ and $\max_{k>4}\|R_k R_k^* - I\|_F = 1.28\times 10^{-15}$.
+Mixed-canonical gauge removes this redundancy around an orthogonality centre at site $c$ by putting every tensor $k < c$ in left-isometric form $\sum_{s_k} (A_k^{s_k})^* A_k^{s_k} = I_{\chi_k}$ and every tensor $k > c$ in right-isometric form $\sum_{s_k} A_k^{s_k} (A_k^{s_k})^* = I_{\chi_{k-1}}$. In `ITensorMPS 0.4.2`, `orthogonalize!` restores this gauge via QR or SVD factorisations. On the 8-site Heisenberg test at $\chi=4$ centred at site 4 (`checks/tn/01-mps-geometry.jl` §2), the measured gauge deviations are $\max_{k<4}\|L_k^*L_k - I\|_F = 1.63\times 10^{-15}$ and $\max_{k>4}\|R_k R_k^* - I\|_F = 1.28\times 10^{-15}$.
 
-Part III solvers differ in which local search directions they explore and whether they can adapt bond dimensions $\boldsymbol\chi = (\chi_1,\dots,\chi_{N-1})$. Separating three geometric spaces around $|\psi\rangle$ makes those differences explicit (Holtz, Rohwedder & Schneider 2013; Haegeman et al. 2016):
+Track Alg solvers differ in which local search directions they explore and whether they can adapt bond dimensions $\boldsymbol\chi = (\chi_1,\dots,\chi_{N-1})$. Separating three geometric spaces around $|\psi\rangle$ makes those differences explicit (Holtz, Rohwedder & Schneider 2013; Haegeman et al. 2016):
 
 1. **The fixed-rank manifold $\mathcal M_{\boldsymbol\chi}$.** The smooth manifold of all MPS with prescribed bond-dimension tuple $\boldsymbol\chi = (\chi_1,\dots,\chi_{N-1})$ (up to global scale/gauge equivalence). Every 1-site update stays inside $\mathcal M_{\boldsymbol\chi}$ without changing $\boldsymbol\chi$.
 2. **The exact 1-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$.** The linear subspace of first-order variations of (1) with respect to single-site tensors while holding all bonds fixed. Its orthogonal projector onto $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ decomposes via the mixed-canonical gauge into the projector-splitting sum
@@ -68,8 +71,8 @@ Part III solvers differ in which local search directions they explore and whethe
    \hat P_T = \sum_{i=1}^{N} P_i^{(1)} - \sum_{i=1}^{N-1} P_i^{(0)},
    \tag{4}
    $$
-   where $P_i^{(1)}$ projects onto variations of the single-site tensor at site $i$ ($\dim = \chi_{i-1} d \chi_i$) and $P_i^{(0)}$ projects onto the gauge-redundant zero-site bond space at bond $i$ ($\dim = \chi_i^2$). This tangent space governs 1-site alternating least squares and 1-site TDVP (Chapter 11).
-3. **The two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_{i,i+1}^{(2)})$.** Holding sites $1\dots i-1$ and $i+2\dots N$ fixed and varying the joint two-site tensor $\theta \in \mathbb C^{\chi_{i-1}\times d\times d\times \chi_{i+1}}$ spans a linear space of dimension $\chi_{i-1} d^2 \chi_{i+1} > \dim T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$. Because $V_{i,i+1}$ reaches outside $\mathcal M_{\boldsymbol\chi}$ (adding directions of bond rank up to $\min(\chi_{i-1}d, d\chi_{i+1})$), solving on $V_{i,i+1}$ must be followed by a truncated SVD retraction back onto $\mathcal M_{\boldsymbol\chi}$. This two-site subspace plus SVD retraction drives `linsolve` (Chapter 10), `dmrg` (Chapter 9), and 2-site TDVP (Chapter 11).
+   where $P_i^{(1)}$ projects onto variations of the single-site tensor at site $i$ ($\dim = \chi_{i-1} d \chi_i$) and $P_i^{(0)}$ projects onto the gauge-redundant zero-site bond space at bond $i$ ($\dim = \chi_i^2$). This tangent space governs 1-site alternating least squares and 1-site TDVP (alg-03).
+3. **The two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_{i,i+1}^{(2)})$.** Holding sites $1\dots i-1$ and $i+2\dots N$ fixed and varying the joint two-site tensor $\theta \in \mathbb C^{\chi_{i-1}\times d\times d\times \chi_{i+1}}$ spans a linear space of dimension $\chi_{i-1} d^2 \chi_{i+1} > \dim T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$. Because $V_{i,i+1}$ reaches outside $\mathcal M_{\boldsymbol\chi}$ (adding directions of bond rank up to $\min(\chi_{i-1}d, d\chi_{i+1})$), solving on $V_{i,i+1}$ must be followed by a truncated SVD retraction back onto $\mathcal M_{\boldsymbol\chi}$. This two-site subspace plus SVD retraction drives `linsolve` (alg-02), `dmrg` (alg-01), and 2-site TDVP (alg-03).
 
 ## 3. What local problem does each bond solve?
 
@@ -82,7 +85,7 @@ $$
 
 where $P = P_{i,i+1}^{(2)} \in \mathbb C^{d^N \times (\chi_{i-1} d^2 \chi_{i+1})}$ has orthonormal columns ($P^* P = I$) because sites $1..i-1$ are left-isometric and sites $i+2..N$ are right-isometric.
 
-![Figure 1|982](figures/projected-local-problem.png)
+![Figure 1|982](../figures/projected-local-problem.png)
 
 *Figure 1. The two-site local problem. The left and right environments are contracted from isometric tensors, so the map $P$ that inserts $\theta$ into the chain has orthonormal columns and the Galerkin condition on the bra side reduces to Eq. (6).*
 
@@ -130,17 +133,17 @@ L_{b,\,a_i\bar a_i}^{[i+1]} = \sum_{a_{i-1}, \bar a_{i-1}, s_i} L_{b,\,a_{i-1}\b
 R_{b,\,a_{i-1}\bar a_{i-1}}^{[i-1]} = \sum_{a_i, \bar a_i, s_i} b_{\bar a_{i-1}\bar a_i}^{[i]\,s_i}\, (A^{s_i}_{i,\,a_{i-1} a_i})^*\, R_{b,\,a_i\bar a_i}^{[i]}.
 $$
 
-Assembling $b_{\mathrm{loc}}$ once per bond costs $O(\chi^3 d)$ flops with no MPO contraction involved. Keeping the virtual bond spaces of $|x\rangle$ and $|b\rangle$ strictly distinct inside $(L_b, R_b)$ is handled automatically by unique runtime IDs in `ITensors.jl` (with arrow-consistent `dag(prime(b[k], "Link"))` contractions audited in Chapter 8, §2), and becomes an explicit requirement in tensor libraries without unique index identities (Chapter 12).
+Assembling $b_{\mathrm{loc}}$ once per bond costs $O(\chi^3 d)$ flops with no MPO contraction involved. Keeping the virtual bond spaces of $|x\rangle$ and $|b\rangle$ strictly distinct inside $(L_b, R_b)$ is handled automatically by unique runtime IDs in `ITensors.jl` (with arrow-consistent `dag(prime(b[k], "Link"))` contractions audited in sym-03, §2), and becomes an explicit requirement in tensor libraries without unique index identities (sym-04).
 
 ### 3.1 The sweep, and where its error enters
 
-Chapters 9–11 share the same five-step two-site sweep loop, differing only in Step 3.
+alg-01–alg-03 share the same five-step two-site sweep loop, differing only in Step 3.
 
-**Algorithm 6.1 (one sweep, two-site update).**
+**Algorithm tn-01.1 (one sweep, two-site update).**
 
 1. Move the orthogonality centre to bond $(i, i+1)$ (`orthogonalize!`), keeping tensors $1..i-1$ left-isometric and $i+2..N$ right-isometric.
 2. Shift the cached environments $L_i, R_{i+1}$ in `ProjMPO` (and overlap environments in `ProjMPS` for `linsolve`) to bond $(i, i+1)$.
-3. Solve the local problem (6) on the two-site tensor $\theta$: a linear solve (Chapter 10), a Rayleigh–Ritz eigensolve (Chapter 9), or a local exponential (Chapter 11).
+3. Solve the local problem (6) on the two-site tensor $\theta$: a linear solve (alg-02), a Rayleigh–Ritz eigensolve (alg-01), or a local exponential (alg-03).
 4. Split $\theta_{\mathrm{new}}$ by SVD (`replacebond!`), truncating at `maxdim` and discarded-weight `cutoff` (retraction back to $\mathcal M_{\boldsymbol\chi}$).
 5. Record the discarded weight (`maxtruncerr`), advance the centre, and repeat across all $N-1$ bonds; `nsweeps` repeats the full forward–backward pass.
 
@@ -149,13 +152,13 @@ Four error sources enter along this loop:
 | # | step | source | scale | measured |
 |---|---|---|---|---|
 | 1 | 2 | environment update / cache | $\varepsilon\|\hat H\|$ roundoff (stale cache is a logic error) | §7 |
-| 2 | 3 | local Krylov solve stopped at `tol` after `krylovdim` | absolute `tol` | Ch. 10 §5: buried below `cutoff` |
-| 3 | 4 | SVD bond retraction (`cutoff`, `maxdim`) | amplitude $\sqrt{\texttt{cutoff}}$, or $\chi$ tail | Ch. 2 §7; Ch. 10 §5 |
+| 2 | 3 | local Krylov solve stopped at `tol` after `krylovdim` | absolute `tol` | alg-02 §5: buried below `cutoff` |
+| 3 | 4 | SVD bond retraction (`cutoff`, `maxdim`) | amplitude $\sqrt{\texttt{cutoff}}$, or $\chi$ tail | nla-02 §7; alg-02 §5 |
 | 4 | 1 | gauge drift over sweeps | grows with non-isometry $\|L^*L-I\|, \|RR^*-I\|$ | §2 ($\sim 10^{-15}$ per centre move) |
 
 ## 4. Is the local problem better or worse conditioned than the global one?
 
-Local Krylov convergence on each bond depends on whether projecting $\hat A$ onto $V_{i,i+1}$ worsens its condition number. When $\hat A$ is Hermitian with eigenvalues $\lambda_1 \le \cdots \le \lambda_M$ (e.g. the class-L+ operator $\hat A = \hat I + c(\hat H - E_0)$ of Chapter 1, Eq. (33)) and $Q\in\mathbb C^{M\times n}$ is an orthonormal basis for the local subspace ($Q^*Q = I_n$), Cauchy–Poincaré subspace interlacing (Chapter 4, Eq. (6)–(8)) confines the Ritz values $\theta_j$ of $A_{\mathrm{loc}} = Q^*\hat A Q$ to $[\lambda_1, \lambda_M]$:
+Local Krylov convergence on each bond depends on whether projecting $\hat A$ onto $V_{i,i+1}$ worsens its condition number. When $\hat A$ is Hermitian with eigenvalues $\lambda_1 \le \cdots \le \lambda_M$ (e.g. the class-L+ operator $\hat A = \hat I + c(\hat H - E_0)$ of nla-01, Eq. (33)) and $Q\in\mathbb C^{M\times n}$ is an orthonormal basis for the local subspace ($Q^*Q = I_n$), Cauchy–Poincaré subspace interlacing (nla-04, Eq. (6)–(8)) confines the Ritz values $\theta_j$ of $A_{\mathrm{loc}} = Q^*\hat A Q$ to $[\lambda_1, \lambda_M]$:
 
 $$
 \lambda_1 \le \theta_1 \le \cdots \le \theta_n \le \lambda_M, \qquad \kappa_2(Q^*\hat A Q) \le \kappa_2(\hat A).
@@ -164,7 +167,7 @@ $$
 
 For an HPD global operator in canonical gauge, the local projected problem can never have a larger condition number than the global one.
 
-That guarantee hinges strictly on canonical orthonormality ($P^*P = I$). Out of canonical gauge, the raw projection $P^*\hat A P$ corresponds to the generalised matrix pencil $(P^*\hat A P, P^*P)$, and $\kappa_2(P^*\hat A P)$ is inflated by $\kappa_2(P^*P) = \kappa_2(P)^2$. Measured on the 8-site Heisenberg chain with $\hat A = \hat I + (\hat H - E_0)$ ($\kappa_2(\hat A) = 6.125$) and ground-state MPS approximations at $\chi=2, 4$ (`checks/06-mps-geometry.jl` §§2–3):
+That guarantee hinges strictly on canonical orthonormality ($P^*P = I$). Out of canonical gauge, the raw projection $P^*\hat A P$ corresponds to the generalised matrix pencil $(P^*\hat A P, P^*P)$, and $\kappa_2(P^*\hat A P)$ is inflated by $\kappa_2(P^*P) = \kappa_2(P)^2$. Measured on the 8-site Heisenberg chain with $\hat A = \hat I + (\hat H - E_0)$ ($\kappa_2(\hat A) = 6.125$) and ground-state MPS approximations at $\chi=2, 4$ (`checks/tn/01-mps-geometry.jl` §§2–3):
 
 | $\chi$ | bond | dim | $\kappa_{\mathrm{orth}}$ | $\kappa_{\mathrm{raw}}$ | $\kappa_{\mathrm{orth}}/\kappa_2(\hat A)$ |
 |-------:|-----:|----:|-------------------------:|------------------------:|------------------------------------------:|
@@ -182,7 +185,7 @@ By contrast, a non-normal class-L~ operator has no interlacing guarantee: becaus
 
 ## 5. How does truncation accumulate over a sweep?
 
-Although an SVD at the orthogonality centre is Eckart–Young optimal for a single bond, a full sweep truncates $N-1$ bonds sequentially and obeys Oseledets' quasi-optimality bound rather than single-bond optimality (Chapter 2, Eq. (7) and §7). In `ITensorMPS`, `replacebond!` splits $\theta_{\mathrm{new}}$ by `svd` (LAPACK `gesdd` by default, falling back to `gesvd` at `NDTensors/src/linearalgebra/linearalgebra.jl:91-100`), keeps at most `maxdim` singular values, and drops the tail whose squared weight satisfies $\sum_{j>\chi}\sigma_j^2 \le \texttt{cutoff}\sum_j \sigma_j^2$, yielding
+Although an SVD at the orthogonality centre is Eckart–Young optimal for a single bond, a full sweep truncates $N-1$ bonds sequentially and obeys Oseledets' quasi-optimality bound rather than single-bond optimality (nla-02, Eq. (7) and §7). In `ITensorMPS`, `replacebond!` splits $\theta_{\mathrm{new}}$ by `svd` (LAPACK `gesdd` by default, falling back to `gesvd` at `NDTensors/src/linearalgebra/linearalgebra.jl:91-100`), keeps at most `maxdim` singular values, and drops the tail whose squared weight satisfies $\sum_{j>\chi}\sigma_j^2 \le \texttt{cutoff}\sum_j \sigma_j^2$, yielding
 
 $$
 \|\psi_{\mathrm{new}} - \psi_{\mathrm{exact}}\|_2 \;\lesssim\; \|\theta_{\mathrm{new}} - \theta_{\mathrm{exact}}\|_2 + \sqrt{N-1}\,\sqrt{\texttt{cutoff}}\,\|\psi_{\mathrm{new}}\|_2.
@@ -223,7 +226,7 @@ $$
 
 where $N_{\mathrm{sw}}$ is the sweep count and $m_K$ is the local GMRES Krylov dimension. The second term is the subleading boundary cost on `(Aux, Site 1)`: because the outer left virtual dimension is $\chi_{-1} = 1$ and the auxiliary-to-site-1 MPO link has dimension $2$, there is no $p^2 \chi_{\mathrm{ext}}^3$ bulk term, while the bulk $\chi_{\mathrm{ext}}^3 \propto (r\,\chi_{\mathrm{state}})^3$ term explains why a small effective component rank $r$ dominates efficiency.
 
-Two generic consequences follow for truncation on the extended chain. First, one uniform relative `cutoff` treats the rank-$\le p$ boundary bond `(Aux, Site 1)` like every interior bond, so the component a client reads out afterwards receives no extra protection. Second, when $\hat H_s$ conserves an Abelian charge, the auxiliary index and the prepended identity channel carry the trivial charge (Chapter 8, §5.1), so block-sparse SVD keeps exact charge structure across every physical bond and removes roundoff tails in forbidden sectors.
+Two generic consequences follow for truncation on the extended chain. First, one uniform relative `cutoff` treats the rank-$\le p$ boundary bond `(Aux, Site 1)` like every interior bond, so the component a client reads out afterwards receives no extra protection. Second, when $\hat H_s$ conserves an Abelian charge, the auxiliary index and the prepended identity channel carry the trivial charge (sym-03, §5.1), so block-sparse SVD keeps exact charge structure across every physical bond and removes roundoff tails in forbidden sectors.
 
 
 
@@ -237,10 +240,10 @@ The open spin-$1/2$ antiferromagnetic Heisenberg chain is a critical $c=1$ $SU(2
    S_1(\tau) \sim \frac{c}{6}\ln\min(v\tau, L) + \text{const}\quad (\text{OBC}), \qquad S_1(\tau) \sim \frac{c}{3}\ln\min(v\tau, L) + \text{const}\quad (\text{PBC}),
    \tag{12}
    $$
-   with $c=1$ for open boundary conditions (plus an open-boundary alternating dimerisation oscillation between even and odd cuts $N/2$). The limits $L\to\infty$ and $\tau\to\infty$ do not commute: taking $L\to\infty$ at fixed $\tau$ yields unbounded $\frac{1}{6}\ln(v\tau)$ growth, whereas taking $\tau\to\infty$ at finite $L$ saturates at the finite-size ground-state value $S_1(L) \sim \frac{1}{6}\ln L$. By the $\alpha < 1$ Rényi bound of Chapter 2 (Verstraete & Cirac 2006), controlling the truncation tail requires $\chi \gtrsim \exp(S_\alpha)$ for $\alpha < 1$; since $S_{1/2}(N)$ also scales as $\frac{c_{\mathrm{eff}}}{6}\ln N$, the ground-state bond dimension grows polynomially, $\chi_{\mathrm{gs}} \sim \mathrm{poly}(N)$, rather than exponentially.
+   with $c=1$ for open boundary conditions (plus an open-boundary alternating dimerisation oscillation between even and odd cuts $N/2$). The limits $L\to\infty$ and $\tau\to\infty$ do not commute: taking $L\to\infty$ at fixed $\tau$ yields unbounded $\frac{1}{6}\ln(v\tau)$ growth, whereas taking $\tau\to\infty$ at finite $L$ saturates at the finite-size ground-state value $S_1(L) \sim \frac{1}{6}\ln L$. By the $\alpha < 1$ Rényi bound of nla-02 (Verstraete & Cirac 2006), controlling the truncation tail requires $\chi \gtrsim \exp(S_\alpha)$ for $\alpha < 1$; since $S_{1/2}(N)$ also scales as $\frac{c_{\mathrm{eff}}}{6}\ln N$, the ground-state bond dimension grows polynomially, $\chi_{\mathrm{gs}} \sim \mathrm{poly}(N)$, rather than exponentially.
 3. **Transient superposition overshoot and ground-state relaxation ($\tau \gtrsim L/v$).** At intermediate imaginary times, $|\psi(\tau)\rangle = \alpha_0|E_0\rangle + \sum_{k\ge 1}\alpha_k e^{-\tau\lambda_k}|E_k\rangle$ is a coherent superposition of the ground state and low-lying collective excitations. Because the Schmidt rank of a coherent superposition scales additively across distinct eigenstates, $\chi(\tau)$ typically overshoots $\chi_{\mathrm{gs}}$ in this crossover window before relaxing back onto the ground-state curve once $e^{-\tau\lambda_1} \ll 1$ filters out the lowest excitations.
 
-Measured ground-state midpoint entropies at `cutoff = 1e-12` (`checks/06-mps-geometry.jl` §4, noting even-$N/2$ cuts $N=4,8,12,16,20$ lie on weak inter-dimer bonds while $N=6,10$ lie on strong dimer bonds) and $N=12$ exact $S^z=0$ Néel trajectory:
+Measured ground-state midpoint entropies at `cutoff = 1e-12` (`checks/tn/01-mps-geometry.jl` §4, noting even-$N/2$ cuts $N=4,8,12,16,20$ lie on weak inter-dimer bonds while $N=6,10$ lie on strong dimer bonds) and $N=12$ exact $S^z=0$ Néel trajectory:
 
 | $N$ (gs) | $S_1(N)$ | $S_{1/2}(N)$ | $\tfrac{1}{6}\ln N$ | $\chi_{\mathrm{mid}}$ | | $\tau$ ($N=12$) | $S_1(\tau)$ | $S_{1/2}(\tau)$ | $\chi_{\max}$ | $1-|\langle\psi|\psi_0\rangle|$ |
 |---:|---:|---:|---:|---:|:---:|---:|---:|---:|---:|---:|
@@ -262,19 +265,19 @@ Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ 
 
 - **Gauge and decomposition:** `ITensorMPS 0.4.2`, `src/abstractmps.jl:1609-1659` (`orthogonalize!`); `ITensors 0.9.32`, `src/tensor_operations/matrix_decomposition.jl:572-589, 761-877` (`factorize`, `svd`).
 - **Projected operators and sweeps:** `ITensorMPS 0.4.2`, `src/solvers/reducedlinearproblem.jl:3-63`, `src/abstractprojmpo/projmpo.jl:20-34`, `src/abstractprojmpo/projmps.jl:1-53, 85-100`, `src/solvers/sweep_update.jl:61-175, 330-390` (`region_update!`, `replacebond!`).
-- **Explicitly out of scope for the Abelian `ITensorMPS` audit:** Single-site subspace expansion (`3S`, Hubig et al. 2015) and global MPO/MPS preconditioners (e.g. inverse MPO approximations) are outside the production `ITensorMPS 0.4.2` stack; non-Abelian symmetry is treated in Chapter 12.
+- **Explicitly out of scope for the Abelian `ITensorMPS` audit:** Single-site subspace expansion (`3S`, Hubig et al. 2015) and global MPO/MPS preconditioners (e.g. inverse MPO approximations) are outside the production `ITensorMPS 0.4.2` stack; non-Abelian symmetry is treated in sym-04.
 
 ## 9. Checks
 
 ```bash
-julia --project=checks checks/06-mps-geometry.jl > checks/output/06-mps-geometry.txt 2>&1
+julia --project=checks checks/tn/01-mps-geometry.jl > checks/output/tn/01-mps-geometry.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies mixed-canonical gauge errors ($1.630296\times 10^{-15}$ left, $1.278663\times 10^{-15}$ right), confirms $\kappa_{\mathrm{orth}} \le \kappa_2(\hat A) = 6.124933$ vs. raw pencil inflation ($522.4877$ at bond 4, $\chi=4$) and tangent-space containment ($\|v - QQ^*v\| \le 5.622850\times 10^{-16}$), measures $c=1$ ground-state entanglement ($S_1 = 0.6345731$, $S_{1/2} = 1.051992$ at $N=20$) and the $N=12$ Néel imaginary-time projection trajectory, and verifies trivial-sector auxiliary-leg bond pruning (`32 -> 28`) plus late-time collapse of the component rank to $r = 1$ (auxiliary-cut entropy $2.998215\times 10^{-6}$ at $\tau=16.0$). Transcript: `checks/output/06-mps-geometry.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script verifies mixed-canonical gauge errors ($1.630296\times 10^{-15}$ left, $1.278663\times 10^{-15}$ right), confirms $\kappa_{\mathrm{orth}} \le \kappa_2(\hat A) = 6.124933$ vs. raw pencil inflation ($522.4877$ at bond 4, $\chi=4$) and tangent-space containment ($\|v - QQ^*v\| \le 5.622850\times 10^{-16}$), measures $c=1$ ground-state entanglement ($S_1 = 0.6345731$, $S_{1/2} = 1.051992$ at $N=20$) and the $N=12$ Néel imaginary-time projection trajectory, and verifies trivial-sector auxiliary-leg bond pruning (`32 -> 28`) plus late-time collapse of the component rank to $r = 1$ (auxiliary-cut entropy $2.998215\times 10^{-6}$ at $\tau=16.0$). Transcript: `checks/output/tn/01-mps-geometry.txt`.
 
 ## 10. Summary
 
-- Three distinct spaces govern Part III solvers: the fixed-rank manifold $\mathcal M_{\boldsymbol\chi}$, the 1-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ (1-site TDVP), and the two-site enriched subspace $V_{i,i+1}$ followed by truncated SVD retraction (`linsolve`, `dmrg`, 2-site TDVP).
+- Three distinct spaces govern Track Alg solvers: the fixed-rank manifold $\mathcal M_{\boldsymbol\chi}$, the 1-site tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$ (1-site TDVP), and the two-site enriched subspace $V_{i,i+1}$ followed by truncated SVD retraction (`linsolve`, `dmrg`, 2-site TDVP).
 - The local linear problem is $A_{\mathrm{loc}}\theta_{\mathrm{new}} = b_{\mathrm{loc}}$ with $A_{\mathrm{loc}} = P^*\hat A P$ and $b_{\mathrm{loc}} = P^*|b\rangle$ (the projected target state, distinct from $P^*\hat H|\psi\rangle$), contracted matrix-free via `ProjMPO` and `ProjMPS` at $O(\chi^3 d^2 w + \chi^2 d^3 w^2)$ per matvec and $O(\chi^3 d w + \chi^2 d^2 w^2)$ per environment shift.
 - In mixed-canonical gauge, HPD problems obey $\kappa_2(Q^*\hat A Q)\le\kappa_2(\hat A)$ ($0.44$–$0.78\times$ measured), whereas non-isometric gauge inflates the raw matrix up to $85.3\times$; non-normal class-L~ operators lack interlacing.
 - An auxiliary-leg Kronecker sum $\hat A\otimes\hat I+\hat B\otimes\hat H_s$ costs one extra MPO channel ($w=D_H+1$), while its star coupling scales the sweep cost with the cube of the effective component rank $r$; a trivial-charge auxiliary index keeps block-sparse structure exact.
@@ -294,4 +297,4 @@ Library and source locations cited in the sections above, moved out of the runni
 
 ---
 
-**Links:** [[docs/01-qr-householder.md]] · [[docs/08-abelian-symmetry.md]] · [[docs/07-mpo-compression.md]] · [[docs/10-dmrg-linsolve.md]] · [[docs/02-svd.md]] · [[docs/04-hermitian.md]] · [[docs/05-krylov.md]]
+**Links:** [[docs/nla/01-qr-householder.md]] · [[docs/sym/03-abelian-block-sparse.md]] · [[docs/tn/02-mpo-compression.md]] · [[docs/alg/02-dmrg-linsolve.md]] · [[docs/nla/02-svd.md]] · [[docs/nla/04-hermitian.md]] · [[docs/nla/05-krylov.md]]

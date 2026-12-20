@@ -2,7 +2,7 @@
 #
 # Every check script in `checks/` starts with
 #
-#     include(joinpath(@__DIR__, "common.jl"))
+#     include(joinpath(dirname(Base.active_project()), "common.jl"))
 #
 # and prints a markdown-ish transcript that is pasted into the chapter's
 # "Checks" block and stored under `checks/output/`.

@@ -1,4 +1,4 @@
-# 05-krylov
+# nla/05-krylov
 
 - Julia 1.13.2
 - KrylovKit 0.10.4

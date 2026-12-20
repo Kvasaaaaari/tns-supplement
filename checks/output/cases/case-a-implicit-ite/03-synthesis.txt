@@ -1,4 +1,4 @@
-# A3-synthesis
+# cases/case-a-implicit-ite/03-synthesis
 
 - Julia 1.13.2
 - ITensors 0.9.32

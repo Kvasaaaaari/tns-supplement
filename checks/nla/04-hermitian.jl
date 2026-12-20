@@ -1,7 +1,7 @@
-include(joinpath(@__DIR__, "common.jl"))
+include(joinpath(dirname(Base.active_project()), "common.jl"))
 using LinearAlgebra, Random, Printf, Statistics
 
-banner("04-hermitian")
+banner("nla/04-hermitian")
 
 # ---------------------------------------------------------------- §1 spectrum
 sec("1. Hermitian spectrum: real, orthonormal, and bracketed")

@@ -7,23 +7,26 @@ tags:
   - method/lanczos
   - method/cg
   - concept/fab
-  - review/part-i
+  - track/nla
 source: "Trefethen & Bau, Lectures 32–40; Saad (2003); Paige, Rozložník & Strakoš (2006); Liesen & Strakoš (2013); Güttel (2013); KrylovKit 0.10.4"
 status: final
 sr: passed
-series: "Numerical linear algebra review"
-part: "I"
-chapters: "5"
+sr_basis: "6735e42@docs/05-krylov.md"
+series: "TNs supplement"
+track: "nla"
+id: "nla-05"
+aliases: ["nla-05"]
+requires: ["nla-01", "nla-03", "nla-04"]
 ---
 
 # Krylov subspaces and the $f(A)b$ principle
 
-*Part I, Chapter 5 of the numerical-linear-algebra review.*
+*Track NLA, nla-05 of the numerical-linear-algebra review.*
 
 > [!note] Where this chapter sits
-> Chapter 1 constructed orthonormal bases via the orthogonal projector $P_j$, Chapter 3 supplied $\kappa(A)$, normwise backward error $\eta(\hat x)$, and $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$, and Chapter 4 established variational Rayleigh–Ritz projection and shift-and-invert. Here all three converge into Krylov subspace methods: every linear solve, eigensolve, and matrix exponential in the stack reduces to projecting an operator $A$ (accessed solely through matrix–vector products $v\mapsto Av$) onto a low-dimensional Krylov subspace and applying a scalar function $f$ there.
+> nla-01 constructed orthonormal bases via the orthogonal projector $P_j$, nla-03 supplied $\kappa(A)$, normwise backward error $\eta(\hat x)$, and $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$, and nla-04 established variational Rayleigh–Ritz projection and shift-and-invert. Here all three converge into Krylov subspace methods: every linear solve, eigensolve, and matrix exponential in the stack reduces to projecting an operator $A$ (accessed solely through matrix–vector products $v\mapsto Av$) onto a low-dimensional Krylov subspace and applying a scalar function $f$ there.
 >
-> Chapter 1, §5 sorted the local problems into five classes (E, L+, L±, L~, X), Chapter 10 runs `linsolve` inside two-site sweeps, Chapter 9 runs Lanczos `eigsolve`, and Chapter 11 runs Krylov `exponentiate`. All four inherit their solvers, complexity, backward stability, and stopping traps from this chapter.
+> nla-01, §5 sorted the local problems into five classes (E, L+, L±, L~, X), alg-02 runs `linsolve` inside two-site sweeps, alg-01 runs Lanczos `eigsolve`, and alg-03 runs Krylov `exponentiate`. All four inherit their solvers, complexity, backward stability, and stopping traps from this chapter.
 
 ## 1. The Krylov subspace, Arnoldi, and Lanczos
 
@@ -34,7 +37,7 @@ $$
 =\big\{\,p(A)b : p\in\mathcal{P}_{k-1}\,\big\},
 $$
 
-where $\mathcal{P}_{m}$ denotes complex polynomials of degree at most $m$. Starting from $v_1=b/\|b\|_2$ and building an orthonormal basis $V_k=[v_1\ \cdots\ v_k]$ step by step applies Chapter 1's orthogonal projector $P_{j+1}=I_n-V_jV_j^{*}$ to each new vector $Av_j$: $w_j=P_{j+1}(Av_j)=Av_j-\sum_{i=1}^j h_{ij}v_i$ with $h_{ij}=v_i^{*}Av_j$, and $v_{j+1}=w_j/h_{j+1,j}$ when $h_{j+1,j}=\|w_j\|_2>0$. Collecting columns $j=1,\dots,k$ gives the Arnoldi relation:
+where $\mathcal{P}_{m}$ denotes complex polynomials of degree at most $m$. Starting from $v_1=b/\|b\|_2$ and building an orthonormal basis $V_k=[v_1\ \cdots\ v_k]$ step by step applies nla-01's orthogonal projector $P_{j+1}=I_n-V_jV_j^{*}$ to each new vector $Av_j$: $w_j=P_{j+1}(Av_j)=Av_j-\sum_{i=1}^j h_{ij}v_i$ with $h_{ij}=v_i^{*}Av_j$, and $v_{j+1}=w_j/h_{j+1,j}$ when $h_{j+1,j}=\|w_j\|_2>0$. Collecting columns $j=1,\dots,k$ gives the Arnoldi relation:
 
 $$
 AV_k = V_{k+1}\,\bar H_k, \qquad V_k^{*}V_k=I_k,\quad
@@ -42,9 +45,9 @@ AV_k = V_{k+1}\,\bar H_k, \qquad V_k^{*}V_k=I_k,\quad
 \tag{1}
 $$
 
-with $H_k=V_k^{*}AV_k\in\mathbb C^{k\times k}$ its leading $k\times k$ square block. On the $8\times 8$ random non-normal test matrix in `checks/05-krylov.jl` (§1, $k=6$), $V_k$ is orthonormal to $\|V_{k+1}^*V_{k+1}-I_7\|_2=5.49\times 10^{-16}$ and (1) holds to $\|AV_k-V_{k+1}\bar H_k\|_2=9.16\times 10^{-16}$.
+with $H_k=V_k^{*}AV_k\in\mathbb C^{k\times k}$ its leading $k\times k$ square block. On the $8\times 8$ random non-normal test matrix in `checks/nla/05-krylov.jl` (§1, $k=6$), $V_k$ is orthonormal to $\|V_{k+1}^*V_{k+1}-I_7\|_2=5.49\times 10^{-16}$ and (1) holds to $\|AV_k-V_{k+1}\bar H_k\|_2=9.16\times 10^{-16}$.
 
-> **Algorithm 5.1 (Arnoldi, modified Gram–Schmidt).**
+> **Algorithm nla-05.1 (Arnoldi, modified Gram–Schmidt).**
 >
 > ```
 > v1 = b/||b||;  beta = ||b||
@@ -70,9 +73,9 @@ AV_k = V_k T_k + \beta_k v_{k+1}e_k^{\mathsf T},
 \tag{2}
 $$
 
-with $\alpha_j=v_j^{*}Av_j\in\mathbb R$, $\beta_0v_0:=0$, and $\beta_j=\|Av_j-\alpha_jv_j-\beta_{j-1}v_{j-1}\|_2\ge 0$. Because only the two preceding vectors appear in (2), Lanczos reduces orthogonalisation cost to $O(kn)$ flops and fixed $O(n)$ vector storage per step (though finite precision eventually breaks short-recurrence orthogonality, §5). Only the Hermitian projection $T_k$ carries the variational interlacing guarantees of Chapter 4. For non-Hermitian $A$ (such as a class-L~ Kronecker sum, Chapter 1, §5), $\bar H_k$ remains full upper Hessenberg at $O(k^2n)$ work and $O(kn)$ storage.
+with $\alpha_j=v_j^{*}Av_j\in\mathbb R$, $\beta_0v_0:=0$, and $\beta_j=\|Av_j-\alpha_jv_j-\beta_{j-1}v_{j-1}\|_2\ge 0$. Because only the two preceding vectors appear in (2), Lanczos reduces orthogonalisation cost to $O(kn)$ flops and fixed $O(n)$ vector storage per step (though finite precision eventually breaks short-recurrence orthogonality, §5). Only the Hermitian projection $T_k$ carries the variational interlacing guarantees of nla-04. For non-Hermitian $A$ (such as a class-L~ Kronecker sum, nla-01, §5), $\bar H_k$ remains full upper Hessenberg at $O(k^2n)$ work and $O(kn)$ storage.
 
-The projected matrix $H_k=V_k^{*}AV_k$ compresses $A$ onto the Krylov directions excited by $b$. By Chapter 4, Eq. (8), whenever $A$ is HPD the condition number satisfies $\kappa_2(H_k)\le\kappa_2(A)$ and can be substantially smaller if $b$ has negligible weight along extreme eigenvectors — an operator-space restriction distinct from the spatial block projection $A_{\mathrm{loc}}$ of Chapter 6.
+The projected matrix $H_k=V_k^{*}AV_k$ compresses $A$ onto the Krylov directions excited by $b$. By nla-04, Eq. (8), whenever $A$ is HPD the condition number satisfies $\kappa_2(H_k)\le\kappa_2(A)$ and can be substantially smaller if $b$ has negligible weight along extreme eigenvectors — an operator-space restriction distinct from the spatial block projection $A_{\mathrm{loc}}$ of tn-01.
 
 ## 2. Two ways to choose the coefficients: Galerkin and least squares
 
@@ -85,7 +88,7 @@ H_k\,y=\beta e_1,\qquad x_k^{\mathrm{FOM}}=V_ky .
 \tag{3}
 $$
 
-*Least squares (GMRES).* Require $r_k\perp A\mathcal K_k(A,b)$ instead, which is a Petrov–Galerkin condition (Chapter 4, §4.2) choosing $y_k$ to minimise $\|b-AV_ky\|_2$. Using $b-AV_k y = V_{k+1}(\beta e_1 - \bar H_k y)$ together with the unitary invariance of the 2-norm ($V_{k+1}^{*}V_{k+1}=I_{k+1}$, Chapter 3, Eq. (2)) reduces the $n\times k$ least-squares problem to dimension $(k+1)\times k$:
+*Least squares (GMRES).* Require $r_k\perp A\mathcal K_k(A,b)$ instead, which is a Petrov–Galerkin condition (nla-04, §4.2) choosing $y_k$ to minimise $\|b-AV_ky\|_2$. Using $b-AV_k y = V_{k+1}(\beta e_1 - \bar H_k y)$ together with the unitary invariance of the 2-norm ($V_{k+1}^{*}V_{k+1}=I_{k+1}$, nla-03, Eq. (2)) reduces the $n\times k$ least-squares problem to dimension $(k+1)\times k$:
 
 $$
 y_k=\arg\min_{y\in\mathbb C^k}\ \|b-AV_k y\|_2
@@ -103,7 +106,7 @@ Rewriting $x_k^{\mathrm{GMRES}}=x_0+q_{k-1}(A)r_0$ with $r_0=b-Ax_0\in\mathbb C^
 > \tag{5}
 > $$
 
-Because FOM also lies in $x_0+\mathcal K_k(A,r_0)$, GMRES is never worse in the 2-norm: $\|r_k^{\mathrm{GMRES}}\|_2\le\|r_k^{\mathrm{FOM}}\|_2$, and GMRES cannot suffer pivot breakdown when $H_k$ is singular. On a random $20\times 20$ right-half-plane system (`checks/05-krylov.jl`, §5):
+Because FOM also lies in $x_0+\mathcal K_k(A,r_0)$, GMRES is never worse in the 2-norm: $\|r_k^{\mathrm{GMRES}}\|_2\le\|r_k^{\mathrm{FOM}}\|_2$, and GMRES cannot suffer pivot breakdown when $H_k$ is singular. On a random $20\times 20$ right-half-plane system (`checks/nla/05-krylov.jl`, §5):
 
 | $k$ | FOM residual / $\|b\|_2$ | GMRES residual / $\|b\|_2$ |
 |----:|-----------------------:|-------------------------:|
@@ -114,7 +117,7 @@ Because FOM also lies in $x_0+\mathcal K_k(A,r_0)$, GMRES is never worse in the 
 
 Even in exact arithmetic, restarted GMRES has non-increasing residuals ($\|r_{k+1}\|_2\le\|r_k\|_2$ across restart boundaries): restarts can cause stagnation at a plateau, never residual growth. In floating point, by contrast, orthogonality loss and recursive residual updates can produce residual spikes and premature stopping (§5).
 
-> **Algorithm 5.2 (GMRES, with restarts).**
+> **Algorithm nla-05.2 (GMRES, with restarts).**
 >
 > ```
 > x = x0;  r = b - A*x0
@@ -132,13 +135,13 @@ Even in exact arithmetic, restarted GMRES has non-increasing residuals ($\|r_{k+
 > until the restart budget is exhausted
 > ```
 >
-> Successive Givens rotations triangularise $\bar H_k$ incrementally at $O(k)$ work per step, exposing the predicted residual norm $|\gamma_{j+1}|$ without forming $x_j$ (where $\gamma_{j+1}$ is the $(j+1)$-st entry of the rotated vector $\beta e_1$). That $|\gamma_{j+1}|$ is the *recursive residual*, whereas $r=b-Ax$ at the end of a cycle is the *true residual*; §5 measures how far the two can drift apart. A restart clears $V_k$ after `krylovdim` Arnoldi steps ($k$) and begins a new cycle from $x$. In `KrylovKit 0.10.4`, `maxiter` counts restart cycles and `info.numiter` reports how many cycles ran, so `krylovdim = 10, maxiter = 1` (Chapter 10) executes one unrestarted cycle of at most ten matvecs.
+> Successive Givens rotations triangularise $\bar H_k$ incrementally at $O(k)$ work per step, exposing the predicted residual norm $|\gamma_{j+1}|$ without forming $x_j$ (where $\gamma_{j+1}$ is the $(j+1)$-st entry of the rotated vector $\beta e_1$). That $|\gamma_{j+1}|$ is the *recursive residual*, whereas $r=b-Ax$ at the end of a cycle is the *true residual*; §5 measures how far the two can drift apart. A restart clears $V_k$ after `krylovdim` Arnoldi steps ($k$) and begins a new cycle from $x$. In `KrylovKit 0.10.4`, `maxiter` counts restart cycles and `info.numiter` reports how many cycles ran, so `krylovdim = 10, maxiter = 1` (alg-02) executes one unrestarted cycle of at most ten matvecs.
 
 ### 2.1 Hand-checkable $3\times 3$ worked example: non-normal vs. symmetrised
 
-A $3\times 3$ test isolates two contrasts directly: full Hessenberg reduction on a non-normal matrix versus tridiagonal reduction on its symmetrisation, and GMRES versus CG residual norms before termination. Take $A_3=\begin{bmatrix}2&1&2\\0&3&1\\0&0&4\end{bmatrix}$, its HPD symmetric part $A_{\mathrm{sym}}=\tfrac{1}{2}(A_3+A_3^{\mathsf T})$, and $b_3=(0,0,1)^{\mathsf T}$ (`checks/05-krylov.jl`, §7).
+A $3\times 3$ test isolates two contrasts directly: full Hessenberg reduction on a non-normal matrix versus tridiagonal reduction on its symmetrisation, and GMRES versus CG residual norms before termination. Take $A_3=\begin{bmatrix}2&1&2\\0&3&1\\0&0&4\end{bmatrix}$, its HPD symmetric part $A_{\mathrm{sym}}=\tfrac{1}{2}(A_3+A_3^{\mathsf T})$, and $b_3=(0,0,1)^{\mathsf T}$ (`checks/nla/05-krylov.jl`, §7).
 
-Running Algorithm 5.1 on $(A_3,b_3)$ starts with $v_1=(0,0,1)^{\mathsf T}$ and $A_3 v_1=(2,1,4)^{\mathsf T}$, giving $h_{11}=4$, $h_{21}=\sqrt5\approx 2.23607$, and $v_2=(2,1,0)^{\mathsf T}/\sqrt5$. A second step computes $A_3 v_2=(5,3,0)^{\mathsf T}/\sqrt5$, giving $h_{12}=0$, $h_{22}=13/5=2.6$, $w_2=(-1,2,0)^{\mathsf T}/(5\sqrt5)$, and $h_{32}=1/5=0.2$:
+Running Algorithm nla-05.1 on $(A_3,b_3)$ starts with $v_1=(0,0,1)^{\mathsf T}$ and $A_3 v_1=(2,1,4)^{\mathsf T}$, giving $h_{11}=4$, $h_{21}=\sqrt5\approx 2.23607$, and $v_2=(2,1,0)^{\mathsf T}/\sqrt5$. A second step computes $A_3 v_2=(5,3,0)^{\mathsf T}/\sqrt5$, giving $h_{12}=0$, $h_{22}=13/5=2.6$, $w_2=(-1,2,0)^{\mathsf T}/(5\sqrt5)$, and $h_{32}=1/5=0.2$:
 
 $$
 \bar H_2(A_3,b_3)=\begin{bmatrix}4 & 0\\ \sqrt5 & 13/5\\ 0 & 1/5\end{bmatrix},
@@ -150,7 +153,7 @@ T_3(A_{\mathrm{sym}},b_3)=\begin{bmatrix}
 \end{bmatrix},
 $$
 
-matching the measured $|T_{13}|=0.0$ in `checks/output/05-krylov.txt` (§7). Measured residuals $\|r_k\|_2$ across $k=1,2,3$:
+matching the measured $|T_{13}|=0.0$ in `checks/output/nla/05-krylov.txt` (§7). Measured residuals $\|r_k\|_2$ across $k=1,2,3$:
 
 | case & method | $k=1$ | $k=2$ | $k=3$ |
 |---|---:|---:|---:|
@@ -169,7 +172,7 @@ f(A)b \;\approx\; V_k\,f(H_k)\,V_k^{*}b ,
 \tag{6}
 $$
 
-with $f(z)=z^{-1}$ for FOM, $f(z)=e^{-\tau z}$ for the Krylov propagator of Chapter 11, and $f(z)=(1+cz)^{-1}$ or $g(z)=(1-cz)/(1+cz)$ for an implicit trapezoid step (class L+, Chapter 1, §5). Every vector in $\mathcal K_k(A,b)$ equals $p(A)b$ for some $p\in\mathcal P_{k-1}$, and induction on (1) yields $V_k p(H_k) V_k^* b = p(A)b$ whenever $\deg p < k$. When $A$ is normal ($A=U\Lambda U^*$), bounding the error reduces to polynomial approximation on the spectrum $\sigma(A)$:
+with $f(z)=z^{-1}$ for FOM, $f(z)=e^{-\tau z}$ for the Krylov propagator of alg-03, and $f(z)=(1+cz)^{-1}$ or $g(z)=(1-cz)/(1+cz)$ for an implicit trapezoid step (class L+, nla-01, §5). Every vector in $\mathcal K_k(A,b)$ equals $p(A)b$ for some $p\in\mathcal P_{k-1}$, and induction on (1) yields $V_k p(H_k) V_k^* b = p(A)b$ whenever $\deg p < k$. When $A$ is normal ($A=U\Lambda U^*$), bounding the error reduces to polynomial approximation on the spectrum $\sigma(A)$:
 
 $$
 \|f(A)b - V_k f(H_k)V_k^{*}b\|_2
@@ -185,7 +188,7 @@ b^{*}V_k f(T_k)V_k^{*}b = \|b\|_2^2 \sum_{j=1}^k |e_1^{\mathsf T}s_j|^2\,f(\thet
 \tag{8}
 $$
 
-which reproduces $b^{*}p(A)b$ exactly for all polynomials $p\in\mathcal P_{2k-1}$. Measured in `checks/output/05-krylov.txt` (§5, §8) for $f(z)=e^{-z}$:
+which reproduces $b^{*}p(A)b$ exactly for all polynomials $p\in\mathcal P_{2k-1}$. Measured in `checks/output/nla/05-krylov.txt` (§5, §8) for $f(z)=e^{-z}$:
 - **2-level ($H_2=\operatorname{diag}(0,4)$, $b_2=(1,1)^{\mathsf T}/\sqrt2$):** (8) gives $0.1353$ at $k=1$ (exact $0.5092$, $73\%$ error) and zero error at $k=2$.
 - **4-level rotated ($\sigma(H_q)=\{0,1,5,10\}$):** relative quadrature error drops across $k=1,2,3,4$ as $9.47\times 10^{-1} \to 2.97\times 10^{-1} \to 2.24\times 10^{-2} \to 1.29\times 10^{-15}$ (matching vector error $7.37\times 10^{-16}$ at $k=4$).
 - **30-level ($\sigma=\{1,\dots,30\}$):** relative vector error of (6) falls as $4.29\times 10^{-1}$ ($k=5$), $2.63\times 10^{-2}$ ($k=10$), $1.76\times 10^{-7}$ ($k=20$), and $3.74\times 10^{-11}$ ($k=25$).
@@ -194,12 +197,12 @@ which reproduces $b^{*}p(A)b$ exactly for all polynomials $p\in\mathcal P_{2k-1}
 
 Comparing (5) and (7) separates polynomial Krylov methods ($p_{k-1}(A)b$) from rational / Padé propagators ($r_p(A)b$) for the imaginary-time propagator $e^{-\tau\hat H_s}$ on a stiff extensive spectrum $\sigma(\hat H_s)\subset[0,\Delta E]$ ($\Delta E\propto N$):
 
-- **Polynomial Krylov ($V_k e^{-\tau T_k}V_k^*b$, Chapter 11)** uses only matvecs $\hat H_s v$ with no linear solves. However, polynomial approximation of $e^{-\tau z}$ on $[0,\Delta E]$ requires $k=O(\sqrt{\tau\Delta E})$ steps before superlinear decay begins (Hochbruck & Lubich 1997; 2010), growing as $\sqrt{N}$ or forcing small substeps when $\tau\Delta E$ is large.
+- **Polynomial Krylov ($V_k e^{-\tau T_k}V_k^*b$, alg-03)** uses only matvecs $\hat H_s v$ with no linear solves. However, polynomial approximation of $e^{-\tau z}$ on $[0,\Delta E]$ requires $k=O(\sqrt{\tau\Delta E})$ steps before superlinear decay begins (Hochbruck & Lubich 1997; 2010), growing as $\sqrt{N}$ or forcing small substeps when $\tau\Delta E$ is large.
 - **Rational and Padé methods (Güttel 2013)** trade bare matvecs for shifted linear solves $(I+\gamma\hat H_s)^{-1}$, i.e. class-L+ or class-L~ local problems. Because rational functions damp stiff modes across unbounded $[0,\infty)$ at fixed degree, the $[1/1]$ trapezoid and $[p/p]$ Gauss–Legendre propagators remain unconditionally $A$-stable at large $\tau\Delta E$, provided MPS bond dimensions stay bounded and local $\kappa_2$ permits convergence within `krylovdim` steps.
 
 ## 4. The Hermitian positive-definite case: CG
 
-When $A$ is Hermitian positive definite (HPD), FOM (3) solves $T_k y=\beta e_1$ via short recurrences because $T_k$ is tridiagonal and positive definite. The resulting conjugate gradient (CG) method inherits Chapter 4's Céa lemma (Chapter 4, Eq. (14)):
+When $A$ is Hermitian positive definite (HPD), FOM (3) solves $T_k y=\beta e_1$ via short recurrences because $T_k$ is tridiagonal and positive definite. The resulting conjugate gradient (CG) method inherits nla-04's Céa lemma (nla-04, Eq. (14)):
 
 > [!important] CG variational optimality and Chebyshev bound
 > For HPD $A$ and exact arithmetic, iterate $x_k$ minimises the $A$-norm error over the Krylov space, decreasing monotonically with $k$:
@@ -216,7 +219,7 @@ When $A$ is Hermitian positive definite (HPD), FOM (3) solves $T_k y=\beta e_1$ 
 > \tag{10}
 > $$
 
-Equation (10) is the *only* place in this review where a Krylov rate depends on $\kappa$ alone, and even here it is loose when eigenvalues cluster. Measured on $200\times 200$ SPD matrices with log-spaced spectra (`checks/05-krylov.jl`, §3):
+Equation (10) is the *only* place in this review where a Krylov rate depends on $\kappa$ alone, and even here it is loose when eigenvalues cluster. Measured on $200\times 200$ SPD matrices with log-spaced spectra (`checks/nla/05-krylov.jl`, §3):
 
 | $\kappa$ | iterations to $\|r\|/\|b\|<10^{-10}$ | bound (10) at that $k$ | realized $A$-norm error |
 |---------:|-------------------------------------:|----------------------:|------------------------:|
@@ -225,7 +228,7 @@ Equation (10) is the *only* place in this review where a Krylov rate depends on 
 
 Raising $\kappa$ by $10^2$ ($\sqrt{\kappa}$ by $10$) multiplied iteration count by $534/95\approx 5.62$ rather than $10$, and realized error beats (10) by orders of magnitude. Note also that when $A$ is Hermitian indefinite, the short-recurrence analogue that preserves a three-term recurrence and monotone residuals is MINRES (Paige & Saunders 1975), choosing least-squares coefficients on (2) instead of Galerkin.
 
-> **Algorithm 5.3 (CG).**
+> **Algorithm nla-05.3 (CG).**
 >
 > ```
 > x = x0;  r = b - A*x0;  p = r;  rho = r'*r
@@ -252,7 +255,7 @@ Side by side:
 
 ## 5. Finite precision: residual drift and MGS-GMRES backward stability
 
-In floating point, CG loses global orthogonality among $r_j$ after $O(\sqrt{\kappa})$ steps and its recursive residual $r_k$ decouples from the true residual $b-Ax_k$. Even in exact arithmetic, CG minimises the *$A$-norm error* (9) rather than the Euclidean residual norm $\|r_k\|_2$, which can rise transiently between steps; in floating point at $\kappa=10^{10}$, finite-precision stagnation and orthogonality loss prevent the solve from ever reaching machine residual (`checks/output/05-krylov.txt`, §4):
+In floating point, CG loses global orthogonality among $r_j$ after $O(\sqrt{\kappa})$ steps and its recursive residual $r_k$ decouples from the true residual $b-Ax_k$. Even in exact arithmetic, CG minimises the *$A$-norm error* (9) rather than the Euclidean residual norm $\|r_k\|_2$, which can rise transiently between steps; in floating point at $\kappa=10^{10}$, finite-precision stagnation and orthogonality loss prevent the solve from ever reaching machine residual (`checks/output/nla/05-krylov.txt`, §4):
 
 | case & iter $k$ | recursive $\|r_k\|/\|b\|$ | true $\|b-Ax_k\|/\|b\|$ | $A$-norm error |
 |---:|---:|---:|---:|
@@ -263,16 +266,16 @@ In floating point, CG loses global orthogonality among $r_j$ after $O(\sqrt{\kap
 | $\kappa=10^{10}$, $2000$ | $1.41\times 10^{-6}$ | $1.41\times 10^{-6}$ | $2.31\times 10^{-5}$ |
 | $\kappa=10^{10}$, $3000$ | $7.16\times 10^{-8}$ | $7.16\times 10^{-8}$ | $1.14\times 10^{-5}$ |
 
-At $\kappa=10^{4}$, recursive residual underflows across 69 orders of magnitude while the true residual stalls at $1.15\times 10^{-15}$. At $\kappa=10^{10}$, the attainable accuracy scale is $\kappa\varepsilon_{\mathrm{mach}}=2.22\times 10^{-6}$ (Chapter 3, §4): the $A$-norm error decreases monotonically ($5.35\times 10^{-5} \to 2.31\times 10^{-5}\to 1.14\times 10^{-5}$) even across the step $1000\to 2000$ residual bump, and stalls near $\kappa\varepsilon_{\mathrm{mach}}$.
+At $\kappa=10^{4}$, recursive residual underflows across 69 orders of magnitude while the true residual stalls at $1.15\times 10^{-15}$. At $\kappa=10^{10}$, the attainable accuracy scale is $\kappa\varepsilon_{\mathrm{mach}}=2.22\times 10^{-6}$ (nla-03, §4): the $A$-norm error decreases monotonically ($5.35\times 10^{-5} \to 2.31\times 10^{-5}\to 1.14\times 10^{-5}$) even across the step $1000\to 2000$ residual bump, and stalls near $\kappa\varepsilon_{\mathrm{mach}}$.
 
 ### 5.1 MGS-GMRES backward stability (Paige–Rozložník–Strakoš)
 
 Since Householder orthogonalisation costs more storage/work in inner loops, practical GMRES implementations (including `KrylovKit`) build $V_k$ with modified Gram–Schmidt (MGS). Even without reorthogonalisation, MGS-GMRES is backward stable despite losing orthogonality:
 
 > [!important] Normwise backward stability of MGS-GMRES (Paige, Rozložník & Strakoš 2006)
-> Running MGS-GMRES without reorthogonalisation loses orthogonality monotonically as $\|I_k-V_k^{*}V_k\|_2$ grows proportionally to $\varepsilon_{\mathrm{mach}}/\|r_k\|_2$; nevertheless, the algorithm remains normwise backward stable in the sense of Chapter 3, Eq. (6): the backward error $\eta(x_k)=\|b-Ax_k\|_2/(\|A\|_2\|x_k\|_2+\|b\|_2)$ still reaches $O(\varepsilon_{\mathrm{mach}})$ right as $\|I_k-V_k^{*}V_k\|_2$ reaches $O(1)$.
+> Running MGS-GMRES without reorthogonalisation loses orthogonality monotonically as $\|I_k-V_k^{*}V_k\|_2$ grows proportionally to $\varepsilon_{\mathrm{mach}}/\|r_k\|_2$; nevertheless, the algorithm remains normwise backward stable in the sense of nla-03, Eq. (6): the backward error $\eta(x_k)=\|b-Ax_k\|_2/(\|A\|_2\|x_k\|_2+\|b\|_2)$ still reaches $O(\varepsilon_{\mathrm{mach}})$ right as $\|I_k-V_k^{*}V_k\|_2$ reaches $O(1)$.
 
-Measuring single-pass MGS-GMRES (no reorthogonalisation) on a $50\times 50$ matrix with $\kappa_2=10^{14}$ and unit random $b$ (`checks/output/05-krylov.txt`, §9):
+Measuring single-pass MGS-GMRES (no reorthogonalisation) on a $50\times 50$ matrix with $\kappa_2=10^{14}$ and unit random $b$ (`checks/output/nla/05-krylov.txt`, §9):
 
 | $k$ | orthogonality loss $\|V_k^{*}V_k-I_k\|_2$ | recursive $|\gamma_{k+1}|/\|b\|$ | true $\|b-Ax_k\|/\|b\|$ | backward error $\eta(x_k)$ |
 |---:|---:|---:|---:|---:|
@@ -282,24 +285,24 @@ Measuring single-pass MGS-GMRES (no reorthogonalisation) on a $50\times 50$ matr
 | $50$ | $5.98\times 10^{-2}$ | $4.94\times 10^{-5}$ | $2.78\times 10^{-4}$ | $3.66\times 10^{-17}$ |
 | $55$ | $1.00$ | $4.12\times 10^{-6}$ | $3.48\times 10^{-4}$ | $4.59\times 10^{-17}$ |
 
-At $k=55$, orthogonality has collapsed ($\|V_k^{*}V_k-I_k\|_2=1.00$) and the recursive Givens estimate ($4.12\times 10^{-6}$) understates the true residual ($3.48\times 10^{-4}$) by nearly two orders of magnitude. Even so, $\eta(x_{50})=3.66\times 10^{-17}$ already reached machine backward stability before rank collapse. To prevent premature stopping when recursive Givens estimates drift, GMRES implementations recompute true residuals at restarts (Algorithm 5.2). In addition, practical Arnoldi drivers—such as hand-written reference local solvers—pair modified Gram–Schmidt with one reorthogonalisation pass (Daniel–Gragg–Kaufman–Stewart, "twice is enough"), restoring $\|I_k - V_k^* V_k\|_2 = O(\varepsilon_{\mathrm{mach}})$ while guarding three edge cases: dynamic real-to-complex scalar promotion when a complex operator acts on a real right-hand side, nonzero initial guesses with $b = 0$ (avoiding premature zero-RHS short-circuiting), and happy-breakdown / Krylov-singularity exits.
+At $k=55$, orthogonality has collapsed ($\|V_k^{*}V_k-I_k\|_2=1.00$) and the recursive Givens estimate ($4.12\times 10^{-6}$) understates the true residual ($3.48\times 10^{-4}$) by nearly two orders of magnitude. Even so, $\eta(x_{50})=3.66\times 10^{-17}$ already reached machine backward stability before rank collapse. To prevent premature stopping when recursive Givens estimates drift, GMRES implementations recompute true residuals at restarts (Algorithm nla-05.2). In addition, practical Arnoldi drivers—such as hand-written reference local solvers—pair modified Gram–Schmidt with one reorthogonalisation pass (Daniel–Gragg–Kaufman–Stewart, "twice is enough"), restoring $\|I_k - V_k^* V_k\|_2 = O(\varepsilon_{\mathrm{mach}})$ while guarding three edge cases: dynamic real-to-complex scalar promotion when a complex operator acts on a real right-hand side, nonzero initial guesses with $b = 0$ (avoiding premature zero-RHS short-circuiting), and happy-breakdown / Krylov-singularity exits.
 
 ## 6. Symmetric indefinite: MINRES is absent, and solver dispatch
 
-An adaptive shift such as the Rayleigh quotient can reach $s \ge E_0 + 1/c$ and make the shifted operator (Chapter 1, Eq. (33)) Hermitian indefinite (Chapter 1, Eq. (35)). Theory assigns Hermitian indefinite systems to MINRES, which is absent from `KrylovKit 0.10.4`:
+An adaptive shift such as the Rayleigh quotient can reach $s \ge E_0 + 1/c$ and make the shifted operator (nla-01, Eq. (33)) Hermitian indefinite (nla-01, Eq. (35)). Theory assigns Hermitian indefinite systems to MINRES, which is absent from `KrylovKit 0.10.4`:
 
 - `KrylovKit.linsolve` selects `CG` only when `ishermitian && isposdef`; otherwise it falls back to `GMRES`, carrying the explicit source comment `# TODO: implement MINRES for symmetric but not posdef; for now use GRMES`.
 - Calling CG on an indefinite problem breaks down: for $A=\operatorname{diag}(1,-1)$, $b=(1,1)^{\mathsf T}$, the first search direction has $p^{*}Ap=0$ and CG returns `NaN` (with KrylovKit warning `norm of residual = NaN`), whereas `GMRES` solves both this $2\times 2$ test and an indefinite $3\times 3$ test `diag(1,-2,3)` to machine zero (`5.44e-16` / `0.0`, §6).
 
-Across the linear-system classes of Chapter 1, §5, solver eligibility splits into three cases:
+Across the linear-system classes of nla-01, §5, solver eligibility splits into three cases:
 
-1. **Class L+, HPD shifted system ($A=a_0\hat I+a_1\hat H$ with $s<E_0+1/c$, Chapter 1, Eq. (35)):** Both $A$ and its isometric two-site block projection $A_{\mathrm{loc}}=P^{*}AP$ are HPD (Chapter 4, Eq. (8)). `KrylovKit` CG (`ishermitian = true, isposdef = true`) is mathematically valid and applicable, though `ITensorMPS.linsolve` leaves both flags `false` by default unless `updater_kwargs` overrides them (Chapter 10, §2).
+1. **Class L+, HPD shifted system ($A=a_0\hat I+a_1\hat H$ with $s<E_0+1/c$, nla-01, Eq. (35)):** Both $A$ and its isometric two-site block projection $A_{\mathrm{loc}}=P^{*}AP$ are HPD (nla-04, Eq. (8)). `KrylovKit` CG (`ishermitian = true, isposdef = true`) is mathematically valid and applicable, though `ITensorMPS.linsolve` leaves both flags `false` by default unless `updater_kwargs` overrides them (alg-02, §2).
 2. **Class L±, Hermitian indefinite shifted system ($s\ge E_0+1/c$):** $A_{\mathrm{loc}}$ becomes Hermitian indefinite. CG breaks down (`NaN`), MINRES is absent in `KrylovKit 0.10.4`, and GMRES is the only available fallback.
 3. **Class L~, Kronecker sum with non-normal $A,B$:** The operator is non-Hermitian and non-normal with complex eigenvalues (for example the Gauss–Legendre pair $A=V$, $B=\frac h2 S$ for every $p\ge 2$ and every shift $s$); neither CG nor MINRES applies in any regime, so GMRES is mandatory.
 
 ## 7. What `ITensorMPS.linsolve` actually calls
 
-Understanding the two stopping traps of Chapter 10—absolute `tol` scaling and silent non-convergence under `maxiter = 1`—requires tracing the call stack of a sweep linear solve:
+Understanding the two stopping traps of alg-02—absolute `tol` scaling and silent non-convergence under `maxiter = 1`—requires tracing the call stack of a sweep linear solve:
 
 ```
 ITensorMPS.linsolve(M, b, x0, α, β; updater_kwargs = (; krylovdim, maxiter, tol, verbosity))
@@ -311,14 +314,14 @@ ITensorMPS.linsolve(M, b, x0, α, β; updater_kwargs = (; krylovdim, maxiter, to
 
 Typical calls pass `maxiter = 1` with a small `krylovdim` (10–20) and a tight absolute `tol` such as `1e-12`. See `ITensorMPS 0.4.2` for the sweep updater architecture and `KrylovKit 0.10.4` for the inner drivers.
 
-Two interface properties govern diagnostics in Chapter 10:
+Two interface properties govern diagnostics in alg-02:
 
-1. **`tol` is absolute (Chapter 3, §4.1).** `KrylovKit.linsolve` interprets `tol` strictly as an absolute residual threshold, so its relative stringency scales with $1/\|b_{\mathrm{local}}\|_2$.
-2. **`maxiter = 1` with silent non-convergence.** Setting `maxiter = 1` caps each local solve at one unrestarted cycle of `krylovdim` matvecs (Algorithm 5.2), making it a bounded Krylov sweep rather than a fully converged inverse, while `linsolve_updater` discards `info.converged` without warning.
+1. **`tol` is absolute (nla-03, §4.1).** `KrylovKit.linsolve` interprets `tol` strictly as an absolute residual threshold, so its relative stringency scales with $1/\|b_{\mathrm{local}}\|_2$.
+2. **`maxiter = 1` with silent non-convergence.** Setting `maxiter = 1` caps each local solve at one unrestarted cycle of `krylovdim` matvecs (Algorithm nla-05.2), making it a bounded Krylov sweep rather than a fully converged inverse, while `linsolve_updater` discards `info.converged` without warning.
 
 ## 8. Non-normal convergence: field of values and pseudospectra
 
-On a normal matrix, (5) reduces to polynomial approximation on $\sigma(A)$. For non-normal $A$ that reduction fails completely: eigenvalues do not capture either Jordan chains or ill-conditioned eigenvector bases (`checks/05-krylov.jl`, §2), where $J_8(1)=I_8+\operatorname{diag}_1(1)$ is the $8\times 8$ Jordan block at $1$:
+On a normal matrix, (5) reduces to polynomial approximation on $\sigma(A)$. For non-normal $A$ that reduction fails completely: eigenvalues do not capture either Jordan chains or ill-conditioned eigenvector bases (`checks/nla/05-krylov.jl`, §2), where $J_8(1)=I_8+\operatorname{diag}_1(1)$ is the $8\times 8$ Jordan block at $1$:
 
 | matrix | spectrum $\sigma(A)$ | GMRES residuals at $k=1,\dots,8$ |
 |--------|----------|----------------------------|
@@ -336,7 +339,7 @@ Two tools replace $\sigma(A)$ in non-normal GMRES analysis (neither yielding a s
    $$
 
    and Crouzeix–Palencia (2017) gives $\|r_k\|_2/\|r_0\|_2\le (1+\sqrt2)\min_{p\in\mathcal P_k,\,p(0)=1}\max_{z\in W(A)}|p(z)|$.
-2. **$\varepsilon$-Pseudospectrum $\Lambda_\varepsilon(A)$ (Chapter 3, Eq. (12)).** By the Cauchy integral representation of $p(A)$ around $\partial\Lambda_\varepsilon(A)$ (Trefethen & Embree 2005):
+2. **$\varepsilon$-Pseudospectrum $\Lambda_\varepsilon(A)$ (nla-03, Eq. (12)).** By the Cauchy integral representation of $p(A)$ around $\partial\Lambda_\varepsilon(A)$ (Trefethen & Embree 2005):
 
 > [!important] Pseudospectral contour bound for GMRES
 > Let $\varepsilon>0$ and let $L_\varepsilon$ be the arc length of the boundary $\partial\Lambda_\varepsilon(A)$ enclosing $\sigma(A)$. Then
@@ -353,10 +356,10 @@ Unlike (7), both (11) and (12) replace $\sigma(A)$ with a larger domain ($W(A)$ 
 
 ## 9. Checks
 
-Transcript: `checks/output/05-krylov.txt`, from
+Transcript: `checks/output/nla/05-krylov.txt`, from
 
 ```
-julia --project=checks checks/05-krylov.jl > checks/output/05-krylov.txt 2>&1
+julia --project=checks checks/nla/05-krylov.jl > checks/output/nla/05-krylov.txt 2>&1
 ```
 
 Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029. Reproduce first:
@@ -373,13 +376,13 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029. Reproduce first:
 
 ## 10. Summary
 
-- Every Krylov method projects $A$ onto $\mathcal K_k(A,b)$ via Chapter 1's orthogonal projector $P_{j+1}$, yielding the Arnoldi relation (1) and, for Hermitian $A$, the three-term Lanczos recurrence (2).
+- Every Krylov method projects $A$ onto $\mathcal K_k(A,b)$ via nla-01's orthogonal projector $P_{j+1}$, yielding the Arnoldi relation (1) and, for Hermitian $A$, the three-term Lanczos recurrence (2).
 - Galerkin gives FOM (3) and least squares gives GMRES (4)–(5); exact-arithmetic restarted GMRES is monotone non-increasing, while MGS-GMRES achieves normwise backward stability even as orthogonality collapses (Paige–Rozložník–Strakoš).
 - Matrix functions unify via $f(A)b\approx V_kf(H_k)V_k^*b$ (6) and Gauss–Christoffel quadrature (8), contrasting $O(\sqrt{\tau\Delta E})$ polynomial barriers against rational/Padé propagators.
 - For HPD $A$, CG is the unique variational instance with Chebyshev rate (10); in finite precision, recursive residuals decouple from true residuals near $\kappa\varepsilon_{\mathrm{mach}}$.
 - `KrylovKit 0.10.4` lacks MINRES: CG applies to class L+ (if flagged), whereas class L± and class L~ both execute GMRES, governed on non-normal operators by $W(A)$ (11) and $\Lambda_\varepsilon(A)$ (12).
 
-Next: Part II opens with [[docs/06-mps-geometry.md]] (MPS/MPO geometry and the projected local problem). Back: [[docs/01-qr-householder.md]], [[docs/02-svd.md]], [[docs/03-conditioning.md]], [[docs/04-hermitian.md]].
+Next: Track TN opens with [[docs/tn/01-mps-geometry.md]] (MPS/MPO geometry and the projected local problem). Back: [[docs/nla/01-qr-householder.md]], [[docs/nla/02-svd.md]], [[docs/nla/03-conditioning.md]], [[docs/nla/04-hermitian.md]].
 
 ## Source anchors
 

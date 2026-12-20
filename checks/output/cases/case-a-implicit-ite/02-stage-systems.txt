@@ -1,4 +1,4 @@
-# A2-stage-systems
+# cases/case-a-implicit-ite/02-stage-systems
 
 - Julia 1.13.2
 - KrylovKit 0.10.4
