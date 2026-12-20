@@ -3,19 +3,69 @@
 - Julia 1.13.2
 - BLAS threads 4; seed 20261029
 
-## 1. Four-spin singlet sector, bond operator S_2 . S_3 (Eq. (6))
-orthonormality error      4.578e-16
-invariance (closure) error 3.516e-16
-H_a = [-0.0 0.433013; 0.433013 -0.5]
-H_theta = [-0.0 0.75; 0.25 -0.5]
-eigenvalues(H_theta) = [-0.75, 0.25]
-unweighted Rayleigh range [-0.809017, 0.309017]; (-1 -/+ sqrt5)/4 = -0.809017, 0.309017
-weighted Rayleigh range   [-0.750000, 0.250000]
 
-## 2. Multiplet knapsack at a 3-state budget (§4)
-sigma-ordered weight 1.5000, optimal weight 2.7075
+## 1. L=4 OBC spin-1/2 Heisenberg benchmark card (bond & full chain, metric, non-Hermiticity)
 
-## 3. Half-chain Schmidt spectrum of the N = 6 Heisenberg ground state (§7)
+orthonormality error       4.578e-16
+bond closure error         3.516e-16
+full-chain closure error   7.109e-16
+[L4-E0] -1.6160254037844377  ref=-1.6160254037844386  err=8.882e-16
+[L4-Ha] [[-0.0000000, 0.4330127], [0.4330127, -0.5000000]]
+[L4-Ha-eigs] [-0.750000, 0.250000]
+[L4-Ha=U.diag.UT] err=1.272e-16
+[L4-pair-terms] diag(-1.500000, 0.500000)  offdiag=5.290e-18
+H_theta(bond) = [[-0.000000, 0.750000], [0.250000, -0.500000]]
+[L4-Htheta-spectrum-bond] [-0.750000, 0.250000]
+[L4-unweighted-floor-bond] -0.8090169943749472  ref=-0.8090169943749475  upper=0.309017  err=2.220e-16
+weighted Rayleigh range(bond) [-0.750000, 0.250000]
+H_theta(chain) = [[-1.500000, 0.750000], [0.250000, -0.000000]]
+[L4-Htheta-spectrum-chain] [-1.6160254, 0.1160254]
+[L4-unweighted-floor-chain] -1.6513878188659965  ref=-1.6513878188659974  err=8.882e-16
+[L4-|<psi0|GS>|] 0.9999999999999998  err=2.220e-16
+
+## 2. L=4 bond-2 Schmidt spectrum, storage conventions, truncation, and knapsack
+
+[L4-bond2-schmidt] [0.9659258, 0.1494292, 0.1494292, 0.1494292]  ref=[0.9659258, 0.1494292 x3]
+triplet degeneracy spread 5.551e-16
+[L4-sqrt(d)-absorbed-triplet] 0.2588190451025214  ref=0.2588190451025207  err=6.106e-16
+[L4-discarded-maxdim1] 0.0669872981077810  ref=0.0669872981077807  unweighted_wrong=0.0223291
+A^[2] U(1) non-zero CG entries = 6 -> SU(2) reduced scalars = 2 (j=0, j=1)
+knapsack (budget=3 states): sigma-ordered weight 1.5000, optimal weight 2.7075
+
+## 3. 1-site locking from |ss> (SU(2) & U(1)) and Neel total-spin weights
+
+[L4-<ss|H|ss>] -1.4999999999999991  ref=-1.5
+[L4-U1-1site-locked-min] -1.5000000000000000  ref=-1.5  err=0.000e+00
+1-site tangent gradient at |ss> (U(1) bond-2 chi=1) 4.223e-16
+[L4-neel-weights] S=0: 0.3333333 (1/3), S=1: 0.5000000 (1/2), S=2: 0.1666667 (1/6)  sum=1.000000000000
+
+## 4. L=8 OBC Heisenberg ground state: centre-bond per-j Schmidt weights and ranking
+
+[L8-E0] -3.3749325986878951
+[L8-centre-schmidt-rank] 16
+[L8-centre-j=0-sigma(per-state)] [0.9451924, 0.0020345]
+[L8-centre-j=0-weights d_j sigma^2] [0.8933887, 4.139281e-06]
+[L8-centre-j=1-sigma(per-state)] [0.1884649, 0.0040582, 0.0004363]
+[L8-centre-j=1-weights d_j sigma^2] [0.106557, 4.940587e-05, 5.71098e-07]
+[L8-centre-j=2-sigma(per-state)] [0.0001735]
+[L8-centre-j=2-weights d_j sigma^2] [1.505609e-07]
+L=8 multiplet degeneracy spread 3.459e-14  total weight=1.000000000000
+[L8-ranking] by_sigma=[0, 1, 1, 0, 1, 2]  by_sqrt(d)*sigma=[0, 1, 1, 0, 1, 2]  identical=true
+
+## 5. Full-rank bond cost table (n = 1..4) and global ED Catalan ratio
+
+n=1: m={0.5:1} | sum m^3=1 | (sum m)^3=1 | chi_(1/2)=1 | sum chi_m^3=2
+n=2: m={0:1, 1:1} | sum m^3=2 | (sum m)^3=8 | chi_(0)=2 | sum chi_m^3=10
+n=3: m={0.5:2, 1.5:1} | sum m^3=9 | (sum m)^3=27 | chi_(1/2)=3 | sum chi_m^3=56
+n=4: m={0:2, 1:3, 2:1} | sum m^3=36 | (sum m)^3=216 | chi_(0)=6 | sum chi_m^3=346
+Catalan L=2 (n=1): dim(Sz=0)=2, dim(S=0)=1, ratio=2 (n+1=2)
+Catalan L=4 (n=2): dim(Sz=0)=6, dim(S=0)=2, ratio=3 (n+1=3)
+Catalan L=6 (n=3): dim(Sz=0)=20, dim(S=0)=5, ratio=4 (n+1=4)
+Catalan L=8 (n=4): dim(Sz=0)=70, dim(S=0)=14, ratio=5 (n+1=5)
+L=4 operator count: dim End_T = 70, dim End_G = 14, ratio = 5
+
+## 6. Half-chain Schmidt spectrum of the N = 6 Heisenberg ground state (§7)
+
 E0 = -2.4935771339, gap to next level = 4.916e-01
 <S^2> of ground state = -2.080e-17 (total singlet)
 Schmidt values (U(1) view, rounded): [0.706251, 0.706251, 0.032151, 0.032151, 0.00936, 0.00936, 0.00936, 0.00936]

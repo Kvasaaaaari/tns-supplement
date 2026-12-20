@@ -14,7 +14,7 @@ See [reviews/restructure-plan.md](reviews/restructure-plan.md) and [reviews/gate
 
 ### Reading paths
 
-- **Core:** Track NLA (`nla-01`–`nla-05`) → Track TN (`tn-01`–`tn-02`) and Track Sym (`sym-03`–`sym-04`, with `sym-01`–`sym-02` in Phase 2) → Track Alg (`alg-01`–`alg-03`) → Track Synthesis (`syn-01`), following the YAML `requires` DAG.
+- **Core:** Track NLA (`nla-01`–`nla-05`) → Track TN (`tn-01`–`tn-02`) and Track Sym (`sym-01`–`sym-04`) → Track Alg (`alg-01`–`alg-03`) → Track Synthesis (`syn-01`), following the YAML `requires` DAG.
 - **Case A:** [`case-a-01`](docs/cases/case-a-implicit-ite/01-time-stepping.md) (implicit stepping and the safe shift) → [`case-a-02`](docs/cases/case-a-implicit-ite/02-stage-systems.md) (stage systems and endpoints) → [`case-a-03`](docs/cases/case-a-implicit-ite/03-synthesis.md) (three-path synthesis), pulling in core notes as cited. (For a compact problem-first walkthrough, see [`../imaginary_time_evo/ref/algorithm_tutorial.md`](../imaginary_time_evo/ref/algorithm_tutorial.md).)
 
 ## Current contents
@@ -35,8 +35,10 @@ See [reviews/restructure-plan.md](reviews/restructure-plan.md) and [reviews/gate
 
 | ID | Note | Status | Requires | Title |
 |---|---|---|---|---|
+| `sym-01` | [docs/sym/01-lie-algebras-and-irreps.md](docs/sym/01-lie-algebras-and-irreps.md) | pending SR | nla-04 | Lie algebras and finite-dimensional irreducible representations |
+| `sym-02` | [docs/sym/02-cg-and-recoupling.md](docs/sym/02-cg-and-recoupling.md) | pending SR | sym-01, nla-02, nla-04 | Clebsch–Gordan isomorphisms, recoupling, and the reduced metric |
 | `sym-03` | [docs/sym/03-abelian-block-sparse.md](docs/sym/03-abelian-block-sparse.md) | final | nla-02, nla-04, tn-01, tn-02 | Abelian symmetry protection and block-sparse tensor linear algebra |
-| `sym-04` | [docs/sym/04-nonabelian-sweep-stack.md](docs/sym/04-nonabelian-sweep-stack.md) | pending SR | nla-02, nla-04, sym-03, tn-01, tn-02, alg-01, alg-02, alg-03 | Non-Abelian symmetry: lifting the sweep stack |
+| `sym-04` | [docs/sym/04-nonabelian-sweep-stack.md](docs/sym/04-nonabelian-sweep-stack.md) | pending SR | nla-02, nla-04, sym-02, sym-03, tn-01, tn-02, alg-01, alg-02, alg-03 | Non-Abelian symmetry: lifting the sweep stack |
 
 ### Track TN — Tensor-network structure
 
@@ -57,7 +59,7 @@ See [reviews/restructure-plan.md](reviews/restructure-plan.md) and [reviews/gate
 
 | ID | Note | Status | Requires | Title |
 |---|---|---|---|---|
-| `syn-01` | [docs/synthesis/01-error-budgets-and-failures.md](docs/synthesis/01-error-budgets-and-failures.md) | pending SR | nla-01, nla-02, nla-03, nla-04, nla-05, tn-01, sym-03, sym-04, alg-01, alg-02, alg-03 | Synthesis: local-problem classes, tolerances, and failure modes |
+| `syn-01` | [docs/synthesis/01-error-budgets-and-failures.md](docs/synthesis/01-error-budgets-and-failures.md) | pending SR | nla-01, nla-02, nla-03, nla-04, nla-05, tn-01, tn-02, sym-03, sym-04, alg-01, alg-02, alg-03 | Synthesis: local-problem classes, tolerances, and failure modes |
 
 ### Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)
 

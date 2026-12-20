@@ -2,14 +2,14 @@
 
 > **Scope.** This vault is a standalone supplement on the numerical linear algebra behind tensor-network sweep algorithms, organised into six **namespaced tracks** across two layers defined in `checks/vault-config.json`: five project-agnostic **core** tracks (`nla`, `sym`, `tn`, `alg`, `synthesis`) and **case modules** (`cases/case-a-implicit-ite` for Case A, the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md)). Case docs cite the core; the core does not cite cases. This file and [[README.md]] belong to the **index layer** (explicitly exempt from Invariant 3), while `reviews/` holds the restructure plan [[reviews/restructure-plan.md]], [[reviews/gate-log.md]], and historical records in `reviews/archive/`.
 >
-> **Restructure status.** Phase 1 workspace migration is complete: all existing core and Case A docs, Julia check scripts, and transcripts are organised into namespaced tracks with append-only IDs (`nla-01..05`, `tn-01..02`, `sym-03..04`, `alg-01..03`, `syn-01`, `case-a-01..03`). Phase 2 adds `sym-01` and `sym-02`, upgrades `sym-04`, and finalises `syn-01` (remembering to add `tn-02` to `syn-01`'s `requires` once cross-links are updated).
+> **Restructure status.** Phase 1 workspace migration and Phase 2 drafting/verification are complete: all 18 notes (`nla-01..05`, `sym-01..04`, `tn-01..02`, `alg-01..03`, `syn-01`, `case-a-01..03`) and 16 executable Julia check scripts are in place with captured transcripts. `sym-01`, `sym-02`, `sym-04`, and `syn-01` are pending Gate 2 SR before promotion from `draft` to `final`.
 >
 > **Status.** Canonical doc state (`status`, `sr`, `requires`, `id`, `track`) lives in each `docs/<dir>/NN-*.md` YAML frontmatter. Track tables between the markers below are regenerated via `python3 checks/check_links.py --sync --ca` and drift-checked in CI via `--check`.
 
 ## 1. Reading paths
 
 - **Start here:** [[README.md]] — concise entry point and current contents tables.
-- **Core tracks:** follow the `requires` DAG across **Track NLA** (`nla-01` → `nla-05`) → **Track TN** (`tn-01` → `tn-02`) and **Track Sym** (`sym-03` → `sym-04`; with `sym-01` → `sym-02` added in Phase 2) → **Track Alg** (`alg-01` → `alg-03`) → **Track Synthesis** (`syn-01`).
+- **Core tracks:** follow the `requires` DAG across **Track NLA** (`nla-01` → `nla-05`) → **Track TN** (`tn-01` → `tn-02`) and **Track Sym** (`sym-01` → `sym-02` → `sym-03` → `sym-04`) → **Track Alg** (`alg-01` → `alg-03`) → **Track Synthesis** (`syn-01`).
 - **Case A:** [[docs/cases/case-a-implicit-ite/01-time-stepping.md]] (`case-a-01`) → [[docs/cases/case-a-implicit-ite/02-stage-systems.md]] (`case-a-02`) → [[docs/cases/case-a-implicit-ite/03-synthesis.md]] (`case-a-03`), pulling in core notes as cited.
 - **Key algorithms:** Krylov workflows live in `nla-05` (`Algorithm nla-05.1`–`nla-05.3`); Householder QR in `nla-01` (`Algorithm nla-01.1`); sequential MPS truncation in `nla-02` (`Algorithm nla-02.1`); the shared two-site sweep skeleton in `tn-01` (`Algorithm tn-01.1`); TDVP in `alg-03` (`Algorithm alg-03.1`); and `case-a-03` orders the error budget across all Case A stages.
 
@@ -31,8 +31,10 @@
 
 | ID | Note | Status | Requires | Title |
 |---|---|---|---|---|
+| `sym-01` | [[docs/sym/01-lie-algebras-and-irreps.md]] | pending SR | nla-04 | Lie algebras and finite-dimensional irreducible representations |
+| `sym-02` | [[docs/sym/02-cg-and-recoupling.md]] | pending SR | sym-01, nla-02, nla-04 | Clebsch–Gordan isomorphisms, recoupling, and the reduced metric |
 | `sym-03` | [[docs/sym/03-abelian-block-sparse.md]] | final | nla-02, nla-04, tn-01, tn-02 | Abelian symmetry protection and block-sparse tensor linear algebra |
-| `sym-04` | [[docs/sym/04-nonabelian-sweep-stack.md]] | pending SR | nla-02, nla-04, sym-03, tn-01, tn-02, alg-01, alg-02, alg-03 | Non-Abelian symmetry: lifting the sweep stack |
+| `sym-04` | [[docs/sym/04-nonabelian-sweep-stack.md]] | pending SR | nla-02, nla-04, sym-02, sym-03, tn-01, tn-02, alg-01, alg-02, alg-03 | Non-Abelian symmetry: lifting the sweep stack |
 
 ### Track TN — Tensor-network structure
 
@@ -53,7 +55,7 @@
 
 | ID | Note | Status | Requires | Title |
 |---|---|---|---|---|
-| `syn-01` | [[docs/synthesis/01-error-budgets-and-failures.md]] | pending SR | nla-01, nla-02, nla-03, nla-04, nla-05, tn-01, sym-03, sym-04, alg-01, alg-02, alg-03 | Synthesis: local-problem classes, tolerances, and failure modes |
+| `syn-01` | [[docs/synthesis/01-error-budgets-and-failures.md]] | pending SR | nla-01, nla-02, nla-03, nla-04, nla-05, tn-01, tn-02, sym-03, sym-04, alg-01, alg-02, alg-03 | Synthesis: local-problem classes, tolerances, and failure modes |
 
 ### Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)
 

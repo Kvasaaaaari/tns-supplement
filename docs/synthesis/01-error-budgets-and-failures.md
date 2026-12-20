@@ -13,23 +13,23 @@ series: "TNs supplement"
 track: "synthesis"
 id: "syn-01"
 aliases: ["syn-01"]
-requires: ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "sym-03", "sym-04", "alg-01", "alg-02", "alg-03"]
+requires: ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-03", "sym-04", "alg-01", "alg-02", "alg-03"]
 ---
 
-*Track Synthesis, syn-01 — What the core chapters add up to. nla-01–nla-05, tn-01–tn-02, sym-03–sym-04, and alg-01–alg-03 analysed one layer at a time; this chapter collects the decisions a user of a tensor-network sweep actually makes: which solver for which local problem, how to order the tolerances, how to write an error budget, which failures are silent, and how to certify a run. It closes with the interface a client project fills in to attach a case module to the core.*
+*Track Synthesis, syn-01 — What the core tracks add up to. nla-01–nla-05, tn-01–tn-02, sym-01–sym-04, and alg-01–alg-03 analysed one layer at a time; this chapter collects the decisions a user of a tensor-network sweep actually makes: which solver for which local problem, how to order the tolerances, how to write an error budget, which failures are silent, and how to certify a run. It closes with the generic interface card that any client project fills in to attach a case module to the core.*
 
 > [!note] Where this chapter sits
-> Every statement here points back to the chapter where it is derived and measured. Nothing is new; the value is in the ordering. Application-specific syntheses (step operators, endpoint choices, production settings) belong to the case modules.
+> Every statement here points back to the core note where it is derived and measured. Nothing is new; the value is in the ordering. Application-specific syntheses (step operators, endpoint choices, production settings, and project benchmarks) belong to the case modules.
 
 # Synthesis: local-problem classes, tolerances, and failure modes
 
 ## 1. Five principles
 
 1. **The local-problem class decides the method, not the application.** Hermitian eigenproblems, HPD and indefinite shifted systems, non-normal Kronecker sums, and exponentials (nla-01, §5) carry different guarantees, and a sweep inherits exactly the guarantees of its local class.
-2. **Every guarantee lives in a metric.** Variational bounds, interlacing, CG, and Lanczos hold in the inner product in which the operator is Hermitian. A non-isometric gauge (nla-04, §3; tn-01, §4), a weighted coercivity metric (nla-01, §5), or non-Abelian reduced blocks (sym-04, §2–§3) all break them in the stored coordinates while leaving the spectrum intact.
-3. **Truncation sets the floor.** SVD truncation enters at amplitude $\sqrt{\texttt{cutoff}}$, accumulates across bonds (nla-02, §4; tn-01, §5), and caps accuracy regardless of inner Krylov tolerances (alg-02, §5).
-4. **Measure residuals directly.** Expanded quadratic forms and variances lose half the digits (nla-03, §5; alg-01, §4); only $\|b-Ax\|$ or $\|Hx-Ex\|$ formed as a vector certifies a solve.
-5. **Libraries fail silently at their interfaces.** Absolute tolerances, discarded convergence flags, stale caches, and generic-array fallbacks (nla-05, §7; alg-02, §2; tn-01, §7; sym-04, §8) produce wrong answers without warnings.
+2. **Every guarantee lives in a metric.** Variational bounds, interlacing, CG, and Lanczos hold in the inner product in which the operator is Hermitian. A non-isometric gauge (nla-04, §3; tn-01, §4), a weighted coercivity metric (nla-01, §5), or non-Abelian reduced blocks (sym-02, §5; sym-04, §2–§3) all break them in stored coordinates while leaving the spectrum intact.
+3. **Truncation sets the floor—on both states and operators.** SVD truncation enters at amplitude $\sqrt{\texttt{cutoff}}$, accumulates across bonds (nla-02, §4; tn-01, §5), and caps accuracy regardless of inner Krylov tolerances (alg-02, §5). Symbolic-to-MPO compilation is likewise a bipartite-cut SVD whose own scale-hierarchy and Jordan-block traps can corrupt the operator before a single sweep runs (tn-02, §3–§4).
+4. **Measure residuals directly.** Expanded quadratic forms and variances lose half the digits (nla-03, §5; alg-01, §4); only $\|b-Ax\|$ or $\|Hx-Ex\|$ formed as a vector in the physical metric certifies a solve.
+5. **Libraries fail silently at their interfaces.** Absolute tolerances, discarded convergence flags, stale caches, unstated `maxdim` units, and generic-array fallbacks (nla-05, §7; alg-02, §2; tn-01, §7; sym-04, §4, §8) produce wrong answers without warnings.
 
 ## 2. Which solver for which local problem?
 
@@ -47,8 +47,8 @@ The shifted family moves from L+ to L± as soon as the shift crosses $E_0+1/c$ (
 
 | knob | meaning | binding when |
 |---|---|---|
-| `maxdim` | hard rank cap per bond | the bond profile reaches it |
-| `cutoff` | relative discarded squared weight; amplitude $\sqrt{\texttt{cutoff}}$ | `maxdim` leaves headroom |
+| `maxdim` | hard rank cap per bond (declare unit: states $\chi_{U(1)}$ vs. multiplets $\chi_{SU(2)}$, sym-04, §4) | the bond profile reaches it |
+| `cutoff` | relative discarded squared weight (weighted by $d_q$ in non-Abelian blocks, sym-04, Eq. (9)); amplitude $\sqrt{\texttt{cutoff}}$ | `maxdim` leaves headroom |
 | local Krylov `tol` | absolute local residual | only if `krylovdim` is too small to reach it |
 | sweep count | outer alternating convergence | the initial guess is contaminated or bonds are still growing |
 
@@ -85,41 +85,42 @@ The amplification factor $\alpha$ is where coupling enters: it is $1$ for a plai
 | 9 | block-sparse run slower with threads | block sizes per sector | task overhead on small blocks | sym-03, §5.3 |
 | 10 | energy below the true ground state, or CG divergence, with non-Abelian blocks | inner product used by the Krylov code | Euclidean product on weighted reduced blocks | sym-04, §2–§3, §8 |
 | 11 | shifted solve converges to the wrong state | shift against $E_0+1/c$ | class changed from L+ to L± | nla-01, Eq. (35) |
+| 12 | small physical couplings dropped or MPO rank explodes with $L$ | check MPO bond singular values and operator error | intra-sector scale-hierarchy dropping or unrescaled Jordan-block SVD in `svdMPO` | tn-02, §3–§4 |
 
 ## 6. How is a run certified?
 
 Energy convergence alone certifies nothing. Three checks together do:
 
-1. **Headroom.** Peak bond dimensions stay strictly below `maxdim`; otherwise the truncation floor is set by the cap and every other knob is irrelevant (alg-02, §5).
+1. **Headroom.** Peak bond dimensions stay strictly below `maxdim` (checked in the library's declared unit, states or multiplets); otherwise the truncation floor is set by the cap and every other knob is irrelevant (alg-02, §5; sym-04, §4).
 2. **Floor tightening.** Re-run a representative solve at a tighter `cutoff`. If the error moves, truncation dominates; if only the residual moves, another term of (1) dominates.
-3. **Direct residuals and flags.** Record local convergence flags and direct residuals in the physical metric (nla-03, §5; sym-04, §7), not variances or recursive estimates.
+3. **Direct residuals, flags, and measured costs.** Record local convergence flags and direct residuals in the physical metric (nla-03, §5; sym-04, §7), not variances or recursive estimates. Treat wall-clock crossover claims (threading in sym-03, §5.3; non-Abelian recoupling in sym-04, §5) strictly as empirical measurements at fixed inner Krylov budget, never as extrapolations from full-rank dimension counts.
 
 ## 7. How does a client project attach a case module?
 
-A case module applies the core to one project. It opens with an interface card that answers four questions, so that every later statement can be traced to a core chapter:
+A case module applies the core to one client project. It opens with an interface card answering four questions so that every later statement traces back to a core note:
 
 | question | why the core needs it |
 |---|---|
 | Which local-problem classes occur, and where can a problem change class? | selects §2 and the failure rows of §5 |
-| Where does truncation enter: in the right-hand side, inside the sweep, after the solve? | fills the terms of (1) and fixes $\alpha$ |
-| What is the rank structure of right-hand sides and initial guesses? | decides sweep counts and initial-guess contamination (alg-02, §4) |
-| Which symmetry is conserved, and in which library convention? | decides sym-03 or sym-04, §8 |
+| Where does truncation enter: in MPO compilation, in the right-hand side, inside the sweep, or after the solve? | fills the terms of (1), checks tn-02 traps, and fixes $\alpha$ |
+| What is the rank structure of right-hand sides and initial guesses? | decides sweep counts, 1-site locking risk (sym-04, §6), and initial-guess contamination (alg-02, §4) |
+| Which symmetry is conserved, and in which library convention? | decides sym-03 or sym-04, §8 (normalisation, inner product, `maxdim` unit) |
 
-Case chapters cite the core by chapter and equation; the core never cites a case. The application's own synthesis (its step operators, recommended settings, and benchmarks) lives in the case module.
+Case notes cite the core one way by ID and equation; core notes never cite a case module. The application's own synthesis (its step operators, recommended settings, and benchmarks) lives inside its case module.
 
 ## 8. Checks
 
-This chapter introduces no new measurements; every entry cites the chapter whose `checks/` transcript supports it.
+This chapter introduces no new measurements; every entry cites the core note whose `checks/` transcript supports it.
 
 ## 9. Summary
 
 - The local-problem class (E, L+, L±, L~, X) selects the solver and its guarantees; the shifted family changes class at $s=E_0+1/c$.
 - Guarantees hold in a metric; gauge, weighted coercivity, and non-Abelian blocks break them in stored coordinates.
-- `maxdim`, then `cutoff`, then sweep count, then local `tol` bind in that order; inner tolerances belong near $\kappa_2\sqrt{\texttt{cutoff}}$.
+- `maxdim`, then `cutoff`, then sweep count, then local `tol` bind in that order; inner tolerances belong near $\kappa_2\sqrt{\texttt{cutoff}}$, and MPO compilation (tn-02) has its own SVD scale traps.
 - The error budget (1) has a coupling factor $\alpha$ wherever an operator is applied to a truncated state.
-- Eleven silent failure modes have direct diagnostics; certification needs headroom, floor tightening, and direct residuals.
-- Client projects attach through an interface card and cite the core one way.
+- Twelve silent failure modes have direct diagnostics; certification needs headroom, floor tightening, direct residuals in the physical metric, and measured (never extrapolated) wall-clock crossovers.
+- Client projects attach through the four-question interface card and cite the core one way.
 
 ---
 
-**Links:** [[docs/nla/01-qr-householder.md]] · [[docs/nla/03-conditioning.md]] · [[docs/nla/05-krylov.md]] · [[docs/tn/01-mps-geometry.md]] · [[docs/sym/03-abelian-block-sparse.md]] · [[docs/alg/02-dmrg-linsolve.md]] · [[docs/alg/03-krylov-tdvp.md]] · [[docs/sym/04-nonabelian-sweep-stack.md]]
+**Links:** [[docs/nla/01-qr-householder.md]] · [[docs/nla/03-conditioning.md]] · [[docs/nla/05-krylov.md]] · [[docs/tn/01-mps-geometry.md]] · [[docs/tn/02-mpo-compression.md]] · [[docs/sym/01-lie-algebras-and-irreps.md]] · [[docs/sym/02-cg-and-recoupling.md]] · [[docs/sym/03-abelian-block-sparse.md]] · [[docs/sym/04-nonabelian-sweep-stack.md]] · [[docs/alg/02-dmrg-linsolve.md]] · [[docs/alg/03-krylov-tdvp.md]]

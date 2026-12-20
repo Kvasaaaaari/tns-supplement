@@ -1,0 +1,38 @@
+# sym/01-lie-algebras-and-irreps
+
+- Julia 1.13.2
+- BLAS threads 4; seed 20261029
+
+
+## 1. Tangent space su(2), skew vs Hermitian conventions, Jacobi, and BCH leading term
+
+max ||X_a + X_a^dag||, max |tr(X_a)|           0.000e+00, 0.000e+00
+max ||S_a - S_a^dag||, max ||S_a - i X_a||     0.000e+00, 0.000e+00
+commutator error [X_a,X_b], [S_a,S_b]          0.000e+00, 0.000e+00
+exp(A) in SU(2): ||U^dag U - I||, |det U - 1|  1.642e-16, 2.776e-17
+Jacobi identity error ||J(X_1,X_2,X_3)||       0.000e+00
+BCH ε = 1e-01: ||Z - Z1||, ||Z - Z2||          3.536516e-03, 8.337500e-05
+BCH ε = 1e-02: ||Z - Z1||, ||Z - Z2||          3.535544e-05, 8.333375e-08
+BCH ε = 1e-03: ||Z - Z1||, ||Z - Z2||          3.535534e-07, 8.333335e-11
+BCH residual log-log slope (expected 3.0)      3.000109
+u(1) Baker-Campbell-Hausdorff exactness        1.241e-16
+
+## 2. Highest-weight irreps V_j and Casimir S^2 = j(j+1) I for j = 0 .. 5
+
+j =  0.0 (d =  1): j(j+1) =  0.00              comm=0.00e+00  cas=0.00e+00  cent=0.00e+00
+j =  0.5 (d =  2): j(j+1) =  0.75              comm=0.00e+00  cas=0.00e+00  cent=0.00e+00
+j =  1.0 (d =  3): j(j+1) =  2.00              comm=3.14e-16  cas=4.44e-16  cent=4.44e-16
+j =  1.5 (d =  4): j(j+1) =  3.75              comm=4.44e-16  cas=0.00e+00  cent=0.00e+00
+j =  2.0 (d =  5): j(j+1) =  6.00              comm=7.16e-16  cas=1.26e-15  cent=1.78e-15
+j =  5.0 (d = 11): j(j+1) = 30.00              comm=6.59e-15  cas=6.15e-15  cent=3.18e-14
+max across all 11 irreps (j = 0..5)            comm=6.587e-15  cas=6.153e-15  cent=3.178e-14
+
+## 3. Coproduct Leibniz rule, global SU(2) invariance of H (L=4), and O(3) counterexample
+
+Leibniz coproduct central-diff err (h=1e-6)    2.357e-13
+L=4 coproduct homomorphism err                 0.000e+00
+L=4 ||[H, Δ(S^a)]|| (max over a=x,y,z)         0.000e+00
+L=4 ||U(g) H U(g)^dag - H||                    1.208e-15
+L=4 ||U(g) - exp(-i θ·Δ(S))||                  1.617e-15
+L=3 scalar chirality ||[C, Δ(S^a)]||           0.000e+00
+L=3 ||C||_F and ||P(C) - C||_F under O(3) P=-I 0.866025, 1.732051 (exact sqrt(3)/2, sqrt(3))
