@@ -129,7 +129,14 @@ INTERNAL_HELPER_RE = re.compile(
 )
 META_LEAK_RE = re.compile(r"\b(PROJECT\.md)\b")
 CASE_SOURCE_TOKENS = {
-    "A": re.compile(r"imaginary_time_evo|\bsrc/(?:trapezoid|spectral|heun)\.jl\b"),
+    "A": re.compile(
+        r"imaginary_time_evo|"
+        r"\bsrc/(?:trapezoid|spectral|heun)\.jl\b|"
+        r"\bref/[\w.-]+\.(?:md|jl)\b|"
+        r"\bdocs/(?:algorithm_overview|trapezoid|spectral|benchmarks_paper_L100|telum_migration)\.md\b|"
+        r"\bscripts/compare_heisenberg\.jl\b|"
+        r"\bTelum\b|\bTLArray\b"
+    ),
 }
 CASE_POINTER_RE = re.compile(r"(?:Chapters?|Ch\.)\s+(?:[^.;|\n]{0,25}?\b)?[A-Z]\d+\b|\[\[docs/[A-Z]\d-")
 

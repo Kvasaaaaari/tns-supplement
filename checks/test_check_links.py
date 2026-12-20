@@ -283,5 +283,29 @@ class CheckLinksTests(unittest.TestCase):
             self.assertTrue(any("core chapter points to a case chapter" in x for x in problems), problems)
             self.assertTrue(any("core chapter cites case A source" in x for x in problems), problems)
 
+    def test_anchored_case_source_tokens(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            p = root / "docs" / "01-alpha.md"
+            base = p.read_text(encoding="utf-8")
+            # Benign prose mentioning 'ref/' without anchored .md/.jl must not false-positive
+            p.write_text(base + "\nA generic ref/label token without extension is fine.\n", encoding="utf-8")
+            _, _, problems = check_links.run_all_checks(tmp)
+            self.assertEqual(problems, [])
+
+            for tok in (
+                "`ref/custom_linsolver.md`",
+                "`docs/trapezoid.md`",
+                "`scripts/compare_heisenberg.jl`",
+                "Telum",
+                "TLArray",
+            ):
+                p.write_text(base + f"\nLeak: {tok}.\n", encoding="utf-8")
+                _, _, problems = check_links.run_all_checks(tmp)
+                self.assertTrue(
+                    any("core chapter cites case A source" in x for x in problems),
+                    f"expected case-source leak for {tok}, got {problems}",
+                )
+
 if __name__ == "__main__":
     unittest.main()
