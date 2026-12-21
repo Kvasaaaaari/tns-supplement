@@ -19,7 +19,7 @@ requires: ["nla-03", "nla-04", "nla-05", "tn-01", "sym-03", "alg-02", "case-a-01
 
 # Non-normal stage systems, preconditioning, and reconstruction conditioning
 
-*Case A, case-a-02 of the numerical-linear-algebra review.*
+*Case A, case-a-02 of the TNs supplement.*
 
 > [!note] Where this chapter sits
 > case-a-01 established the implicit imaginary-time propagators: the $[1/1]$ Padé trapezoid rule (Hermitian positive definite for $s < E_0 + 2/\Delta\tau$) and the $[p/p]$ Padé Gauss–Legendre collocation scheme (plus the $L$-stable Radau IIA variant). This chapter analyses the non-normal collocation stage operator (synthesised alongside the HPD trapezoid and TDVP paths in case-a-03, §1): its complex spectrum, exact tridiagonal Legendre modal form $\tilde S = V^{-1}S$ and $W$-metric vs. Euclidean coercivity, why complex eigendecomposition, Real Schur (`:schur`), and stage normal equations fail, and how `:quadrature`, Hairer–Wanner (`:hw`), `:modal`, and Radau IIA endpoint completions separate $h\Delta E$ post-solve amplification from asymptotic $L$-damping.

@@ -1,4 +1,4 @@
-# TNs Supplement — Numerical Linear Algebra Review
+# TNs Supplement
 
 A standalone Obsidian supplement on the numerical linear algebra behind tensor-network sweep algorithms: orthogonal factorizations, SVD truncation, conditioning, Hermitian projection, Krylov methods, MPS/MPO geometry, MPO compression, Abelian and non-Abelian symmetry algebra, and the sweep eigensolver, linear solver, and exponential/TDVP.
 

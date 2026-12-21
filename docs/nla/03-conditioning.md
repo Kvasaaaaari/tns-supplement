@@ -20,7 +20,7 @@ requires: ["nla-01", "nla-02"]
 
 # Conditioning, backward error, pseudospectra, and attainable accuracy
 
-*Track NLA, nla-03 of the numerical-linear-algebra review.*
+*Track NLA, nla-03 of the TNs supplement.*
 
 > [!note] Where this chapter sits
 > nla-01 and nla-02 built factorizations and low-rank approximations (`QR` and `SVD`) and stated backward stability for Householder reduction and `gesdd`, without yet separating an *unstable algorithm* from a *sensitive problem*. This chapter supplies the sensitivity language needed before nla-04 turns to Hermitian eigenproblems and before Track Alg solves shifted systems inside sweeps: induced norms and unitary invariance, the condition number $\kappa(A)$, normwise and componentwise backward error, attainable accuracy, tolerance scales (`tol`, `rtol`, `cutoff`), direct vs. energy-form residual measurement, and formal $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$.

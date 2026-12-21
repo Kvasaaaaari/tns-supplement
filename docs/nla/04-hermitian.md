@@ -20,7 +20,7 @@ requires: ["nla-02", "nla-03"]
 
 # Hermitian eigenproblems, variational principles, and Galerkin projection
 
-*Track NLA, nla-04 of the numerical-linear-algebra review.*
+*Track NLA, nla-04 of the TNs supplement.*
 
 > [!note] Where this chapter sits
 > nla-02 decomposed a general matrix into gains and directions (`SVD`), and nla-03 established norms, $\kappa_2(A)$, backward error, and formal $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$. Hermitian eigenproblems carry an extra structural guarantee: they are *variational*. Extreme eigenvalues bound every Rayleigh quotient, and eigenvalues of an isometric subspace compression interlace those of the full operator, keeping isometric projections at least as well conditioned as $A$ itself. That bracket underpins power iteration, shift-and-invert, and local Krylov solves.

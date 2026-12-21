@@ -1,4 +1,4 @@
-# 000_Index_MOC — TNs Supplement (Numerical Linear Algebra Review)
+# 000_Index_MOC — TNs Supplement
 
 > **Scope.** This vault is a standalone supplement on the numerical linear algebra behind tensor-network sweep algorithms, organised into six **namespaced tracks** across two layers defined in `checks/vault-config.json`: five project-agnostic **core** tracks (`nla`, `sym`, `tn`, `alg`, `synthesis`) and **case modules** (`cases/case-a-implicit-ite` for Case A, the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md)). Case docs cite the core; the core does not cite cases. This file and [[README.md]] belong to the **index layer** (explicitly exempt from Invariant 3), while `reviews/` holds the restructure plan [[reviews/restructure-plan.md]], [[reviews/gate-log.md]], and historical records in `reviews/archive/`.
 >

@@ -19,7 +19,7 @@ requires: ["nla-01"]
 
 # Singular value decomposition, truncation, and perturbation
 
-*Track NLA, nla-02 of the numerical-linear-algebra review.*
+*Track NLA, nla-02 of the TNs supplement.*
 
 > [!note] Where this chapter sits
 > nla-01 built orthonormal bases by elimination ($A=QR$), exposing column spaces without separating large and small stretching directions. The singular value decomposition (SVD) exposes those gains directly, establishes when rank-$k$ truncation is optimal (and why sequential MPS sweeps are only quasi-optimal), and quantifies how perturbations rotate singular subspaces near degeneracies.

@@ -18,7 +18,7 @@ requires: []
 
 # QR factorization and Householder reflectors
 
-*Track NLA, nla-01 of the numerical-linear-algebra review.*
+*Track NLA, nla-01 of the TNs supplement.*
 
 > [!note] Where this chapter sits
 > This review is a standalone study of the numerical linear algebra inside tensor-network sweep algorithms. Its core is organised by five classes of local problems that sweeps hand to dense linear algebra (§5): Hermitian eigenproblems, Hermitian positive definite (HPD) and Hermitian indefinite shifted systems, non-normal auxiliary-leg Kronecker-sum systems, and matrix exponentials. At realistic sizes none of these operators is formed explicitly: states are matrix-product states (MPS), problems are solved by projected local iterations, and dense factorisations serve as small-$N$ references.

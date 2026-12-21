@@ -21,7 +21,7 @@ requires: ["nla-01", "nla-03", "nla-04"]
 
 # Krylov subspaces and the $f(A)b$ principle
 
-*Track NLA, nla-05 of the numerical-linear-algebra review.*
+*Track NLA, nla-05 of the TNs supplement.*
 
 > [!note] Where this chapter sits
 > nla-01 constructed orthonormal bases via the orthogonal projector $P_j$, nla-03 supplied $\kappa(A)$, normwise backward error $\eta(\hat x)$, and $\varepsilon$-pseudospectra $\Lambda_\varepsilon(A)$, and nla-04 established variational Rayleigh–Ritz projection and shift-and-invert. Here all three converge into Krylov subspace methods: every linear solve, eigensolve, and matrix exponential in the stack reduces to projecting an operator $A$ (accessed solely through matrix–vector products $v\mapsto Av$) onto a low-dimensional Krylov subspace and applying a scalar function $f$ there.
