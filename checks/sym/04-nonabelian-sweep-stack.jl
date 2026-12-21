@@ -101,6 +101,36 @@ psi0_exact = cos(pi / 12) * ss - sin(pi / 12) * tt
 ov_L4 = abs(dot(psi0_exact, gs_L4))
 @printf("[L4-|<psi0|GS>|] %.16f  err=%.3e\n", ov_L4, abs(1.0 - ov_L4))
 
+# Two-step Hermitian Lanczos (ishermitian = true) in plain Euclidean vs G-weighted inner product (G2-6)
+function lanczos_2step_ritz(A::AbstractMatrix{Float64}, v0::Vector{Float64}, M::AbstractMatrix{Float64})
+    ip(u, w) = dot(u, M * w)
+    nrm(u) = sqrt(ip(u, u))
+    q1 = v0 / nrm(v0)
+    w1 = A * q1
+    α1 = ip(q1, w1)
+    r1 = w1 - α1 * q1
+    β1 = nrm(r1)
+    if β1 < 1e-14
+        return α1
+    end
+    q2 = r1 / β1
+    α2 = ip(q2, A * q2)
+    T2 = Symmetric([α1 β1; β1 α2])
+    return eigvals(T2)[1]
+end
+
+I2 = Matrix{Float64}(I, 2, 2)
+phis = range(0.0, pi; length = 20001)
+for (label, A_op, e_exact) in [("bond", Ht_bond, -0.75), ("chain", Ht_chain, E0_ref)]
+    r_ss_euc = lanczos_2step_ritz(A_op, [1.0, 0.0], I2)
+    r_tt_euc = lanczos_2step_ritz(A_op, [0.0, 1.0], I2)
+    r_min_euc = minimum(lanczos_2step_ritz(A_op, [cos(φ), sin(φ)], I2) for φ in phis)
+    r_w_err = maximum(abs(lanczos_2step_ritz(A_op, [cos(φ), sin(φ)], Matrix(G)) - e_exact)
+                      for φ in range(0.0, pi; length = 1001))
+    @printf("[L4-lanczos-2step-%s] euc(|ss>)=%.6f  euc(|tt;0>)=%.6f  euc(min)=%.6f  weighted_max_err=%.2e\n",
+            label, r_ss_euc, r_tt_euc, r_min_euc, r_w_err)
+end
+
 # ---------------------------------------------------------------- §2 Bond-2 MPS cut & truncation
 sec("2. L=4 bond-2 Schmidt spectrum, storage conventions, truncation, and knapsack")
 
@@ -128,17 +158,21 @@ V12 = hcat(singlet, tp, t0, tm)
 nnz_A2_u1 = count(x -> abs(x) > 1e-12, V12)
 @printf("A^[2] U(1) non-zero CG entries = %d -> SU(2) reduced scalars = 2 (j=0, j=1)\n", nnz_A2_u1)
 
-# 3-state knapsack counterexample (§4)
-mults = [(1.0, 1), (0.95, 3), (0.5, 1), (0.5, 1)]
-budget = 3
-greedy_w, used = 0.0, 0
-for (s, dd) in mults
-    global greedy_w, used
-    if used + dd <= budget
-        greedy_w += dd * s^2
-        used += dd
+# 6-state knapsack counterexample defeating both sigma-order and d*sigma^2-order (§4, S1)
+mults = [(0.6, 3), (0.6, 1), (0.5, 5), (0.5, 3)]
+budget = 6
+function greedy_knapsack(items, cap)
+    w, used = 0.0, 0
+    for (s, dd) in items
+        if used + dd <= cap
+            w += dd * s^2
+            used += dd
+        end
     end
+    return w
 end
+w_sigma = greedy_knapsack(sort(mults; by = x -> x[1], rev = true), budget)
+w_dsigma2 = greedy_knapsack(sort(mults; by = x -> x[2] * x[1]^2, rev = true), budget)
 best = 0.0
 for mask in 0:(2^length(mults) - 1)
     global best
@@ -146,7 +180,8 @@ for mask in 0:(2^length(mults) - 1)
     sum(last, sel; init = 0) <= budget || continue
     best = max(best, sum(dd * s^2 for (s, dd) in sel; init = 0.0))
 end
-@printf("knapsack (budget=3 states): sigma-ordered weight %.4f, optimal weight %.4f\n", greedy_w, best)
+@printf("knapsack (budget=6 states): sigma-order %.4f, d*sigma^2-order %.4f, optimal %.4f\n",
+        w_sigma, w_dsigma2, best)
 
 # ---------------------------------------------------------------- §3 Locking & Neel weights
 sec("3. 1-site locking from |ss> (SU(2) & U(1)) and Neel total-spin weights")
@@ -265,6 +300,24 @@ order_sigma = [x[1] for x in sort(mult_list; by = x -> x[2], rev = true)]
 order_weight = [x[1] for x in sort(mult_list; by = x -> x[3], rev = true)]
 @printf("[L8-ranking] by_sigma=%s  by_sqrt(d)*sigma=%s  identical=%s\n",
         string(order_sigma), string(order_weight), string(order_sigma == order_weight))
+
+# Compression ratio chi_U1 / chi_SU2 at full rank and under discarded-weight cutoffs (S2)
+sorted_w = sort(mult_list; by = x -> x[3]) # ascending multiplet weight d_j sigma^2
+for (lbl, thr) in [("full", 0.0), ("disc<=1e-7", 1e-7), ("disc<=1e-6", 1e-6)]
+    dropped = 0.0
+    kept_u1 = 0
+    kept_su2 = 0
+    for (jval, _, w) in sorted_w
+        if dropped + w <= thr
+            dropped += w
+        else
+            kept_u1 += 2 * jval + 1
+            kept_su2 += 1
+        end
+    end
+    @printf("[L8-chi-ratio-%s] chi_U1=%d  chi_SU2=%d  ratio=%.2f  disc=%.2e\n",
+            lbl, kept_u1, kept_su2, kept_u1 / kept_su2, dropped)
+end
 
 # ---------------------------------------------------------------- §5 Full-rank cost table & Catalan counts
 sec("5. Full-rank bond cost table (n = 1..4) and global ED Catalan ratio")

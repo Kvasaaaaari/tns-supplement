@@ -59,7 +59,7 @@ See [reviews/restructure-plan.md](reviews/restructure-plan.md) and [reviews/gate
 
 | ID | Note | Status | Requires | Title |
 |---|---|---|---|---|
-| `syn-01` | [docs/synthesis/01-error-budgets-and-failures.md](docs/synthesis/01-error-budgets-and-failures.md) | pending SR | nla-01, nla-02, nla-03, nla-04, nla-05, tn-01, tn-02, sym-03, sym-04, alg-01, alg-02, alg-03 | Synthesis: local-problem classes, tolerances, and failure modes |
+| `syn-01` | [docs/synthesis/01-error-budgets-and-failures.md](docs/synthesis/01-error-budgets-and-failures.md) | pending SR | nla-01, nla-02, nla-03, nla-04, nla-05, tn-01, tn-02, sym-02, sym-03, sym-04, alg-01, alg-02, alg-03 | Synthesis: local-problem classes, tolerances, and failure modes |
 
 ### Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)
 

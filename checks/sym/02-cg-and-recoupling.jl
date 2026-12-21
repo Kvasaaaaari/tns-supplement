@@ -222,7 +222,110 @@ row("max across all 7 tensor products",
     @sprintf("oracle=%.3e  unit=%.3e  intertwine=%.3e",
              global_oracle_err, global_unit_err, global_intertwine_err))
 
-# Floating-point Racah cancellation vs Schulten-Gordon inward three-term recurrence at j1 = j2 = 50, J = 30, M = 0
+# Floating-point Racah cancellation, plain Float64 ladder instability, MGS-reorthogonalised ladder,
+# and Schulten-Gordon inward three-term recurrence at large j
+function cg_ladder_M0_plain(j::Int, J::Int)
+    # Exact sparse equivalent of cg_ladder() lowering from M = J down to M = 0 for j1 = j2 = j,
+    # acting strictly within each weight subspace W_M (avoids forming a (2j+1)^2 dense matrix).
+    # Highest weight |J, J>: m1 from j down to J - j.
+    m1s = collect(j:-1:(J - j))
+    v = zeros(Float64, length(m1s))
+    v[1] = 1.0
+    for idx in 1:(length(m1s) - 1)
+        m1_hi = float(m1s[idx])
+        m1_lo = float(m1s[idx + 1])
+        m2_hi = float(J - m1s[idx])
+        m2_lo = float(J - m1s[idx + 1])
+        a_up = sqrt(j * (j + 1) - m1_lo * m1_hi)
+        b_up = sqrt(j * (j + 1) - m2_hi * m2_lo)
+        v[idx + 1] = -(b_up / a_up) * v[idx]
+    end
+    v ./= norm(v)
+    cur_m1s = m1s
+    for M in J:-1:1
+        next_m1s = collect(min(j, (M - 1) + j):-1:max(-j, (M - 1) - j))
+        w = zeros(Float64, length(next_m1s))
+        pos = Dict(m1 => idx for (idx, m1) in enumerate(cur_m1s))
+        for (idx, m1) in enumerate(next_m1s)
+            m2 = (M - 1) - m1
+            acc = 0.0
+            if haskey(pos, m1 + 1)
+                acc += sqrt(float(j * (j + 1) - m1 * (m1 + 1))) * v[pos[m1 + 1]]
+            end
+            if haskey(pos, m1)
+                acc += sqrt(float(j * (j + 1) - m2 * (m2 + 1))) * v[pos[m1]]
+            end
+            w[idx] = acc / sqrt(float(J * (J + 1) - M * (M - 1)))
+        end
+        v = w
+        cur_m1s = next_m1s
+    end
+    return (cur_m1s, v)
+end
+
+function cg_ladder_M0_reorth(j::Int, J_target::Int)
+    # Same ladder lowering, sweeping M = 2j down to 0 across all J' >= J_target simultaneously
+    # and applying two-pass modified Gram-Schmidt against J' > J on each weight subspace W_M.
+    J_max = 2 * j
+    vecs = Dict{Int,Vector{Float64}}()
+    for M in J_max:-1:0
+        m1s_M = collect(min(j, M + j):-1:max(-j, M - j))
+        # Lower existing J' > M from W_{M+1} to W_M
+        if M < J_max
+            m1s_prev = collect(min(j, (M + 1) + j):-1:max(-j, (M + 1) - j))
+            pos = Dict(m1 => idx for (idx, m1) in enumerate(m1s_prev))
+            for Jp in J_max:-1:(M + 1)
+                Jp >= J_target || continue
+                v_prev = vecs[Jp]
+                w = zeros(Float64, length(m1s_M))
+                norm_fac = sqrt(float(Jp * (Jp + 1) - (M + 1) * M))
+                for (idx, m1) in enumerate(m1s_M)
+                    m2 = M - m1
+                    acc = 0.0
+                    if haskey(pos, m1 + 1)
+                        acc += sqrt(float(j * (j + 1) - m1 * (m1 + 1))) * v_prev[pos[m1 + 1]]
+                    end
+                    if haskey(pos, m1)
+                        acc += sqrt(float(j * (j + 1) - m2 * (m2 + 1))) * v_prev[pos[m1]]
+                    end
+                    w[idx] = acc / norm_fac
+                end
+                # Two-pass MGS against all higher J'' > Jp in W_M
+                for _ in 1:2
+                    for Jpp in J_max:-1:(Jp + 1)
+                        q = vecs[Jpp]
+                        w .-= dot(q, w) .* q
+                    end
+                end
+                w ./= norm(w)
+                vecs[Jp] = w
+            end
+        end
+        # Seed new highest weight |M, M> if M >= J_target
+        if M >= J_target
+            v = zeros(Float64, length(m1s_M))
+            v[1] = 1.0
+            for idx in 1:(length(m1s_M) - 1)
+                m1_hi = float(m1s_M[idx]); m1_lo = float(m1s_M[idx + 1])
+                m2_hi = float(M - m1s_M[idx]); m2_lo = float(M - m1s_M[idx + 1])
+                v[idx + 1] = -(sqrt(j * (j + 1) - m2_hi * m2_lo) / sqrt(j * (j + 1) - m1_lo * m1_hi)) * v[idx]
+            end
+            for _ in 1:2
+                for Jpp in J_max:-1:(M + 1)
+                    q = vecs[Jpp]
+                    v .-= dot(q, v) .* q
+                end
+            end
+            v ./= norm(v)
+            if v[1] < 0
+                v .= -v
+            end
+            vecs[M] = v
+        end
+    end
+    return (collect(j:-1:(-j)), vecs[J_target])
+end
+
 function cg_sg_inward_M0(j::Int, J::Int)
     # Three-term recurrence for f(m) = <j, m; j, -m | J, 0> (m = -j .. j):
     # c(m+1) f(m+1) + d(m) f(m) + c(m) f(m-1) = 0,
@@ -249,14 +352,31 @@ function cg_sg_inward_M0(j::Int, J::Int)
     return f[1] # f(0) = <j, 0; j, 0 | J, 0>
 end
 
+# Instability table for plain Float64 ladder on M = 0 column vs exact Rational{BigInt}
+for (jj, JJ) in [(3, 2), (10, 6), (20, 12), (30, 18), (50, 30)]
+    m1s, v_plain = cg_ladder_M0_plain(jj, JJ)
+    v_exact = [cg_racah_float(jj, jj, m1, -m1, JJ, 0) for m1 in m1s]
+    err_plain = maximum(abs.(v_plain .- v_exact))
+    row(@sprintf("plain ladder M=0 (j=%2d, J=%2d)", jj, JJ),
+        @sprintf("max_err=%.2e  ||col||=%.4f", err_plain, norm(v_plain)))
+end
+
 j_big, J_big = 50, 30
+m1s_50, v_plain_50 = cg_ladder_M0_plain(j_big, J_big)
+_, v_reorth_50 = cg_ladder_M0_reorth(j_big, J_big)
+v_exact_50 = [cg_racah_float(j_big, j_big, m1, -m1, J_big, 0) for m1 in m1s_50]
+idx_m0 = findfirst(==(0), m1s_50)
 sgn_ex, sq_ex = cg_racah_exact(j_big, j_big, 0, 0, J_big, 0)
 c_exact = sgn_ex * sqrt(Float64(sq_ex))
 c_naive = cg_racah_naive_f64(j_big, j_big, 0, 0, J_big, 0)
 c_sg = cg_sg_inward_M0(j_big, J_big)
-row("j=50, J=30, m=0: exact Rational{BigInt}", @sprintf("%.12e", c_exact))
-row("j=50, J=30, m=0: Schulten-Gordon inward err", @sprintf("%.3e", abs(c_sg - c_exact)))
-row("j=50, J=30, m=0: naive Float64 Racah err", @sprintf("%.3e (catastrophic cancellation)", abs(c_naive - c_exact)))
+c_plain = v_plain_50[idx_m0]
+c_reorth = v_reorth_50[idx_m0]
+row("j=50, J=30, M=0, m1=m2=0: exact Rational{BigInt}", @sprintf("%.12e", c_exact))
+row("j=50, J=30, M=0, m1=m2=0: plain Float64 ladder", @sprintf("%.6e (err %.2e)", c_plain, abs(c_plain - c_exact)))
+row("j=50, J=30, M=0, m1=m2=0: reorth Float64 ladder", @sprintf("m0_err=%.3e  col_max_err=%.3e", abs(c_reorth - c_exact), maximum(abs.(v_reorth_50 .- v_exact_50))))
+row("j=50, J=30, M=0, m1=m2=0: Schulten-Gordon inward err", @sprintf("%.3e", abs(c_sg - c_exact)))
+row("j=50, J=30, M=0, m1=m2=0: naive Float64 Racah err", @sprintf("%.3e (catastrophic cancellation)", abs(c_naive - c_exact)))
 
 # ---------------------------------------------------------------- §2 Closed forms & multiplicity counting
 sec("2. Closed forms: 1/2 (x) 1/2 = Lambda^2 (+) Sym^2, singlet formula, and mult(V_J)")
@@ -310,24 +430,76 @@ end
 # ---------------------------------------------------------------- §3 Isotypic trace & 6j unitary U
 sec("3. Isotypic d_q-weighted trace identity and 6j recoupling unitary U on L=4 singlet")
 
-# Random reduced blocks on H = V_{1/2}^{(x)4} = 2 V_0 (+) 3 V_1 (+) 1 V_2
-sectors = [(0, 2, 1), (1, 3, 3), (2, 1, 5)] # (j, m_q, d_q)
-S_blocks = [randn(m_q, m_q) for (_, m_q, _) in sectors]
-T_blocks = [randn(m_q, m_q) for (_, m_q, _) in sectors]
+const σx = ComplexF64[0 1; 1 0]
+const σy = ComplexF64[0 -im; im 0]
+const σz = ComplexF64[1 0; 0 -1]
+function site_op4(o, i)
+    m = ones(ComplexF64, 1, 1)
+    for k in 1:4
+        m = kron(m, k == i ? o : Matrix{ComplexF64}(I, 2, 2))
+    end
+    return m
+end
+spin_dot4(i, j) = sum(site_op4(σ / 2, i) * site_op4(σ / 2, j) for σ in (σx, σy, σz))
 
-S_full = zeros(Float64, 16, 16)
-T_full = zeros(Float64, 16, 16)
-offset = 0
-for (idx, (_, m_q, d_q)) in enumerate(sectors)
-    sz = m_q * d_q
-    S_full[(offset + 1):(offset + sz), (offset + 1):(offset + sz)] = kron(S_blocks[idx], Matrix{Float64}(I, d_q, d_q))
-    T_full[(offset + 1):(offset + sz), (offset + 1):(offset + sz)] = kron(T_blocks[idx], Matrix{Float64}(I, d_q, d_q))
-    global offset += sz
+# Build full 16x16 CG isotypic isometries W_q : M_q (x) V_q -> V_{1/2}^{(x)4} via pair tree (12)(34)
+iota_hh = cg_ladder(0.5, 0.5)
+iota_00 = cg_ladder(0.0, 0.0)[0]
+iota_01 = cg_ladder(0.0, 1.0)[2]
+iota_10 = cg_ladder(1.0, 0.0)[2]
+iotas_11 = cg_ladder(1.0, 1.0)
+iota_11 = iotas_11[0]
+
+W0_ch = [kron(iota_hh[0], iota_hh[0]) * iota_00,
+         kron(iota_hh[2], iota_hh[2]) * iotas_11[0]]            # m_0 = 2, d_0 = 1
+W1_ch = [kron(iota_hh[0], iota_hh[2]) * iota_01,
+         kron(iota_hh[2], iota_hh[0]) * iota_10,
+         kron(iota_hh[2], iota_hh[2]) * iotas_11[2]]            # m_1 = 3, d_1 = 3
+W2_ch = [kron(iota_hh[2], iota_hh[2]) * iotas_11[4]]            # m_2 = 1, d_2 = 5
+W_isotypic = [(0, 1, W0_ch), (1, 3, W1_ch), (2, 5, W2_ch)]
+W_all = hcat([hcat(chs...) for (_, _, chs) in W_isotypic]...)
+
+# Build two nontrivial SU(2)-invariant operators S, T directly from 16D spin operators (S is non-Hermitian)
+S12, S23, S34 = spin_dot4(1, 2), spin_dot4(2, 3), spin_dot4(3, 4)
+S13, S14 = spin_dot4(1, 3), spin_dot4(1, 4)
+S_full = 1.3 * S12 - 0.7 * S23 + 0.5 * S34 + 0.4 * S14 + 0.6im * (S12 * S23 - S23 * S12)
+T_full = -0.4 * S12 + 1.1 * S23 + 0.9 * S13 - 0.8 * (S12 * S34) + 0.3 * Matrix{ComplexF64}(I, 16, 16)
+
+ΔS4 = [sum(site_op4(σ / 2, i) for i in 1:4) for σ in (σx, σy, σz)]
+inv_err_ST = maximum(max(norm(S_full * dSa - dSa * S_full), norm(T_full * dSa - dSa * T_full)) for dSa in ΔS4)
+
+# Extract reduced blocks S_q, T_q from the 16D operators via CG isometries and verify Schur's lemma
+S_blocks = Matrix{ComplexF64}[]
+T_blocks = Matrix{ComplexF64}[]
+schur_err = 0.0
+for (idx_q, (_, d_q, chs)) in enumerate(W_isotypic)
+    m_q = length(chs)
+    Wq = hcat(chs...)
+    Sq = zeros(ComplexF64, m_q, m_q)
+    Tq = zeros(ComplexF64, m_q, m_q)
+    for α in 1:m_q, β in 1:m_q
+        Sq[α, β] = tr(chs[α]' * S_full * chs[β]) / d_q
+        Tq[α, β] = tr(chs[α]' * T_full * chs[β]) / d_q
+    end
+    push!(S_blocks, Sq)
+    push!(T_blocks, Tq)
+    Idq = Matrix{ComplexF64}(I, d_q, d_q)
+    global schur_err = max(schur_err,
+                           norm(Wq' * S_full * Wq - kron(Sq, Idq)),
+                           norm(Wq' * T_full * Wq - kron(Tq, Idq)))
+    # Also check cross-sector blocks vanish
+    for (idx_p, (_, _, chs_p)) in enumerate(W_isotypic)
+        idx_p == idx_q && continue
+        Wp = hcat(chs_p...)
+        global schur_err = max(schur_err, norm(Wp' * S_full * Wq), norm(Wp' * T_full * Wq))
+    end
 end
 
-tr_full = tr(S_full' * T_full)
-tr_weighted = sum(d_q * tr(S_blocks[i]' * T_blocks[i]) for (i, (_, _, d_q)) in enumerate(sectors))
-tr_unweighted = sum(tr(S_blocks[i]' * T_blocks[i]) for i in 1:length(sectors))
+tr_full = real(tr(S_full' * T_full))
+tr_weighted = real(sum(d_q * tr(S_blocks[i]' * T_blocks[i]) for (i, (_, d_q, _)) in enumerate(W_isotypic)))
+tr_unweighted = real(sum(tr(S_blocks[i]' * T_blocks[i]) for i in 1:length(W_isotypic)))
+row("16D spin operators: ||W^dag W - I||, inv_err, Schur err",
+    @sprintf("%.2e, %.2e, %.2e", norm(W_all' * W_all - I), inv_err_ST, schur_err))
 row("Tr(S^dag T) full vs sum d_q Tr(S_q^dag T_q)",
     @sprintf("%.10f vs %.10f (err %.2e)", tr_full, tr_weighted, abs(tr_full - tr_weighted)))
 row("unweighted sum Tr(S_q^dag T_q) (mismatch)",
@@ -335,10 +507,6 @@ row("unweighted sum Tr(S_q^dag T_q) (mismatch)",
 
 # Build L=4 total-singlet bases directly from cg_ladder (planar left-to-right order, no leg crossings):
 # 1. Pair tree (12)(34): ((1,2) -> j12, (3,4) -> j34) -> J=0
-iota_hh = cg_ladder(0.5, 0.5)
-iota_00 = cg_ladder(0.0, 0.0)[0]
-iota_11 = cg_ladder(1.0, 1.0)[0]
-
 ss_1234 = kron(iota_hh[0], iota_hh[0]) * iota_00[:, 1]
 tt_1234 = kron(iota_hh[2], iota_hh[2]) * iota_11[:, 1]
 B_1234 = hcat(ss_1234, tt_1234)
@@ -371,17 +539,6 @@ U_rec = B_1234' * B_R
 U_ref = 0.5 * [-1.0 sqrt(3.0); sqrt(3.0) 1.0]
 
 # Compute H_a = B_1234' (S_2 . S_3) B_1234 explicitly
-const σx = ComplexF64[0 1; 1 0]
-const σy = ComplexF64[0 -im; im 0]
-const σz = ComplexF64[1 0; 0 -1]
-function site_op4(o, i)
-    m = ones(ComplexF64, 1, 1)
-    for k in 1:4
-        m = kron(m, k == i ? o : Matrix{ComplexF64}(I, 2, 2))
-    end
-    return m
-end
-S23 = sum(site_op4(σ / 2, 2) * site_op4(σ / 2, 3) for σ in (σx, σy, σz))
 Ha = real(B_1234' * S23 * B_1234)
 Ha_from_U = U_rec * Diagonal([-0.75, 0.25]) * U_rec'
 

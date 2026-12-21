@@ -14,9 +14,16 @@
 (j1=2.5, j2=2.0) dim=30                        oracle=1.22e-15  unit=3.10e-15  intertwine=5.11e-15
 (j1=3.0, j2=3.0) dim=49                        oracle=5.22e-15  unit=1.63e-14  intertwine=2.41e-14
 max across all 7 tensor products               oracle=5.218e-15  unit=1.633e-14  intertwine=2.406e-14
-j=50, J=30, m=0: exact Rational{BigInt}        -1.149856561366e-01
-j=50, J=30, m=0: Schulten-Gordon inward err    2.776e-17
-j=50, J=30, m=0: naive Float64 Racah err       1.463e-08 (catastrophic cancellation)
+plain ladder M=0 (j= 3, J= 2)                  max_err=3.89e-16  ||col||=1.0000
+plain ladder M=0 (j=10, J= 6)                  max_err=5.55e-14  ||col||=1.0000
+plain ladder M=0 (j=20, J=12)                  max_err=7.02e-10  ||col||=1.0000
+plain ladder M=0 (j=30, J=18)                  max_err=1.18e-06  ||col||=1.0000
+plain ladder M=0 (j=50, J=30)                  max_err=7.74e+01  ||col||=225.9327
+j=50, J=30, M=0, m1=m2=0: exact Rational{BigInt} -1.149856561366e-01
+j=50, J=30, M=0, m1=m2=0: plain Float64 ladder -4.908608e+01 (err 4.90e+01)
+j=50, J=30, M=0, m1=m2=0: reorth Float64 ladder m0_err=4.163e-17  col_max_err=1.665e-16
+j=50, J=30, M=0, m1=m2=0: Schulten-Gordon inward err 2.776e-17
+j=50, J=30, M=0, m1=m2=0: naive Float64 Racah err 1.463e-08 (catastrophic cancellation)
 
 ## 2. Closed forms: 1/2 (x) 1/2 = Lambda^2 (+) Sym^2, singlet formula, and mult(V_J)
 
@@ -29,8 +36,9 @@ L=8: {J:m_J} = {0:14, 1:28, 2:20, 3:7, 4:1}    dim=256  End_G=1430  End_T=12870
 
 ## 3. Isotypic d_q-weighted trace identity and 6j recoupling unitary U on L=4 singlet
 
-Tr(S^dag T) full vs sum d_q Tr(S_q^dag T_q)    -4.3828079350 vs -4.3828079350 (err 0.00e+00)
-unweighted sum Tr(S_q^dag T_q) (mismatch)      -1.1313506246 (diff 3.251457)
+16D spin operators: ||W^dag W - I||, inv_err, Schur err 1.49e-15, 3.25e-16, 3.89e-16
+Tr(S^dag T) full vs sum d_q Tr(S_q^dag T_q)    -3.8700000000 vs -3.8700000000 (err 5.77e-15)
+unweighted sum Tr(S_q^dag T_q) (mismatch)      -1.9425000000 (diff 1.927500)
 ||B_(12)(34)^T B_(((12)3)4) - I||              4.578e-16
 6j F-matrix F^{1/2,1/2,1/2}_{1/2}              [[-0.500000, 0.866025], [0.866025, 0.500000]]
 6j unitary U = B_(12)(34)^T B_((1(23))4)       [[-0.500000, 0.866025], [0.866025, 0.500000]]

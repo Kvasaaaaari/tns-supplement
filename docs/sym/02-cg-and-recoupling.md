@@ -140,7 +140,22 @@ $$
 
 In particular, $j = \tfrac{1}{2}$ reproduces $|0,0\rangle = (|\uparrow\downarrow\rangle - |\downarrow\uparrow\rangle)/\sqrt{2}$, and $j = 1$ gives the triplet-triplet singlet $|tt;0\rangle = \frac{1}{\sqrt{3}}(|1,1;1,-1\rangle - |1,0;1,0\rangle + |1,-1;1,1\rangle)$ used throughout sym-04.
 
-**Numerical stability warning.** Textbooks often print Racah's explicit alternating sum of factorials for $C^{J,M}_{j_1,m_1;j_2,m_2}$. While mathematically exact, evaluating that alternating sum directly in `Float64` suffers severe catastrophic cancellation at large $j$ (nla-03): terms of opposite sign exceed the final coefficient by many orders of magnitude. At $j_1 = j_2 = 50, J = 30, M = 0$, naive `Float64` Racah loses eight digits (error $1.46\times 10^{-8}$), whereas exact `Rational{BigInt}` arithmetic or the **Schulten–Gordon (1975)** inward three-term recurrence—integrating inward from the classically forbidden boundaries into the interior to suppress growing solutions—recovers the coefficient to $2.78\times 10^{-17}$ (`checks/output/sym/02-cg-and-recoupling.txt`, §1). Production libraries therefore compute CG tables either in exact rational arithmetic (caching `Float64` square roots) or via inward three-term recurrences, never via floating-point alternating sums.
+**Numerical stability warning (plain ladder vs. Racah vs. inward / re-orthogonalised methods).** Both textbook formulas fail at large $j$ in `Float64`, for different reasons:
+
+1. *Plain `Float64` ladder lowering (9) is accurate only at small $j$.* Because the lowering factor $\sqrt{J'(J'+1) - M(M-1)}$ is strictly larger for $J' > J$ than for $J$, repeated application of $\Delta(S^-)$ amplifies floating-point roundoff components with $J' > J$ exponentially as $M$ descends. Across $(j_1, j_2) \le (3, 3)$ the plain ladder matches an exact `Rational{BigInt}` oracle to $5.22\times 10^{-15}$, and at $j_1 = j_2 = 10, J = 6$ the $M = 0$ column still holds to $5.55\times 10^{-14}$; beyond $j \gtrsim 10$ it loses accuracy rapidly (`checks/output/sym/02-cg-and-recoupling.txt`, §1):
+
+   | $j_1 = j_2$ | $J$ | plain `Float64` ladder $M = 0$ max error | $\| \text{col} \|_2$ (exact $1$) |
+   |---:|---:|---:|---:|
+   | $3$ | $2$ | $3.89\times 10^{-16}$ | $1.0000$ |
+   | $10$ | $6$ | $5.55\times 10^{-14}$ | $1.0000$ |
+   | $20$ | $12$ | $7.02\times 10^{-10}$ | $1.0000$ |
+   | $30$ | $18$ | $1.18\times 10^{-6}$ | $1.0000$ |
+   | $50$ | $30$ | $7.74\times 10^{1}$ | $225.9327$ |
+
+   At the test point $j_1 = j_2 = 50, J = 30, M = 0$ with $m_1 = m_2 = 0$ (exact value $-1.149856561366\times 10^{-1}$), the plain `Float64` ladder returns $-49.09$ (error $4.90\times 10^1$). Re-orthogonalising against all higher $J' > J$ on each weight subspace $W_M$ (two-pass modified Gram–Schmidt) eliminates the growing $J' > J$ contamination and restores the full $M = 0$ column to max error $1.67\times 10^{-16}$ ($4.16\times 10^{-17}$ at $m_1 = m_2 = 0$).
+2. *Naive `Float64` Racah alternating sums suffer catastrophic cancellation (nla-03).* Terms of opposite sign exceed the final coefficient by many orders of magnitude; at the same point $(50, 50; 30, 0)$ with $m_1 = m_2 = 0$, the naive `Float64` Racah sum loses eight digits (error $1.46\times 10^{-8}$).
+
+For large $j$, reliable numerical evaluation therefore uses either exact `Rational{BigInt}` arithmetic (taking `Float64` square roots only at the end), re-orthogonalised ladder lowering against $J' > J$ at each $M$, or the **Schulten–Gordon (1975)** inward three-term recurrence—integrating inward from the classically forbidden boundaries into the interior to suppress growing solutions, which recovers $(50, 50; 30, 0),\, m_1 = m_2 = 0$ to $2.78\times 10^{-17}$. Standard numerical implementations (e.g. Schulten & Gordon 1975; Weichselbaum 2012) favour these stable schemes over floating-point alternating sums or unstabilised high-$j$ lowering.
 
 ## 5. Isotypic decomposition, Schur's lemma, the $d_q$-weighted metric, and $6j$ recoupling
 
@@ -168,7 +183,7 @@ $$
 
 Two immediate numerical-linear-algebra consequences follow from (12):
 
-1. **Singular-value multiplicities (nla-02).** If $T_q = U_q \Sigma_q V_q^*$ is the dense SVD of a reduced block, then $T = \bigoplus_q (U_q \otimes I_{V_q})(\Sigma_q \otimes I_{V_q})(V_q^* \otimes I_{V_q})$ is a valid SVD of the full operator: every singular value $\sigma$ of $T_q$ appears with exact multiplicity $d_q$ in the full singular spectrum of $T$.
+1. **Singular-value multiplicities (nla-02).** If $T_q = U_q \Sigma_q W_q^*$ is the dense SVD of a reduced block, then $T = \bigoplus_q (U_q \otimes I_{V_q})(\Sigma_q \otimes I_{V_q})(W_q^* \otimes I_{V_q})$ is a valid SVD of the full operator: every singular value $\sigma$ of $T_q$ appears with exact multiplicity $d_q$ in the full singular spectrum of $T$.
 2. **The $d_q$-weighted Frobenius inner product.** Taking the full Hilbert–Schmidt inner product of two invariant operators $S, T \in \operatorname{End}_G(H)$ written in the form (12) yields
 
 $$
@@ -227,7 +242,7 @@ $$
 - For bosonic (non-graded) charges, the associator (14) is trivial ($F = 1$): all parenthesised trees coincide.
 - The weighted inner product (13) collapses to the ordinary Euclidean Frobenius product ($G = I$).
 
-That $d_q = 1$ specialisation is audited in full library detail in sym-03 ([[docs/sym/03-abelian-block-sparse.md]]), where blocks are ordinary dense matrices protected by directional flux conservation. What $U(1)$ gives up is protection *inside* each $S^z$ sector: degenerate $SU(2)$ partners sharing the same $S^z$ sit in separate blocks with independent roundoff and can still be sliced by dense SVD (nla-02, §5.1)—the defect closed structurally when the full $d_q > 1$ stack is lifted in sym-04.
+That $d_q = 1$ specialisation is audited in full library detail in sym-03 ([[docs/sym/03-abelian-block-sparse.md]]), where blocks are ordinary dense matrices protected by directional flux conservation. What $U(1)$ gives up is protection *across* $S^z$ sectors: the $2j+1$ degenerate partners of a single $SU(2)$ multiplet carry distinct $S^z$ eigenvalues and therefore sit in separate Abelian blocks with independent roundoff and truncation decisions, so a multiplet can still be sliced apart by dense SVD (nla-02, §5.1)—the defect closed structurally when the full $d_q > 1$ stack is lifted in sym-04.
 
 ## 6. Checks
 
@@ -237,15 +252,15 @@ That $d_q = 1$ specialisation is audited in full library detail in sym-03 ([[doc
 julia --project=checks checks/sym/02-cg-and-recoupling.jl > checks/output/sym/02-cg-and-recoupling.txt 2>&1
 ```
 
-- §1 cross-checks the ladder recurrence (8)–(9) against an independent exact `Rational{BigInt}` Racah-formula oracle across all $7$ tensor products from $(\tfrac{1}{2},\tfrac{1}{2})$ through $(3,3)$: max oracle discrepancy $5.22\times 10^{-15}$, unitarity error $1.63\times 10^{-14}$, and intertwining error $2.41\times 10^{-14}$. At $j_1 = j_2 = 50, J = 30, M = 0$ (exact value $-1.149856561366\times 10^{-1}$), naive `Float64` Racah suffers catastrophic cancellation (error $1.46\times 10^{-8}$), while the Schulten–Gordon inward three-term recurrence achieves $2.78\times 10^{-17}$.
+- §1 cross-checks the ladder recurrence (8)–(9) against an independent exact `Rational{BigInt}` Racah-formula oracle across all $7$ tensor products from $(\tfrac{1}{2},\tfrac{1}{2})$ through $(3,3)$: max oracle discrepancy $5.22\times 10^{-15}$, unitarity error $1.63\times 10^{-14}$, and intertwining error $2.41\times 10^{-14}$. It then tracks plain `Float64` ladder instability on the $M = 0$ column across $(j_1=j_2, J) \in \{(3,2), (10,6), (20,12), (30,18), (50,30)\}$ (max errors $3.89\times 10^{-16}$, $5.55\times 10^{-14}$, $7.02\times 10^{-10}$, $1.18\times 10^{-6}$, $7.74\times 10^{1}$ with column norm $225.9327$). At $j_1 = j_2 = 50, J = 30, M = 0$ with $m_1 = m_2 = 0$ (exact value $-1.149856561366\times 10^{-1}$), plain `Float64` ladder fails completely ($-4.908608\times 10^{1}$, error $4.90\times 10^{1}$) and naive `Float64` Racah loses eight digits ($1.46\times 10^{-8}$), whereas two-pass MGS re-orthogonalised ladder lowering ($4.16\times 10^{-17}$; full column max error $1.67\times 10^{-16}$) and the Schulten–Gordon inward recurrence ($2.78\times 10^{-17}$) both recover full precision.
 - §2 confirms $V_{1/2}\otimes V_{1/2} = \Lambda^2 \oplus \operatorname{Sym}^2$ to $0.000\text{e+00}$, verifies the singlet closed form (10) across $j = 0, \dots, 5$ to $1.11\times 10^{-16}$, and checks the weight-difference multiplicities (7) and operator counts $\dim\operatorname{End}_G$ vs. $\dim\operatorname{End}_T$ for $L = 2, 4, 6, 8$ ($L=4$: $14$ vs. $70$; $L=8$: $1430$ vs. $12870$).
-- §3 verifies the weighted trace identity (13) on random reduced blocks of $V_{1/2}^{\otimes 4} \cong 2V_0 \oplus 3V_1 \oplus V_2$ (`-4.3828079350` exact to $0.00\text{e+00}$, versus unweighted `-1.1313506246`), confirms $\|B_{(12)(34)}^{\mathsf T} B_{(((12)3)4)} - I\| = 4.58\times 10^{-16}$, reproduces the $6j$ matrix $U = F^{1/2,1/2,1/2}_{1/2}$ of (15) to $4.00\times 10^{-16}$, and verifies $H_a = U\operatorname{diag}(-\tfrac{3}{4}, \tfrac{1}{4})U^{\mathsf T}$ (16) to $4.23\times 10^{-16}$.
+- §3 constructs two nontrivial $SU(2)$-invariant operators $S$ (non-Hermitian) and $T$ directly from $16$-dimensional spin operators on $V_{1/2}^{\otimes 4}$, extracts their reduced blocks $S_q, T_q$ via the full $16\times 16$ CG isometries ($\|W^*W - I\| = 1.49\times 10^{-15}$, invariance error $3.25\times 10^{-16}$, Schur block-diagonalisation error $3.89\times 10^{-16}$), and verifies the weighted trace identity (13) (`-3.8700000000` vs. `-3.8700000000`, error $5.77\times 10^{-15}$, versus unweighted `-1.9425000000`, discrepancy $1.927500$). It then confirms $\|B_{(12)(34)}^{\mathsf T} B_{(((12)3)4)} - I\| = 4.58\times 10^{-16}$, reproduces the $6j$ matrix $U = F^{1/2,1/2,1/2}_{1/2}$ of (15) to $4.00\times 10^{-16}$, and verifies $H_a = U\operatorname{diag}(-\tfrac{3}{4}, \tfrac{1}{4})U^{\mathsf T}$ (16) to $4.23\times 10^{-16}$.
 
 ## 7. Summary
 
 - Tensor products of $SU(2)$ irreps decompose unitarily and multiplicity-freely into $\bigoplus_{J=|j_1-j_2|}^{j_1+j_2} V_J$ via isometric splitting/fusion intertwiners $\iota_J, \pi_J = \iota_J^*$ satisfying (3).
 - Multiplicity-freeness leaves a $\prod_J U(1)$ phase gauge fixed uniquely by Condon–Shortley (6) for ordered pairs; groups with outer multiplicity (such as $SU(3)$) widen the gauge to $U(m)$.
-- Multiplicities follow from weight differences $d(J) - d(J+1)$ (7); CG coefficients should be computed via exact rationals or inward recurrences (Schulten–Gordon), never via floating-point alternating Racah sums.
+- Multiplicities follow from weight differences $d(J) - d(J+1)$ (7); the plain `Float64` ladder recurrence (8)–(9) is accurate only at small $j$ ($j \lesssim 10$) and blows up at large $j$ without re-orthogonalisation against $J' > J$, so large-$j$ CG evaluation requires exact rationals, re-orthogonalised lowering, or inward recurrences (Schulten–Gordon) rather than floating-point alternating Racah sums or plain lowering.
 - Schur's lemma gives the reduced-block form $T = \bigoplus_q T_q \otimes I_{V_q}$ (12) and forces the $d_q$-weighted Frobenius inner product $\operatorname{Tr}(S^* T) = \sum_q d_q\operatorname{Tr}_{M_q}(S_q^* T_q)$ (13).
 - Distinct fusion trees are orthonormal bases of $M_q$ linked by unitary $6j$ recoupling matrices (14); on four spins-$\tfrac{1}{2}$ in planar order $(12)(34) \leftrightarrow ((1(23))4)$, this fixes $U = \frac{1}{2}\begin{pmatrix}-1&\sqrt{3}\\\sqrt{3}&1\end{pmatrix}$ and gives $H_a = U\operatorname{diag}(-\tfrac34,\tfrac14)U^{\mathsf T}$ (16).
 - Restricting to the maximal torus $U(1)$ sets $d_q = 1$, giving the Euclidean block-sparse algebra audited in sym-03.

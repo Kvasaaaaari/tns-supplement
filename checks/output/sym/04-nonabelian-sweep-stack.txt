@@ -22,6 +22,8 @@ H_theta(chain) = [[-1.500000, 0.750000], [0.250000, -0.000000]]
 [L4-Htheta-spectrum-chain] [-1.6160254, 0.1160254]
 [L4-unweighted-floor-chain] -1.6513878188659965  ref=-1.6513878188659974  err=8.882e-16
 [L4-|<psi0|GS>|] 0.9999999999999998  err=2.220e-16
+[L4-lanczos-2step-bond] euc(|ss>)=-0.603553  euc(|tt;0>)=-1.040569  euc(min)=-1.059017  weighted_max_err=4.44e-16
+[L4-lanczos-2step-chain] euc(|ss>)=-1.540569  euc(|tt;0>)=-1.810660  euc(min)=-1.901388  weighted_max_err=1.55e-15
 
 ## 2. L=4 bond-2 Schmidt spectrum, storage conventions, truncation, and knapsack
 
@@ -30,7 +32,7 @@ triplet degeneracy spread 5.551e-16
 [L4-sqrt(d)-absorbed-triplet] 0.2588190451025214  ref=0.2588190451025207  err=6.106e-16
 [L4-discarded-maxdim1] 0.0669872981077810  ref=0.0669872981077807  unweighted_wrong=0.0223291
 A^[2] U(1) non-zero CG entries = 6 -> SU(2) reduced scalars = 2 (j=0, j=1)
-knapsack (budget=3 states): sigma-ordered weight 1.5000, optimal weight 2.7075
+knapsack (budget=6 states): sigma-order 1.4400, d*sigma^2-order 1.6100, optimal 1.8300
 
 ## 3. 1-site locking from |ss> (SU(2) & U(1)) and Neel total-spin weights
 
@@ -51,6 +53,9 @@ knapsack (budget=3 states): sigma-ordered weight 1.5000, optimal weight 2.7075
 [L8-centre-j=2-weights d_j sigma^2] [1.505609e-07]
 L=8 multiplet degeneracy spread 3.459e-14  total weight=1.000000000000
 [L8-ranking] by_sigma=[0, 1, 1, 0, 1, 2]  by_sqrt(d)*sigma=[0, 1, 1, 0, 1, 2]  identical=true
+[L8-chi-ratio-full] chi_U1=16  chi_SU2=6  ratio=2.67  disc=0.00e+00
+[L8-chi-ratio-disc<=1e-7] chi_U1=16  chi_SU2=6  ratio=2.67  disc=0.00e+00
+[L8-chi-ratio-disc<=1e-6] chi_U1=8  chi_SU2=4  ratio=2.00  disc=7.22e-07
 
 ## 5. Full-rank bond cost table (n = 1..4) and global ED Catalan ratio
 

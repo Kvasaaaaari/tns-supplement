@@ -27,12 +27,14 @@ j =  2.0 (d =  5): j(j+1) =  6.00              comm=7.16e-16  cas=1.26e-15  cent
 j =  5.0 (d = 11): j(j+1) = 30.00              comm=6.59e-15  cas=6.15e-15  cent=3.18e-14
 max across all 11 irreps (j = 0..5)            comm=6.587e-15  cas=6.153e-15  cent=3.178e-14
 
-## 3. Coproduct Leibniz rule, global SU(2) invariance of H (L=4), and O(3) counterexample
+## 3. Coproduct Leibniz rule, global SU(2) invariance of H (L=4), and O(2) counterexample
 
 Leibniz coproduct central-diff err (h=1e-6)    2.357e-13
 L=4 coproduct homomorphism err                 0.000e+00
 L=4 ||[H, Δ(S^a)]|| (max over a=x,y,z)         0.000e+00
 L=4 ||U(g) H U(g)^dag - H||                    1.208e-15
 L=4 ||U(g) - exp(-i θ·Δ(S))||                  1.617e-15
-L=3 scalar chirality ||[C, Δ(S^a)]||           0.000e+00
-L=3 ||C||_F and ||P(C) - C||_F under O(3) P=-I 0.866025, 1.732051 (exact sqrt(3)/2, sqrt(3))
+L=3 O(2) flip F: ||F^dag F - I||, ||F^2 - I||, ||F U(φ) F^dag - U(-φ)|| 0.000e+00, 0.000e+00, 0.000e+00
+L=3 H=S^z_tot: ||[H, Δ(S^z)]||, ||U(φ) H U(φ)^dag - H|| 0.000e+00, 8.427e-17
+L=3 O(2) ||F H F^dag + H||                     0.000e+00
+L=3 ||H||_F and ||F H F^dag - H||_F            2.449490, 4.898979 (exact sqrt(6), 2*sqrt(6))

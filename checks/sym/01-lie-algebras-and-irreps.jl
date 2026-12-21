@@ -1,5 +1,5 @@
 # sym/01-lie-algebras-and-irreps.jl — executable checks for sym-01
-# (Lie algebras u(1) and su(2), highest-weight irreps V_j, coproduct, Casimir, and O(3) counterexample).
+# (Lie algebras u(1) and su(2), highest-weight irreps V_j, coproduct, Casimir, and O(2) counterexample).
 # Dense LinearAlgebra only; no tensor-network or symmetry library is needed.
 #
 # Run from the vault root:
@@ -128,8 +128,8 @@ end
 row("max across all 11 irreps (j = 0..5)",
     @sprintf("comm=%.3e  cas=%.3e  cent=%.3e", max_irrep_comm, max_casimir_err, max_central_err))
 
-# ---------------------------------------------------------------- §3 Coproduct & O(3)
-sec("3. Coproduct Leibniz rule, global SU(2) invariance of H (L=4), and O(3) counterexample")
+# ---------------------------------------------------------------- §3 Coproduct & O(2)
+sec("3. Coproduct Leibniz rule, global SU(2) invariance of H (L=4), and O(2) counterexample")
 
 # Leibniz rule: d/dt (exp(t X1) (x) exp(t X1))|_{t=0} = X1 (x) I + I (x) X1
 ΔX1 = kron(X[1], Matrix{ComplexF64}(I, 2, 2)) + kron(Matrix{ComplexF64}(I, 2, 2), X[1])
@@ -158,16 +158,27 @@ row("L=4 ||[H, Δ(S^a)]|| (max over a=x,y,z)", @sprintf("%.3e", alg_inv_err))
 row("L=4 ||U(g) H U(g)^dag - H||", @sprintf("%.3e", glob_inv_err))
 row("L=4 ||U(g) - exp(-i θ·Δ(S))||", @sprintf("%.3e", exp_coprod_err))
 
-# Disconnected O(3) counterexample: scalar spin chirality C = S_1 . (S_2 x S_3) on L=3
+# Disconnected O(2) = U(1) (x|) Z_2 counterexample: H = S^z_tot on L=3 spins-1/2
 L3 = 3
-ΔS3 = [sum(site_op(S[a], i, L3) for i in 1:L3) for a in 1:3]
-S_site(a, i) = site_op(S[a], i, L3)
-C_chiral = (S_site(1, 1) * (S_site(2, 2) * S_site(3, 3) - S_site(3, 2) * S_site(2, 3))
-          + S_site(2, 1) * (S_site(3, 2) * S_site(1, 3) - S_site(1, 2) * S_site(3, 3))
-          + S_site(3, 1) * (S_site(1, 2) * S_site(2, 3) - S_site(2, 2) * S_site(1, 3)))
-chiral_su2_err = maximum(norm(comm(C_chiral, ΔS3[a])) for a in 1:3)
-# Improper O(3) inversion P = -I maps S_i -> -S_i, so C_chiral -> (-1)^3 C_chiral = -C_chiral
-C_inverted = -C_chiral
-row("L=3 scalar chirality ||[C, Δ(S^a)]||", @sprintf("%.3e", chiral_su2_err))
-row("L=3 ||C||_F and ||P(C) - C||_F under O(3) P=-I",
-    @sprintf("%.6f, %.6f (exact sqrt(3)/2, sqrt(3))", norm(C_chiral), norm(C_inverted - C_chiral)))
+Sz_tot3 = sum(site_op(S[3], i, L3) for i in 1:L3)
+# Unitary reflection F = (x)_{i=1}^3 (2 S^x_i) = (x)_{i=1}^3 sigma^x_i in O(2) \ SO(2)
+F_flip = foldl(kron, fill(2.0 * S[1], L3))
+φ_test = 0.73
+U_phi = exp(-im * φ_test * Sz_tot3)
+U_mphi = exp(im * φ_test * Sz_tot3)
+
+F_unitary_err = norm(F_flip' * F_flip - I)
+F_invol_err = norm(F_flip * F_flip - I)
+semidirect_err = norm(F_flip * U_phi * F_flip' - U_mphi)
+u1_alg_err = norm(comm(Sz_tot3, Sz_tot3))
+u1_grp_err = norm(U_phi * Sz_tot3 * U_phi' - Sz_tot3)
+H_flipped = F_flip * Sz_tot3 * F_flip'
+flip_sign_err = norm(H_flipped + Sz_tot3)
+
+row("L=3 O(2) flip F: ||F^dag F - I||, ||F^2 - I||, ||F U(φ) F^dag - U(-φ)||",
+    @sprintf("%.3e, %.3e, %.3e", F_unitary_err, F_invol_err, semidirect_err))
+row("L=3 H=S^z_tot: ||[H, Δ(S^z)]||, ||U(φ) H U(φ)^dag - H||",
+    @sprintf("%.3e, %.3e", u1_alg_err, u1_grp_err))
+row("L=3 O(2) ||F H F^dag + H||", @sprintf("%.3e", flip_sign_err))
+row("L=3 ||H||_F and ||F H F^dag - H||_F",
+    @sprintf("%.6f, %.6f (exact sqrt(6), 2*sqrt(6))", norm(Sz_tot3), norm(H_flipped - Sz_tot3)))

@@ -13,7 +13,7 @@ series: "TNs supplement"
 track: "synthesis"
 id: "syn-01"
 aliases: ["syn-01"]
-requires: ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-03", "sym-04", "alg-01", "alg-02", "alg-03"]
+requires: ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-02", "sym-03", "sym-04", "alg-01", "alg-02", "alg-03"]
 ---
 
 *Track Synthesis, syn-01 — What the core tracks add up to. nla-01–nla-05, tn-01–tn-02, sym-01–sym-04, and alg-01–alg-03 analysed one layer at a time; this chapter collects the decisions a user of a tensor-network sweep actually makes: which solver for which local problem, how to order the tolerances, how to write an error budget, which failures are silent, and how to certify a run. It closes with the generic interface card that any client project fills in to attach a case module to the core.*
