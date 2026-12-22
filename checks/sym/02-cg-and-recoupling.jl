@@ -459,11 +459,13 @@ W2_ch = [kron(iota_hh[2], iota_hh[2]) * iotas_11[4]]            # m_2 = 1, d_2 =
 W_isotypic = [(0, 1, W0_ch), (1, 3, W1_ch), (2, 5, W2_ch)]
 W_all = hcat([hcat(chs...) for (_, _, chs) in W_isotypic]...)
 
-# Build two nontrivial SU(2)-invariant operators S, T directly from 16D spin operators (S is non-Hermitian)
+# Build two nontrivial non-Hermitian SU(2)-invariant operators S, T directly from 16D spin operators
+# Note: K = [S12, S23] is anti-Hermitian (K^dag = -K), so real multiples make both S and T genuinely non-Hermitian
 S12, S23, S34 = spin_dot4(1, 2), spin_dot4(2, 3), spin_dot4(3, 4)
 S13, S14 = spin_dot4(1, 3), spin_dot4(1, 4)
-S_full = 1.3 * S12 - 0.7 * S23 + 0.5 * S34 + 0.4 * S14 + 0.6im * (S12 * S23 - S23 * S12)
-T_full = -0.4 * S12 + 1.1 * S23 + 0.9 * S13 - 0.8 * (S12 * S34) + 0.3 * Matrix{ComplexF64}(I, 16, 16)
+K123 = S12 * S23 - S23 * S12
+S_full = 1.3 * S12 - 0.7 * S23 + 0.5 * S34 + 0.4 * S14 + 0.6 * K123
+T_full = -0.4 * S12 + 1.1 * S23 + 0.9 * S13 - 0.8 * (S12 * S34) + 0.3 * Matrix{ComplexF64}(I, 16, 16) + 0.5 * K123
 
 ΔS4 = [sum(site_op4(σ / 2, i) for i in 1:4) for σ in (σx, σy, σz)]
 inv_err_ST = maximum(max(norm(S_full * dSa - dSa * S_full), norm(T_full * dSa - dSa * T_full)) for dSa in ΔS4)
@@ -495,15 +497,20 @@ for (idx_q, (_, d_q, chs)) in enumerate(W_isotypic)
     end
 end
 
+herm_S = norm(S_full - S_full')
+herm_T = norm(T_full - T_full')
 tr_full = real(tr(S_full' * T_full))
+tr_no_adj = real(tr(S_full * T_full))
 tr_weighted = real(sum(d_q * tr(S_blocks[i]' * T_blocks[i]) for (i, (_, d_q, _)) in enumerate(W_isotypic)))
 tr_unweighted = real(sum(tr(S_blocks[i]' * T_blocks[i]) for i in 1:length(W_isotypic)))
 row("16D spin operators: ||W^dag W - I||, inv_err, Schur err",
     @sprintf("%.2e, %.2e, %.2e", norm(W_all' * W_all - I), inv_err_ST, schur_err))
+row("16D non-Hermiticity: ||S - S^dag||, ||T - T^dag||",
+    @sprintf("%.6f, %.6f", herm_S, herm_T))
 row("Tr(S^dag T) full vs sum d_q Tr(S_q^dag T_q)",
     @sprintf("%.10f vs %.10f (err %.2e)", tr_full, tr_weighted, abs(tr_full - tr_weighted)))
-row("unweighted sum Tr(S_q^dag T_q) (mismatch)",
-    @sprintf("%.10f (diff %.6f)", tr_unweighted, abs(tr_full - tr_unweighted)))
+row("unweighted sum Tr(S_q^dag T_q) vs omitted-adjoint Tr(S T)",
+    @sprintf("%.10f (diff %.6f), Tr(S T)=%.10f", tr_unweighted, abs(tr_full - tr_unweighted), tr_no_adj))
 
 # Build L=4 total-singlet bases directly from cg_ladder (planar left-to-right order, no leg crossings):
 # 1. Pair tree (12)(34): ((1,2) -> j12, (3,4) -> j34) -> J=0

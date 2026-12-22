@@ -36,9 +36,10 @@ L=8: {J:m_J} = {0:14, 1:28, 2:20, 3:7, 4:1}    dim=256  End_G=1430  End_T=12870
 
 ## 3. Isotypic d_q-weighted trace identity and 6j recoupling unitary U on L=4 singlet
 
-16D spin operators: ||W^dag W - I||, inv_err, Schur err 1.49e-15, 3.25e-16, 3.89e-16
-Tr(S^dag T) full vs sum d_q Tr(S_q^dag T_q)    -3.8700000000 vs -3.8700000000 (err 5.77e-15)
-unweighted sum Tr(S_q^dag T_q) (mismatch)      -1.9425000000 (diff 1.927500)
+16D spin operators: ||W^dag W - I||, inv_err, Schur err 1.49e-15, 3.55e-16, 4.62e-16
+16D non-Hermiticity: ||S - S^dag||, ||T - T^dag|| 1.469694, 1.224745
+Tr(S^dag T) full vs sum d_q Tr(S_q^dag T_q)    -3.4200000000 vs -3.4200000000 (err 5.33e-15)
+unweighted sum Tr(S_q^dag T_q) vs omitted-adjoint Tr(S T) -1.7175000000 (diff 1.702500), Tr(S T)=-4.3200000000
 ||B_(12)(34)^T B_(((12)3)4) - I||              4.578e-16
 6j F-matrix F^{1/2,1/2,1/2}_{1/2}              [[-0.500000, 0.866025], [0.866025, 0.500000]]
 6j unitary U = B_(12)(34)^T B_((1(23))4)       [[-0.500000, 0.866025], [0.866025, 0.500000]]
