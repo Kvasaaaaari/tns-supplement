@@ -70,6 +70,11 @@
     "archive": {
       "dirs": ["reviews"],
       "invariant3": "historical_record"
+    },
+    "notes": {
+      "dirs": ["notes"],
+      "role": "formal/theoretical study notes outside CI-tracked docs/ tracks",
+      "invariant3": "exempt"
     }
   },
   "case_source_tokens": {

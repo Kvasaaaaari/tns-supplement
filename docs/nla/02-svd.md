@@ -181,9 +181,9 @@ The measurements in `checks/output/nla/02-svd.txt` show both regimes:
 
 | experiment | quantity | value |
 |---|---|---|
-| Weyl, random $E$, $\|E\|_2=10^{-3}$ | $\max_i \lvert\tilde\sigma_i-\sigma_i\rvert$ | $4.08\times10^{-4}$ (ratio 0.41 to the bound) |
-| Wedin, gap $\delta=0.58$, $\|E\|_2=10^{-6}$ | $\sin\Theta(U_2,\tilde U_2)$ | $4.55\times10^{-7}$ ($\le\|E\|/\delta=1.72\times10^{-6}$) |
-| degeneracy, $\sigma_1=\sigma_2=1$, $\|E\|_2=10^{-8}$ | $\max_i \lvert\tilde\sigma_i-\sigma_i\rvert$ | $3.12\times10^{-9}$ |
+| Weyl, random $E$, $\lVert E\rVert_2=10^{-3}$ | $\max_i \lvert\tilde\sigma_i-\sigma_i\rvert$ | $4.08\times10^{-4}$ (ratio 0.41 to the bound) |
+| Wedin, gap $\delta=0.58$, $\lVert E\rVert_2=10^{-6}$ | $\sin\Theta(U_2,\tilde U_2)$ | $4.55\times10^{-7}$ ($\le\lVert E\rVert/\delta=1.72\times10^{-6}$) |
+| degeneracy, $\sigma_1=\sigma_2=1$, $\lVert E\rVert_2=10^{-8}$ | $\max_i \lvert\tilde\sigma_i-\sigma_i\rvert$ | $3.12\times10^{-9}$ |
 | same | angle between $u_1$ and $\tilde u_1$ | $0.167$ rad ($9.6^\circ$) |
 
 At $\sigma_1=\sigma_2=1$, a $10^{-8}$ perturbation shifts the singular values by $3.1\times 10^{-9}$ while rotating the singular vectors by $9.6^\circ$: the truncation error stays well defined even when the truncated basis does not.
@@ -198,7 +198,7 @@ At $\sigma_1=\sigma_2=1$, a $10^{-8}$ perturbation shifts the singular values by
 
 When a truncated rank $k$ cuts *inside* an exact or near-exact degenerate multiplet ($\sigma_k = \sigma_{k+1} = \sigma_{\mathrm{deg}}$, so the Wedin gap $\delta = 0$), two representations of the same state differing only by machine roundoff $\|E\|_2 = O(10^{-16})$ select completely different orthogonal subspaces inside the degenerate block. Because the kept and discarded vectors carry amplitude $\sigma_{\mathrm{deg}}$, the two truncated approximations diverge by $O(\sigma_{\mathrm{deg}}) = O(\sqrt{\texttt{cutoff}})$ even while their global energies match. Measured on a $4\times 4$ matrix with singular values $(1, 10^{-5}, 10^{-5}, 10^{-5})$ under two independent $10^{-16}$ perturbations (`checks/output/nla/02-svd.txt`, §8):
 
-| truncation cut | Frobenius difference $\|A_1 - A_2\|_F$ | mechanism |
+| truncation cut | Frobenius difference $\lVert A_1 - A_2\rVert_F$ | mechanism |
 |---|---:|---|
 | $k = 2$ (slices inside degenerate triplet) | $1.186\times 10^{-5}$ | Wedin gap $\delta = 0$: amplifies $10^{-16} \to O(\sigma_{\mathrm{deg}})$ |
 | $k = 1$ (below triplet, $\delta \approx 1$) | $5.880\times 10^{-16}$ | separated spectral gap |
@@ -264,7 +264,7 @@ Because `cutoff` bounds a squared weight while state error scales with its squar
 
 **Measured.** On a 4-site chain with normalised state $|0000\rangle+\eta|1100\rangle$, the Schmidt values across the first cut are $(1,\eta)/\sqrt{1+\eta^2}$, giving discarded weight $\eta^2/(1+\eta^2)$ and amplitude error $\eta/\sqrt{1+\eta^2}$:
 
-| $\eta$ | reported `truncerr` | measured $\|x-x_{\mathrm{trunc}}\|_2$ | amplitude / $\sqrt{\text{weight}}$ |
+| $\eta$ | reported `truncerr` | measured $\lVert x-x_{\mathrm{trunc}}\rVert_2$ | amplitude / $\sqrt{\text{weight}}$ |
 |---|---|---|---|
 | $10^{-3}$ | $9.99999\times10^{-7}$ | $9.999995\times10^{-4}$ | $1.0000$ |
 | $10^{-5}$ | $1.000000\times10^{-10}$ | $1.000000\times10^{-5}$ | $1.0000$ |

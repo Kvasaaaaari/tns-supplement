@@ -151,10 +151,10 @@ Four error sources enter along this loop:
 
 | # | step | source | scale | measured |
 |---|---|---|---|---|
-| 1 | 2 | environment update / cache | $\varepsilon\|\hat H\|$ roundoff (stale cache is a logic error) | §7 |
+| 1 | 2 | environment update / cache | $\varepsilon\lVert\hat H\rVert$ roundoff (stale cache is a logic error) | §7 |
 | 2 | 3 | local Krylov solve stopped at `tol` after `krylovdim` | absolute `tol` | alg-02 §5: buried below `cutoff` |
 | 3 | 4 | SVD bond retraction (`cutoff`, `maxdim`) | amplitude $\sqrt{\texttt{cutoff}}$, or $\chi$ tail | nla-02 §7; alg-02 §5 |
-| 4 | 1 | gauge drift over sweeps | grows with non-isometry $\|L^*L-I\|, \|RR^*-I\|$ | §2 ($\sim 10^{-15}$ per centre move) |
+| 4 | 1 | gauge drift over sweeps | grows with non-isometry $\lVert L^*L-I\rVert, \lVert RR^*-I\rVert$ | §2 ($\sim 10^{-15}$ per centre move) |
 
 ## 4. Is the local problem better or worse conditioned than the global one?
 
@@ -245,7 +245,7 @@ The open spin-$1/2$ antiferromagnetic Heisenberg chain is a critical $c=1$ $SU(2
 
 Measured ground-state midpoint entropies at `cutoff = 1e-12` (`checks/tn/01-mps-geometry.jl` §4, noting even-$N/2$ cuts $N=4,8,12,16,20$ lie on weak inter-dimer bonds while $N=6,10$ lie on strong dimer bonds) and $N=12$ exact $S^z=0$ Néel trajectory:
 
-| $N$ (gs) | $S_1(N)$ | $S_{1/2}(N)$ | $\tfrac{1}{6}\ln N$ | $\chi_{\mathrm{mid}}$ | | $\tau$ ($N=12$) | $S_1(\tau)$ | $S_{1/2}(\tau)$ | $\chi_{\max}$ | $1-|\langle\psi|\psi_0\rangle|$ |
+| $N$ (gs) | $S_1(N)$ | $S_{1/2}(N)$ | $\tfrac{1}{6}\ln N$ | $\chi_{\mathrm{mid}}$ | | $\tau$ ($N=12$) | $S_1(\tau)$ | $S_{1/2}(\tau)$ | $\chi_{\max}$ | $1-\lvert\langle\psi\vert\psi_0\rangle\rvert$ |
 |---:|---:|---:|---:|---:|:---:|---:|---:|---:|---:|---:|
 | 4 | 0.319 | 0.693 | 0.231 | 4 | | 0.25 | 0.0630 | 0.196 | 5 | $6.14\times 10^{-1}$ |
 | 6 | 0.711 | 0.830 | 0.299 | 8 | | 0.50 | 0.1451 | 0.320 | 8 | $5.02\times 10^{-1}$ |

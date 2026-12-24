@@ -108,7 +108,7 @@ Rewriting $x_k^{\mathrm{GMRES}}=x_0+q_{k-1}(A)r_0$ with $r_0=b-Ax_0\in\mathbb C^
 
 Because FOM also lies in $x_0+\mathcal K_k(A,r_0)$, GMRES is never worse in the 2-norm: $\|r_k^{\mathrm{GMRES}}\|_2\le\|r_k^{\mathrm{FOM}}\|_2$, and GMRES cannot suffer pivot breakdown when $H_k$ is singular. On a random $20\times 20$ right-half-plane system (`checks/nla/05-krylov.jl`, §5):
 
-| $k$ | FOM residual / $\|b\|_2$ | GMRES residual / $\|b\|_2$ |
+| $k$ | FOM residual / $\lVert b\rVert_2$ | GMRES residual / $\lVert b\rVert_2$ |
 |----:|-----------------------:|-------------------------:|
 | 3 | $2.87\times 10^{-1}$ | $2.53\times 10^{-1}$ |
 | 5 | $1.54\times 10^{-1}$ | $1.17\times 10^{-1}$ |
@@ -223,7 +223,7 @@ When $A$ is Hermitian positive definite (HPD), FOM (3) solves $T_k y=\beta e_1$ 
 
 Equation (10) is the *only* place in this review where a Krylov rate depends on $\kappa$ alone, and even here it is loose when eigenvalues cluster. Measured on $200\times 200$ SPD matrices with log-spaced spectra (`checks/nla/05-krylov.jl`, §3):
 
-| $\kappa$ | iterations to $\|r\|/\|b\|<10^{-10}$ | bound (10) at that $k$ | realized $A$-norm error |
+| $\kappa$ | iterations to $\lVert r\rVert/\lVert b\rVert<10^{-10}$ | bound (10) at that $k$ | realized $A$-norm error |
 |---------:|-------------------------------------:|----------------------:|------------------------:|
 | $10^2$ | $95$ | $1.05\times 10^{-8}$ | $2.17\times 10^{-10}$ |
 | $10^4$ | $534$ | $4.60\times 10^{-5}$ | $1.19\times 10^{-9}$ |
@@ -251,15 +251,15 @@ Side by side:
 | method | matvecs/step | storage | recurrence | optimality criterion |
 |---|---:|---|---|---|
 | FOM | $1$ | $V_k, H_k$ ($O(kn)$) | long (Hessenberg) | Galerkin (3) |
-| GMRES | $1$ | $V_k, \bar H_k$ ($O(kn)$) | long, restarted | $\min \|r_k\|_2$ (4) |
-| MINRES | $1$ | $5$ vectors ($O(n)$) | short (Hermitian) | $\min \|r_k\|_2$ on $T_k$ |
-| CG | $1$ | $4$ vectors ($O(n)$) | short (HPD) | $\min \|x_k-x\|_A$ (9) |
+| GMRES | $1$ | $V_k, \bar H_k$ ($O(kn)$) | long, restarted | $\min \lVert r_k\rVert_2$ (4) |
+| MINRES | $1$ | $5$ vectors ($O(n)$) | short (Hermitian) | $\min \lVert r_k\rVert_2$ on $T_k$ |
+| CG | $1$ | $4$ vectors ($O(n)$) | short (HPD) | $\min \lVert x_k-x\rVert_A$ (9) |
 
 ## 5. Finite precision: residual drift and MGS-GMRES backward stability
 
 In floating point, CG loses global orthogonality among $r_j$ after $O(\sqrt{\kappa})$ steps and its recursive residual $r_k$ decouples from the true residual $b-Ax_k$. Even in exact arithmetic, CG minimises the *$A$-norm error* (9) rather than the Euclidean residual norm $\|r_k\|_2$, which can rise transiently between steps; in floating point at $\kappa=10^{10}$, finite-precision stagnation and orthogonality loss prevent the solve from ever reaching machine residual (`checks/output/nla/05-krylov.txt`, §4):
 
-| case & iter $k$ | recursive $\|r_k\|/\|b\|$ | true $\|b-Ax_k\|/\|b\|$ | $A$-norm error |
+| case & iter $k$ | recursive $\lVert r_k\rVert/\lVert b\rVert$ | true $\lVert b-Ax_k\rVert/\lVert b\rVert$ | $A$-norm error |
 |---:|---:|---:|---:|
 | $\kappa=10^{4}$, $400$ | $1.57\times 10^{-13}$ | $1.56\times 10^{-13}$ | $3.14\times 10^{-12}$ |
 | $\kappa=10^{4}$, $800$ | $4.98\times 10^{-33}$ | $1.15\times 10^{-15}$ | $6.62\times 10^{-15}$ |
@@ -279,7 +279,7 @@ Since Householder orthogonalisation costs more storage/work in inner loops, prac
 
 Measuring single-pass MGS-GMRES (no reorthogonalisation) on a $50\times 50$ matrix with $\kappa_2=10^{14}$ and unit random $b$ (`checks/output/nla/05-krylov.txt`, §9):
 
-| $k$ | orthogonality loss $\|V_k^{*}V_k-I_k\|_2$ | recursive $|\gamma_{k+1}|/\|b\|$ | true $\|b-Ax_k\|/\|b\|$ | backward error $\eta(x_k)$ |
+| $k$ | orthogonality loss $\lVert V_k^{*}V_k-I_k\rVert_2$ | recursive $\lvert\gamma_{k+1}\rvert/\lVert b\rVert$ | true $\lVert b-Ax_k\rVert/\lVert b\rVert$ | backward error $\eta(x_k)$ |
 |---:|---:|---:|---:|---:|
 | $10$ | $8.02\times 10^{-14}$ | $7.61\times 10^{-1}$ | $7.61\times 10^{-1}$ | $6.71\times 10^{-4}$ |
 | $30$ | $1.30\times 10^{-8}$ | $4.28\times 10^{-1}$ | $4.28\times 10^{-1}$ | $9.80\times 10^{-10}$ |
@@ -368,12 +368,12 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029. Reproduce first:
 
 | claim | check |
 |---|---|
-| Arnoldi $\bar H_k$ and orthogonality on $8\times 8$ non-normal | $\|V'V-I\|=5.49\times 10^{-16}$, residual $9.16\times 10^{-16}$ (§1) |
-| $3\times 3$ non-normal $\bar H_2$ & symmetrised $T_3$ | $\bar H_{:,2}=[0.0, 2.6, 0.2]$, $|T_{13}|=0.0$ (§7) |
+| Arnoldi $\bar H_k$ and orthogonality on $8\times 8$ non-normal | $\lVert V'V-I\rVert=5.49\times 10^{-16}$, residual $9.16\times 10^{-16}$ (§1) |
+| $3\times 3$ non-normal $\bar H_2$ & symmetrised $T_3$ | $\bar H_{:,2}=[0.0, 2.6, 0.2]$, $\lvert T_{13}\rvert=0.0$ (§7) |
 | 4-level $\{0,1,5,10\}$ Gauss–Christoffel $\exp(-z)$ | rel. error $1.29\times 10^{-15}$ at $k=4$ (§8) |
 | CG Chebyshev bound vs. realized ($\kappa=10^2, 10^4$) | $95$ iters ($2.17\times 10^{-10}$), $534$ iters ($1.19\times 10^{-9}$) (§3) |
 | CG recursive vs. true residual drift ($\kappa=10^4, 10^{10}$) | $4.98\times 10^{-33}$ vs. $1.15\times 10^{-15}$ at iter $800$ (§4) |
-| MGS-GMRES without reorth ($\kappa=10^{14}$, $n=50$) | $\|V'V-I\|=1.00$, rec $4.12\times 10^{-6}$ vs. true $3.48\times 10^{-4}$, $\eta=4.59\times 10^{-17}$ (§9) |
+| MGS-GMRES without reorth ($\kappa=10^{14}$, $n=50$) | $\lVert V'V-I\rVert=1.00$, rec $4.12\times 10^{-6}$ vs. true $3.48\times 10^{-4}$, $\eta=4.59\times 10^{-17}$ (§9) |
 | `KrylovKit.linsolve` on $\operatorname{diag}(1,-1)$ | `isposdef=true` $\to$ `NaN`; `ishermitian=true` $\to$ $0.0$ (§6) |
 
 ## 10. Summary

@@ -144,7 +144,7 @@ In particular, $j = \tfrac{1}{2}$ reproduces $|0,0\rangle = (|\uparrow\downarrow
 
 1. *Plain `Float64` ladder lowering (9) is accurate only at small $j$.* Because the lowering factor $\sqrt{J'(J'+1) - M(M-1)}$ is strictly larger for $J' > J$ than for $J$, repeated application of $\Delta(S^-)$ amplifies floating-point roundoff components with $J' > J$ exponentially as $M$ descends. Across the $7$ sampled tensor products up to $(3, 3)$ the plain ladder matches an exact `Rational{BigInt}` oracle to $5.22\times 10^{-15}$, and at $j_1 = j_2 = 10, J = 6$ the $M = 0$ column still holds to $5.55\times 10^{-14}$; beyond $j \gtrsim 10$ it loses accuracy rapidly (`checks/output/sym/02-cg-and-recoupling.txt`, §1):
 
-   | $j_1 = j_2$ | $J$ | plain `Float64` ladder $M = 0$ max error | $\| \text{col} \|_2$ (exact $1$) |
+   | $j_1 = j_2$ | $J$ | plain `Float64` ladder $M = 0$ max error | $\lVert \text{col} \rVert_2$ (exact $1$) |
    |---:|---:|---:|---:|
    | $3$ | $2$ | $3.89\times 10^{-16}$ | $1.0000$ |
    | $10$ | $6$ | $5.55\times 10^{-14}$ | $1.0000$ |

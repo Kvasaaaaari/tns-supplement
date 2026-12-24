@@ -53,7 +53,7 @@ with $E = R(\psi)$. Equation (1) is the eigenvalue analogue of the projected lin
 
 At first sight, the `ITensorMPS.dmrg` defaults look mismatched: `eigsolve_tol = 1e-14` asks for near-machine accuracy while `eigsolve_krylovdim = 3, eigsolve_maxiter = 1` caps each bond solve at three unrestarted Lanczos vectors. Measured on the 10-site open Heisenberg chain (`maxdim = 64`, `nsweeps = 8`, `cutoff = 1e-12`) against a dense `KrylovKit.eigsolve` reference at `tol = 1e-13` (`checks/alg/01-dmrg-eigensolvers.jl` §2):
 
-| `eigsolve_krylovdim` | `eigsolve_maxiter` | energy | error $|E - E_{\mathrm{exact}}|$ |
+| `eigsolve_krylovdim` | `eigsolve_maxiter` | energy | error $\lvert E - E_{\mathrm{exact}}\rvert$ |
 |---:|---:|---:|---:|
 | 3 | 1 | $-4.258035207$ | `5.63e-12` |
 | 3 | 2 | $-4.258035207$ | `5.63e-12` |
@@ -115,7 +115,7 @@ $$
 
 computed by exact MPO apply (`apply(H, ψ; alg="naive", truncate=false)`), `directsum` subtraction, and orthogonalisation before taking the Frobenius norm (`checks/alg/01-dmrg-eigensolvers.jl` §3). Its roundoff floor is $O(\varepsilon_{\mathrm{mach}}\|\hat H\|_2)$, lower than (4) by $1/\sqrt{\varepsilon_{\mathrm{mach}}} \approx 6.7\times 10^7$:
 
-| $N$ | `maxdim, cutoff` | $E$ | $|E - E_{\mathrm{exact}}|$ | variance $\sigma_H^2$ | $\sqrt{\sigma_H^2}$ | direct residual $\|\hat H\psi - E\psi\|_2$ |
+| $N$ | `maxdim, cutoff` | $E$ | $\lvert E - E_{\mathrm{exact}}\rvert$ | variance $\sigma_H^2$ | $\sqrt{\sigma_H^2}$ | direct residual $\lVert\hat H\psi - E\psi\rVert_2$ |
 |---:|---|---:|---:|---:|---:|---:|
 | 8 | `8, 1e-6` | $-3.37492983$ | `2.77e-6` | `1.07e-5` | `3.27e-3` | `3.27e-3` |
 | 8 | `32, 1e-10` | $-3.37493260$ | `6.22e-15` | `1.78e-15` | `4.21e-8` | `2.16e-8` |
@@ -139,7 +139,7 @@ $$
 \tag{6}
 $$
 
-| $N$ | $\dim(S^z=0)$ | $E_{\mathrm{ref}}$ (Lanczos) | $E_{\mathrm{DMRG}}$ (`maxdim=64`) | $|E_{\mathrm{DMRG}} - E_{\mathrm{ref}}|$ | $E_{\mathrm{DMRG}}/N$ | gap $\lambda_2-\lambda_1$ | $\Delta E$ | $\kappa_2(\Delta\tau=1)$ | $\kappa_2(\Delta\tau=10)$ | final $\chi$ |
+| $N$ | $\dim(S^z=0)$ | $E_{\mathrm{ref}}$ (Lanczos) | $E_{\mathrm{DMRG}}$ (`maxdim=64`) | $\lvert E_{\mathrm{DMRG}} - E_{\mathrm{ref}}\rvert$ | $E_{\mathrm{DMRG}}/N$ | gap $\lambda_2-\lambda_1$ | $\Delta E$ | $\kappa_2(\Delta\tau=1)$ | $\kappa_2(\Delta\tau=10)$ | final $\chi$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 16 | $12\,870$ | $-6.91173715$ | $-6.91173715$ | `1.69e-11` | $-0.431984$ | `0.219277` | `10.6617` | `6.33` | `54.31` | 43 |
 | 20 | $184\,756$ | $-8.68247333$ | $-8.68247333$ | `3.20e-11` | $-0.434124$ | `0.180095` | `13.4325` | `7.72` | `68.16` | 52 |

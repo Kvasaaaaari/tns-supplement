@@ -135,7 +135,7 @@ Let $Ax=b$ and $(A+\delta A)\hat x=b+\delta b$. Subtracting $Ax=b$ gives $A(\hat
 
 The bound (5) is sharp: for every $\kappa_2$ there are $A$, $b$, $\delta b$ attaining equality, with $\delta b$ aligned along the left singular vector $u_n$ of smallest singular value (nla-02). Measured for Hilbert matrices with $\|\delta b\|_2/\|b\|_2=10^{-10}$:
 
-| $n$ | $\|\delta x\|_2/\|x\|_2$ | bound $\kappa_2\|\delta b\|_2/\|b\|_2$ |
+| $n$ | $\lVert\delta x\rVert_2/\lVert x\rVert_2$ | bound $\kappa_2\lVert\delta b\rVert_2/\lVert b\rVert_2$ |
 |---|---|---|
 | 4 | $5.51\times10^{-7}$ | $1.55\times10^{-6}$ |
 | 6 | $4.75\times10^{-4}$ | $1.50\times10^{-3}$ |
@@ -178,7 +178,7 @@ Equation (8) separates the algorithm's job ($\eta$ small, independent of $\kappa
 
 **Computed.** Hilbert $n=10$ ($\kappa_2=1.60\times10^{13}$), $x=(1,\dots,1)^{\mathsf T}$:
 
-| method | $\|\hat x-x\|_2/\|x\|_2$ | $\|r\|_2/\|b\|_2$ | $\eta_{\mathrm{cw}}$ |
+| method | $\lVert\hat x-x\rVert_2/\lVert x\rVert_2$ | $\lVert r\rVert_2/\lVert b\rVert_2$ | $\eta_{\mathrm{cw}}$ |
 |---|---|---|---|
 | LU with partial pivoting | $2.07\times10^{-4}$ | $7.5\times10^{-17}$ | $1.1\times10^{-16}$ |
 | Householder QR | $1.58\times10^{-3}$ | $3.8\times10^{-16}$ | $2.9\times10^{-16}$ |
@@ -217,8 +217,8 @@ Reading solver logs requires distinguishing three tolerance parameters that live
 
 | parameter | quantity constrained | scaling under rescaling $b\mapsto\alpha b$ or truncation |
 |---|---|---|
-| absolute `tol` | residual norm $\|b-A\hat x\|_2\le\texttt{tol}$ | scales linearly with $\|b\|_2$ (unscaled) |
-| relative `rtol` | relative residual $\|b-A\hat x\|_2\le\texttt{rtol}\,\|b\|_2$ | invariant under scaling of $b$; forward error $\le\kappa\,\texttt{rtol}$ |
+| absolute `tol` | residual norm $\lVert b-A\hat x\rVert_2\le\texttt{tol}$ | scales linearly with $\lVert b\rVert_2$ (unscaled) |
+| relative `rtol` | relative residual $\lVert b-A\hat x\rVert_2\le\texttt{rtol}\,\lVert b\rVert_2$ | invariant under scaling of $b$; forward error $\le\kappa\,\texttt{rtol}$ |
 | weight `cutoff` | discarded squared weight $\sum_{i>k}\sigma_i^2/\sum_i\sigma_i^2\le\texttt{cutoff}$ | state amplitude error $\le\sqrt{\texttt{cutoff}}$ (nla-02, Eq. (11)) |
 
 In `KrylovKit 0.10.4`, `tol` bounds the absolute residual $\|b-A\hat x\|_2$, overriding any `rtol` default unless the caller scales `tol` by $\|b\|_2$. Conversely, `ITensors`'s SVD `cutoff` (`truncate_spectrum.jl:29-106`, nla-02) bounds a *relative squared weight*, so `cutoff = 1e-10` admits a relative amplitude error up to $10^{-5}$.
@@ -253,17 +253,17 @@ Because taking the square root halves the available digits, double precision ($\
 
 | quantity | value |
 |---|---|
-| $\|b-A\hat x\|_2$ direct | $9.78\times10^{-4}$ |
+| $\lVert b-A\hat x\rVert_2$ direct | $9.78\times10^{-4}$ |
 | energy form in `Float64` | $0.0$ |
 | energy form in `BigFloat` | $9.78\times10^{-4}$ |
-| $\sqrt{\varepsilon_{\mathrm{mach}}}\,\|b\|_2$ | $2.43\times10^{-2}$ |
+| $\sqrt{\varepsilon_{\mathrm{mach}}}\,\lVert b\rVert_2$ | $2.43\times10^{-2}$ |
 
 Second, directly on the $N=4$ shifted Heisenberg operator $A=I+0.1(H-E_0I)$ ($\Delta\tau=0.2$, right-hand side $b=\mathbf 1/4$, `checks/output/nla/03-conditioning.txt`, §8, with floor $\sqrt{\varepsilon_{\mathrm{mach}}}\|b\|_2=1.49\times10^{-8}$):
 
-| state $\hat x$ | direct $\|b-A\hat x\|_2$ | `Float64` energy form | `BigFloat` energy form |
+| state $\hat x$ | direct $\lVert b-A\hat x\rVert_2$ | `Float64` energy form | `BigFloat` energy form |
 |---|---|---|---|
 | direct solve $\hat x=A\backslash b$ | $2.78\times10^{-17}$ | $0.0$ | $7.24\times10^{-17}$ |
-| perturbed $\hat x=x+10^{-9}\xi/\|\xi\|_2$ | $1.13\times10^{-9}$ | $0.0$ | $1.13\times10^{-9}$ |
+| perturbed $\hat x=x+10^{-9}\xi/\lVert\xi\rVert_2$ | $1.13\times10^{-9}$ | $0.0$ | $1.13\times10^{-9}$ |
 
 In both experiments the `Float64` energy form returns `0.0` even when the true residual is $9.78\times10^{-4}$ or $1.13\times10^{-9}$, because subtraction below the floor (11) wipes out every significant digit. Avoiding this trap requires forming the residual vector directly as $r=b-A\hat x$ before taking norms (or using extended precision when only scalar inner products exist), and recording how every reported variance or residual was evaluated. alg-02 and alg-01 revisit this exact trap in DMRG variance and eigensolver residual checks.
 
@@ -304,7 +304,7 @@ For normal matrices, $\Lambda_\varepsilon(A)$ is exactly the closed $\varepsilon
 
 **Computed (`checks/output/nla/03-conditioning.txt`, §9).** Probing at $z=1+0.2i$ (distance $0.2$ from eigenvalue $1$, so normal resolvent norm $1/0.2=5$) under perturbation scale $\varepsilon=10^{-4}$ (both a structured lower-left corner perturbation $E=\varepsilon e_n e_1^{\mathsf T}$ and the maximum over 20 random perturbations with $\|E\|_2=\varepsilon$):
 
-| matrix | spectrum $\sigma(A)$ | $\|(zI-A)^{-1}\|_2$ at $1+0.2i$ | corner $\Delta\lambda$ ($\varepsilon=10^{-4}$) | max random $\Delta\lambda$ |
+| matrix | spectrum $\sigma(A)$ | $\lVert(zI-A)^{-1}\rVert_2$ at $1+0.2i$ | corner $\Delta\lambda$ ($\varepsilon=10^{-4}$) | max random $\Delta\lambda$ |
 |---|---|---|---|---|
 | normal $D_8=\operatorname{diag}(1,\dots,8)$ | $\{1,\dots,8\}$ | $5.00$ | $0.0$ | $5.60\times10^{-5}\le\varepsilon$ |
 | $2\times2$ shear $B_2=\begin{bmatrix}1&10\\0&1\end{bmatrix}$ | $\{1\}$ | $250.1$ | $3.16\times10^{-2}$ | $2.86\times10^{-2}$ |

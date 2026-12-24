@@ -131,7 +131,7 @@ For a nontrivial $n=16$ test of the shifted family (nla-01, Eq. (33)), treat the
 |---|---|---|
 | $k=6$ interlacing $\lambda_i\le\theta_i\le\lambda_{i+10}$ | $0$ violations ($\theta_1=5.9063\in[1.0,11.3657]$) | Eq. (7) |
 | isometric compression $\kappa_2(V_6^*A_4V_6)$ | $2.0887$ | $\le\kappa_2(A_4)=12.8301$ (ratio $0.1628$) |
-| non-isometric $\kappa_2(W_6^*A_4W_6)$ vs. pencil | $1.381\times 10^6$ (naive $\kappa$) | pencil $\max|\theta_{\mathrm{pencil}}-\theta|=7.11\times 10^{-15}$ |
+| non-isometric $\kappa_2(W_6^*A_4W_6)$ vs. pencil | $1.381\times 10^6$ (naive $\kappa$) | pencil $\max\lvert\theta_{\mathrm{pencil}}-\theta\rvert=7.11\times 10^{-15}$ |
 
 **Symmetry sectors and degeneracy under perturbation.** If a Hermitian operator $A$ commutes with another Hermitian operator $Q_{\mathrm{sym}}$ ($[A,Q_{\mathrm{sym}}]=0$, such as total magnetisation $\hat S^z$ in spin chains), $A$ block-diagonalises across the eigenspaces (symmetry sectors) of $Q_{\mathrm{sym}}$. Restricting a solve to one sector eliminates couplings to all other sectors and can remove near-degeneracies *between* distinct sectors. Inside a *single* degenerate sector, however, no perturbation gap protects individual eigenvectors: perturbing (2) by $tE$ with $E=e_1e_3^{\mathsf T}+e_3e_1^{\mathsf T}$ splits the degenerate pair at $\lambda=1$ into $1\mp t/\sqrt2$ (total split $\sqrt2\,t$):
 
@@ -181,10 +181,10 @@ Inequality (11) is the *a posteriori* eigenvalue certificate printed by iterativ
 | quantity | value |
 |---|---|
 | Ritz values $\theta_1,\theta_2$ | $1.0000653,\ 2.0004921$ |
-| residual norm $\|R_{\mathrm{res}}\|_2$ | $3.417\times10^{-2}$ |
+| residual norm $\lVert R_{\mathrm{res}}\rVert_2$ | $3.417\times10^{-2}$ |
 | $\max_j \operatorname{dist}(\theta_j,\sigma(A))$ | $4.92\times10^{-4}$ |
 | $\sin\Theta(\mathcal V,\operatorname{span}\{u_1,u_2\})$ | $1.637\times10^{-2}$ |
-| Davis–Kahan bound $\|R_{\mathrm{res}}\|_2/\delta$, $\delta = \lambda_3 - \theta_2 = 0.9995$ | $3.419\times10^{-2}$ |
+| Davis–Kahan bound $\lVert R_{\mathrm{res}}\rVert_2/\delta$, $\delta = \lambda_3 - \theta_2 = 0.9995$ | $3.419\times10^{-2}$ |
 
 Consistent with §2 Corollary 3, the eigenvalue error ($4.92\times 10^{-4}$) is quadratic in the $O(10^{-2})$ subspace perturbation, while $\sin\Theta$ ($1.637\times10^{-2}$) is linear and stays within a factor of $2.1$ below the rigorous Davis–Kahan bound $\|R_{\mathrm{res}}\|_2/\delta = 3.419\times10^{-2}$.
 
@@ -326,10 +326,10 @@ Julia 1.13.2, BLAS 4 threads, seed 20261029. Reproduce first:
 
 | claim | check |
 |---|---|
-| $\|U^{*}U-I\|_2$ and residual for (2) | $3.20\times10^{-16}$, $5.66\times10^{-16}$ (§1) |
+| $\lVert U^{*}U-I\rVert_2$ and residual for (2) | $3.20\times10^{-16}$, $5.66\times10^{-16}$ (§1) |
 | Rayleigh quotient stays in $[1,3]$ | $0$ violations in 5000 samples (§1) |
 | interlacing chains for (2) | $1\le1\le1.0000000000000004\le3\le3$ and $\le2\le3$ (§2) |
-| Ritz eigenvalue error vs. $\|R_{\mathrm{res}}\|_2$ | $4.92\times10^{-4}$ vs. $3.42\times10^{-2}$ (§3) |
+| Ritz eigenvalue error vs. $\lVert R_{\mathrm{res}}\rVert_2$ | $4.92\times10^{-4}$ vs. $3.42\times10^{-2}$ (§3) |
 | Céa equality | relative difference $0.0$ (§3) |
 | $N=4$ Heisenberg ($k=6$): interlacing & $\kappa_2(V^*A_4V)\le\kappa_2(A_4)$ | $0$ violations; $\kappa_2=2.09\le 12.83$ vs. $1.381\times 10^{6}$ non-isometric (§5) |
 | power vs. shift-and-invert on $H_4$ | $5.61\times 10^{-3}$ (step 20) vs. $9.44\times 10^{-10}$ (step 6) (§5) |

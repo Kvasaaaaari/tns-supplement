@@ -4,7 +4,7 @@ A standalone Obsidian supplement on the numerical linear algebra behind tensor-n
 
 The vault is organised into six **namespaced tracks** across two layers (`checks/vault-config.json`). Five **core** tracks (`nla`, `sym`, `tn`, `alg`, `synthesis`) are project-agnostic and organised around generic local-problem classes (E, L+, L±, L~, X). **Case modules** under `docs/cases/` apply the core to one client project each; Case A (`case-a-01`–`case-a-03`) covers the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md). Case docs cite the core; the core does not cite cases.
 
-See [reviews/restructure-plan.md](reviews/restructure-plan.md) and [reviews/gate-log.md](reviews/gate-log.md) for the restructure architecture and Gate 1 sign-off.
+See [reviews/restructure-plan.md](reviews/restructure-plan.md) and [reviews/gate-log.md](reviews/gate-log.md) for the restructure architecture, Gate 1 sign-off, and Gate 2 SR pass (2026-12-24).
 
 ## Start here
 
@@ -87,6 +87,10 @@ The Case A code under review is at [`/Users/kvasaari/Documents/code_projects/ima
 - [docs/telum_migration.md](../imaginary_time_evo/docs/telum_migration.md) — planned non-Abelian `Telum.jl` migration specification.
 
 Pinned versions: ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, Julia 1.13.2.
+
+## Formal study notes
+
+- **[notes/atg/00-index.md](notes/atg/00-index.md)** — ATG reading notes (`01`–`08`, archived `plan-order3-probes.md`, and 6 standalone Python/Julia verification scripts under `notes/atg/scripts/`), kept outside the CI-tracked `docs/` tracks. Covers the foundational core (preprints 01–03 and 14) of Arithmetic Tensor Geometry through a tensor-network and asymptotic-spectrum lens, with an explicit epistemic-boundary warning.
 
 ## Conventions & Verification
 

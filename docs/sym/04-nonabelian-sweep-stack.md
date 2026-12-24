@@ -51,7 +51,7 @@ For tensors with more than two legs, (1) is applied after choosing a fusion tree
 | layer | Abelian $U(1)$ (sym-03) | non-Abelian $SU(2)$ (this chapter) |
 |---|---|---|
 | irrep dimension $d_q$ | $d_m = 1$ for every $m \in \tfrac12\mathbb Z$ | $d_j = 2j + 1$ ($j \in \tfrac12\mathbb Z_{\ge 0}$) |
-| fusion rule | additive $m_1 + m_2 = M$ (unique) | triangle rule $|j_1 - j_2| \le J \le j_1 + j_2$ (branching) |
+| fusion rule | additive $m_1 + m_2 = M$ (unique) | triangle rule $\lvert j_1 - j_2\rvert \le J \le j_1 + j_2$ (branching) |
 | multi-leg basis | independent of leg grouping ($F = 1$ for bosons) | fusion tree required; basis changes via $6j$/$9j$ symbols |
 | Wigner–Eckart block | scalar charge-conserving dense block | reduced tensor $T_q$ tensored with CG structural tree |
 | reduced inner product | plain Euclidean ($G = I$) | $d_q$-weighted trace (3); $G = \bigoplus_q d_q I_{m_q^2}$ (4) |
@@ -75,13 +75,13 @@ To keep §§1–7 anchored to exact numbers rather than qualitative slogans, eve
 | `[L4-E0]` | exact ground energy $E_0$ (full chain) | $-\tfrac34 - \tfrac{\sqrt{3}}{2}$ | $-1.6160254$ |
 | `[L4-Htheta-spectrum-chain]` | spectrum of $H_{\theta,\mathrm{chain}} = G^{-1/2}H_{\mathrm{full}}G^{1/2}$ | $\{-\tfrac34 - \tfrac{\sqrt3}{2},\; -\tfrac34 + \tfrac{\sqrt3}{2}\}$ | $[-1.6160254,\, 0.1160254]$ |
 | `[L4-unweighted-floor-chain]` | $\lambda_{\min}\!\bigl(\tfrac12(H_{\theta,\mathrm{chain}} + H_{\theta,\mathrm{chain}}^{\mathsf T})\bigr)$ | $-\frac{3+\sqrt{13}}{4}$ | $-1.6513878$ |
-| `[L4-\|<psi0\|GS>\|]` | exact ground state $|\psi_0\rangle$ | $\cos(\tfrac{\pi}{12})|ss\rangle - \sin(\tfrac{\pi}{12})|tt;0\rangle$ | overlap $1.0000000$ |
+| `[L4-\|<psi0\|GS>\|]` | exact ground state $\lvert\psi_0\rangle$ | $\cos(\tfrac{\pi}{12})\lvert ss\rangle - \sin(\tfrac{\pi}{12})\lvert tt;0\rangle$ | overlap $1.0000000$ |
 | `[L4-bond2-schmidt]` | bond-2 $U(1)$ Schmidt spectrum (per-state $\sigma$) | $\bigl\{\cos(\tfrac{\pi}{12}),\; \tfrac{1}{\sqrt3}\sin(\tfrac{\pi}{12})\;(\times 3)\bigr\}$ | $[0.9659258,\, 0.1494292\;(\times 3)]$ |
 | `[L4-sqrt(d)-absorbed-triplet]` | $\sqrt{d_1}$-absorbed triplet singular value | $\sin(\tfrac{\pi}{12})$ | $0.2588190$ |
 | `[L4-discarded-maxdim1]` | discarded weight keeping $j=0$ only (`maxdim=1`) | $\sin^2(\tfrac{\pi}{12}) = 3\sigma_1^2$ | $0.0669873$ (unweighted wrong: $0.0223291$) |
-| `[L4-<ss\|H\|ss>]` | singlet-dimer product energy $\langle ss|H|ss\rangle$ | $-\tfrac32$ | $-1.5000000$ |
-| `[L4-U1-1site-locked-min]` | minimum $\langle H\rangle$ on $U(1)$ bond-2 $\chi=1$ manifold | $-\tfrac32$ (attained at $|ss\rangle$) | $-1.5000000$ |
-| `[L4-neel-weights]` | total-spin weights of Néel state $|\uparrow\downarrow\uparrow\downarrow\rangle$ | $(S=0:\tfrac13,\; S=1:\tfrac12,\; S=2:\tfrac16)$ | $(0.3333333,\, 0.5000000,\, 0.1666667)$ |
+| `[L4-<ss\|H\|ss>]` | singlet-dimer product energy $\langle ss\vert H\vert ss\rangle$ | $-\tfrac32$ | $-1.5000000$ |
+| `[L4-U1-1site-locked-min]` | minimum $\langle H\rangle$ on $U(1)$ bond-2 $\chi=1$ manifold | $-\tfrac32$ (attained at $\lvert ss\rangle$) | $-1.5000000$ |
+| `[L4-neel-weights]` | total-spin weights of Néel state $\lvert\uparrow\downarrow\uparrow\downarrow\rangle$ | $(S=0:\tfrac13,\; S=1:\tfrac12,\; S=2:\tfrac16)$ | $(0.3333333,\, 0.5000000,\, 0.1666667)$ |
 
 For scaling checks beyond $L=4$ (§5), the transcript also records exact dense ED of the $L=8$ OBC Heisenberg ground state (`[L8-E0]` $= -3.3749326$, centre-bond Schmidt rank `[L8-centre-schmidt-rank]` $= 16$, per-$j$ multiplet weights `[L8-centre-j=*-weights]`, and ranking comparison `[L8-ranking]`).
 
@@ -230,7 +230,7 @@ At $L = 8$ ($n = 4$), (11) gives $70/14 = 5$—identically the operator-space co
 
 **Eigensolver (class E, alg-01).** Lanczos requires a Hermitian operator in the inner product it actually calls. In the unweighted reduced convention (1), the three-term recurrence, the interlacing bounds (nla-04, §3), and the variational upper bound hold only if the Krylov driver uses (3). Run in the plain Euclidean product with `ishermitian = true`, Lanczos sees the non-Hermitian $H_\theta$ of (5) and assembles a *symmetric* tridiagonal matrix from $\alpha_k = q_k^* H_\theta q_k$ and $\beta_k = \|r_k\|_2$ that does **not** equal $Q^* H_\theta Q$. Consequently, the symmetric-part Rayleigh floors ($-0.809017$ on the bond, $-1.651388$ on the chain) do *not* bound the Lanczos Ritz values, nor does the error have a fixed sign: two steps of Euclidean Lanczos give (`[L4-lanczos-2step-bond]`, `[L4-lanczos-2step-chain]`):
 
-| operator | start $\|ss\rangle$ | start $\|tt;0\rangle$ | min over starts | Rayleigh floor | exact $E_0$ |
+| operator | start $\lvert ss\rangle$ | start $\lvert tt;0\rangle$ | min over starts | Rayleigh floor | exact $E_0$ |
 |---|---:|---:|---:|---:|---:|
 | single bond $H_\theta$ (6) | $-0.603553$ | $-1.040569$ | $-1.059017$ | $-0.809017$ | $-0.750000$ |
 | full chain $H_{\theta,\mathrm{chain}}$ (7) | $-1.540569$ | $-1.810660$ | $-1.901388$ | $-1.651388$ | $-1.616025$ |

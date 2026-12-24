@@ -17,7 +17,10 @@ Enforced invariants:
    (no basename fallback for paths containing `/`; no `../`), resolved relative Markdown
    links/images (against document directory only), no orphan figures in `docs/figures/`.
 2. `$$` display-math delimiters come in pairs; fenced code blocks are closed;
-   `\\tag{n}` numbers in `docs/**/*.md` appear in order 1..K.
+   `\\tag{n}` numbers in `docs/**/*.md` appear in order 1..K; Markdown tables outside
+   `reviews/archive/` have consistent column counts and forbid bare `|` or `\\|`
+   inside inline math `$...$` (requiring `\\lvert`/`\\rvert`, `\\lVert`/`\\rVert`,
+   `\\vert`, or `\\mid`).
 3. Cross-doc ID pointers (`<id>, §k`, `<id>, Eq. (m)`, `Algorithm <id>.m`) and local
    `Eq. (m)` pointers resolve; legacy `Chapter N` / `Algorithm N.m` pointers forbidden.
 4. Acyclic `requires:` DAG with body-support lint (every `requires` edge must be
@@ -940,6 +943,91 @@ def check_language_purity(root):
     return problems
 
 
+TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)+\|?\s*$")
+INLINE_CODE_RE = re.compile(r"`([^`]+)`")
+INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?!\$)(.+?)(?<!\\)\$")
+
+
+def _split_table_cells(row):
+    """Split a Markdown table row on unescaped `|`, stripping outer boundary pipes."""
+    s = row.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith(r"\|"):
+        s = s[:-1]
+    return re.split(r"(?<!\\)\|", s)
+
+
+def check_markdown_tables(root):
+    """Validate Markdown table column parity and forbid bare `|` or `\\|` inside table inline math."""
+    problems = []
+    for path in md_files(root):
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        if rel.startswith("reviews/archive/"):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        in_code = False
+        i = 0
+        while i < len(lines):
+            ln = lines[i]
+            if FENCE.match(ln):
+                in_code = not in_code
+                i += 1
+                continue
+            if in_code:
+                i += 1
+                continue
+            if "|" in ln and i + 1 < len(lines) and TABLE_SEP_RE.match(lines[i + 1]):
+                expected_cols = len(_split_table_cells(lines[i + 1]))
+                j = i + 2
+                while j < len(lines) and lines[j].strip() and "|" in lines[j] and not FENCE.match(lines[j]):
+                    j += 1
+                for idx in range(i, j):
+                    if idx == i + 1:
+                        continue
+                    row = lines[idx]
+                    line_no = idx + 1
+                    cells = _split_table_cells(row)
+                    if len(cells) != expected_cols:
+                        problems.append(
+                            f"{rel}:{line_no}: Markdown table row has {len(cells)} cells, "
+                            f"expected {expected_cols} (unescaped '|' inside cell?)"
+                        )
+                    # Check inline code spans for unescaped pipes, then mask them before scanning $...$
+                    for cm in INLINE_CODE_RE.finditer(row):
+                        if re.search(r"(?<!\\)\|", cm.group(1)):
+                            problems.append(
+                                f"{rel}:{line_no}: unescaped '|' inside inline code in table cell "
+                                f"(`{cm.group(1)[:40]}`); use <code>&#124;</code> or escape"
+                            )
+                    row_nocode = INLINE_CODE_RE.sub(lambda m: " " * len(m.group(0)), row)
+                    for mm in INLINE_MATH_RE.finditer(row_nocode):
+                        math = mm.group(1)
+                        snippet = math if len(math) <= 48 else math[:45] + "..."
+                        if re.search(r"(?<!\\)\|", math):
+                            problems.append(
+                                f"{rel}:{line_no}: unescaped '|' inside table inline math "
+                                f"'${snippet}$' (use \\lvert/\\rvert, \\vert, or \\mid)"
+                            )
+                        if r"\|" in math:
+                            problems.append(
+                                f"{rel}:{line_no}: escaped '\\|' inside table inline math "
+                                f"'${snippet}$' (GFM strips '\\' inside tables; use \\lVert/\\rVert or \\lvert/\\rvert)"
+                            )
+                    for ci, cell in enumerate(cells, 1):
+                        cell_nocode = INLINE_CODE_RE.sub("", cell)
+                        dollars = len(re.findall(r"(?<!\\)\$", cell_nocode))
+                        if dollars % 2 == 1:
+                            problems.append(
+                                f"{rel}:{line_no}: table cell {ci} has odd unescaped '$' count ({dollars})"
+                            )
+                i = j
+                continue
+            i += 1
+    return problems
+
+
 def check_transcript_numbers(root, doc_info):
     """Compare numbers inside `## Checks` against matching `checks/output/<dir>/*.txt`."""
     m = re.search(
@@ -1372,6 +1460,7 @@ def run_all_checks(root, sync_mode=False, check_mode=False, verbose=False, ca_mo
     problems.extend(check_bookkeeping_invariants(root, docs, cfg))
     problems.extend(check_orphan_figures(root, docs))
     problems.extend(check_language_purity(root))
+    problems.extend(check_markdown_tables(root))
     problems.extend(check_checks_parity(root, docs, cfg))
     problems.extend(check_prose_leaks(docs))
     problems.extend(check_layering(root, docs, cfg))

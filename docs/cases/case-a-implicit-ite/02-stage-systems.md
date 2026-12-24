@@ -46,7 +46,7 @@ With $z=h(\lambda-s)$, $M(\lambda)=V+\frac z2S$ is the denominator matrix of cas
 
 **$V$, $S$, and $\tilde S=V^{-1}S$ are non-normal.** At $p=4$ and $p=8$:
 
-| $p$ | matrix | $\kappa_2(\cdot)$ | departure $\|MM^{\mathsf T}-M^{\mathsf T}M\|_F/\|M\|_F^2$ |
+| $p$ | matrix | $\kappa_2(\cdot)$ | departure $\lVert MM^{\mathsf T}-M^{\mathsf T}M\rVert_F/\lVert M\rVert_F^2$ |
 |---:|---|---:|---:|
 | $4$ | $V$ | $2.935$ | $0.487$ |
 | $4$ | $S$ | $34.613$ | $1.351$ |
@@ -363,14 +363,14 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029 (shared $p=2\dots 
 
 | claim | check |
 |---|---|
-| algebraic stability $\|BA+A^{\mathsf T}B-bb^{\mathsf T}\|_F$ | $1.52\times 10^{-15}$ ($p=4$), $1.09\times 10^{-15}$ ($p=8$) (§1) |
-| tridiagonal $\tilde S$ & $W$-metric $\|W\tilde S+(W\tilde S)^{\mathsf T}-4e_1e_1^{\mathsf T}\|_F$ | $1.58\times 10^{-15}$ & $1.38\times 10^{-15}$ ($p=4$); $\lambda_{\min}(\operatorname{Sym}\tilde S)=-0.1331$ (§1) |
+| algebraic stability $\lVert BA+A^{\mathsf T}B-bb^{\mathsf T}\rVert_F$ | $1.52\times 10^{-15}$ ($p=4$), $1.09\times 10^{-15}$ ($p=8$) (§1) |
+| tridiagonal $\tilde S$ & $W$-metric $\lVert W\tilde S+(W\tilde S)^{\mathsf T}-4e_1e_1^{\mathsf T}\rVert_F$ | $1.58\times 10^{-15}$ & $1.38\times 10^{-15}$ ($p=4$); $\lambda_{\min}(\operatorname{Sym}\tilde S)=-0.1331$ (§1) |
 | $\kappa_2(K)$ vs. $\kappa_2(K_{\mathrm{leg}})$ vs. $\kappa_2(\hat K)=\kappa_2(K_{\mathrm{ortho}})$ ($N=4, h=50, p=8$) | $328.77$ vs. $85.90$ vs. $75.96$ ($\operatorname{Sym}K_{\mathrm{leg}}$ min $-6.87$ vs. $\operatorname{Sym}K_{\mathrm{ortho}}$ min $1.0000$) (§1) |
 | Complex eigendecomposition $\kappa_2(U_Q)$ growth ($p=2,4,6,8,10$) | $3.73$, $45.58$, $602.65$, $8.14\times 10^{3}$, $1.11\times 10^{5}$ (§2) |
 | Real Schur $\delta_{y_2}=10^{-5}$ RHS gain at $h=20$ ($c\Delta E=23.66$) | RHS rel. err $6.29\times 10^{-5}$ ($6.29\times$), $y_1$ err $3.77\times 10^{-5}$ (§2) |
 | `GMRES(K_leg)` vs. `GMRES(KᵀK)` at $k=20$, $h=50$ | $2.11\times 10^{-3}$ vs. $5.08\times 10^{-1}$ ($\kappa=85.90$ vs. $7378.6$) (§3) |
 | scalar $z=100$ ($p=6$, $e^{-100}=3.72\times 10^{-44}$): `:quad`/`:hw` vs. `:modal` vs. `Radau IIA` | $+0.432$ vs. $-0.228$ vs. $-2.94\times 10^{-2}$ (`hw_diff` $= 5.34\times 10^{-16}$ at $h=1$) (§4) |
-| $N=4$ endpoint gain $\|\delta\psi_b\|/\|\delta\mathbf c\|$ at $p=6, h=50$ | $118.30$ (`:quad`) vs. $0.00/2.00$ (`:hw` $c_0/c_1$) vs. $1.00$ (`:modal`/`Radau`) (§4) |
+| $N=4$ endpoint gain $\lVert\delta\psi_b\rVert/\lVert\delta\mathbf c\rVert$ at $p=6, h=50$ | $118.30$ (`:quad`) vs. $0.00/2.00$ (`:hw` $c_0/c_1$) vs. $1.00$ (`:modal`/`Radau`) (§4) |
 | Multi-MPS $p=4$ Block-Gauss–Seidel spectral radius ($h=20, z_{\max}=47.32$) | $1\times 1$ $\rho = 58.82$ (divergent) vs. $2\times 2$ $\rho = 0.444$ max over spectrum ($\sup_{z\ge 0} = 0.449$) (§5) |
 
 ## 6. Summary

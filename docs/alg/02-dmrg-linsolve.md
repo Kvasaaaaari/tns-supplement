@@ -84,9 +84,9 @@ Because alternating bond updates couple neighbouring sites only through the movi
 
 | sweeps | 1 | 2 | 3 | 5 | 8 | 12 |
 |---|---:|---:|---:|---:|---:|---:|
-| step 1 from $|\text{Néel}\rangle$ ($\chi_0=1$, `maxdim = 16`, `cutoff = 1e-10`) | `3.30e-1` | `3.88e-3` | `3.03e-4` | `3.03e-4` | `3.03e-4` | `3.03e-4` |
-| step 1 from $|\text{Néel}\rangle$ ($\chi_0=1$, `maxdim = 64`, `cutoff = 1e-10`, final $\chi = 27$) | `3.30e-1` | `3.88e-3` | `1.43e-5` | `1.17e-5` | `1.17e-5` | `1.17e-5` |
-| step 2 from $\psi_2 = x_{\mathrm{ref}}/\|x_{\mathrm{ref}}\|_2$ ($\chi_0=46$, `maxdim = 64`, `cutoff = 1e-10`, final $\chi = 28$) | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` |
+| step 1 from $\lvert\text{Néel}\rangle$ ($\chi_0=1$, `maxdim = 16`, `cutoff = 1e-10`) | `3.30e-1` | `3.88e-3` | `3.03e-4` | `3.03e-4` | `3.03e-4` | `3.03e-4` |
+| step 1 from $\lvert\text{Néel}\rangle$ ($\chi_0=1$, `maxdim = 64`, `cutoff = 1e-10`, final $\chi = 27$) | `3.30e-1` | `3.88e-3` | `1.43e-5` | `1.17e-5` | `1.17e-5` | `1.17e-5` |
+| step 2 from $\psi_2 = x_{\mathrm{ref}}/\lVert x_{\mathrm{ref}}\rVert_2$ ($\chi_0=46$, `maxdim = 64`, `cutoff = 1e-10`, final $\chi = 28$) | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` |
 
 In these runs the deciding factor is whether $x_0$ already carries the bond profile, not proximity to an eigenstate. Starting from a product state (step 1, $|\text{Néel}\rangle$, $\chi_0 = 1$) at $\Delta\tau = 10$ requires 3–5 sweeps (fewer as $x_0$ already carries more of the bond profile): one sweep reaches only $\chi = 4$ and leaves a $33\%$ error (`3.30e-1`); two sweeps grow $\chi$ to $16$ (`3.88e-3`), three sweeps reach the `maxdim = 16` floor (`3.03e-4`) and approach the `cutoff = 1e-10` floor (`1.43e-5`), and five sweeps settle fully at `1.17e-5`. By contrast, on step 2—where the input $\psi_2 = x_{\mathrm{ref}}/\|x_{\mathrm{ref}}\|_2$ is still far from an eigenstate ($E - E_0 = 2.79$, $|\langle\psi_0|\psi_2\rangle| = 0.31$, $\|x_{*,2} - \psi_2\|_2/\|x_{*,2}\|_2 = 2.03$)—$x_0 = \psi_2$ already carries the evolved bond profile ($\chi_0 = 46$), and a single sweep reaches the `cutoff = 1e-10` floor (`1.56e-5`) immediately. (Testing near an eigenstate instead—e.g. $|b_{\mathrm{gs}}\rangle = \hat B|\psi_0\rangle$ with $\|b_{\mathrm{gs}} - \psi_0\|_2 = 2.25\times 10^{-5}$, where pure `truncate(b_gs; maxdim=16)` already gives `1.44e-4` without solving—is degenerate and does not probe sweep convergence.)
 
@@ -119,14 +119,14 @@ $$
 
 Testing (4) directly at **unsaturated** `maxdim = 64, cutoff = 1e-10` ($\|b\|_2 = 13.74, \kappa_2 = 40.46$, truncation floor `1.165e-5`, `checks/alg/02-dmrg-linsolve.jl` §3) confirms that the truncation residual floor $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}}$ (`5.56e-3`) and even the smaller unit-norm quantity $\kappa_2\sqrt{\texttt{cutoff}}$ (`4.05e-4`) are far too loose, while (4) hits the exact truncation floor:
 
-| stopping rule (`maxdim = 64, cutoff = 1e-10`) | `tol` value | state error | direct $\|b-\hat Ax\|_2/\|b\|_2$ |
+| stopping rule (`maxdim = 64, cutoff = 1e-10`) | `tol` value | state error | direct $\lVert b-\hat Ax\rVert_2/\lVert b\rVert_2$ |
 |---|---:|---:|---:|
 | `1e-2` | `1.00e-2` | `5.80e-3` | `5.31e-4` |
-| $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}}$ (truncation residual floor, **too loose**) | `5.56e-3` | `3.43e-3` ($295\times$ above floor) | `3.50e-4` |
+| $\lVert b\rVert_2\kappa_2\sqrt{\texttt{cutoff}}$ (truncation residual floor, **too loose**) | `5.56e-3` | `3.43e-3` ($295\times$ above floor) | `3.50e-4` |
 | $\kappa_2\sqrt{\texttt{cutoff}}$ (unit-norm floor, **still too loose**) | `4.05e-4` | `3.13e-4` ($27\times$ above floor) | `3.84e-5` |
 | `1e-4` ($30\times$ above Eq. (4)) | `1.00e-4` | `2.25e-5` ($1.93\times$ above floor) | `2.44e-5` |
 | $10^{-2}\,\kappa_2\sqrt{\texttt{cutoff}}$ (heuristic) | `4.05e-6` | `1.43e-5` ($1.23\times$ floor) | `2.02e-5` |
-| **$\|b\|_2\sqrt{\texttt{cutoff}}/\kappa_2$ (Eq. (4))** | **`3.40e-6`** | **`1.165e-5` (floor)** | **`1.71e-5`** |
+| **$\lVert b\rVert_2\sqrt{\texttt{cutoff}}/\kappa_2$ (Eq. (4))** | **`3.40e-6`** | **`1.165e-5` (floor)** | **`1.71e-5`** |
 | $\sqrt{\texttt{cutoff}}/\kappa_2$ (unit-norm conservative) | `2.47e-7` | `1.165e-5` (floor) | `1.71e-5` |
 | `1e-12` (default) | `1.00e-12` | `1.165e-5` (floor) | `1.71e-5` |
 
@@ -152,7 +152,7 @@ Doubling $\chi$ gains one to two digits here because Schmidt values decay rapidl
 
 With `maxiter = 1` and small `krylovdim`, local solves routinely exhaust their Krylov budget without converging, while `ITensorMPS.linsolve` prints no warning and `maxtruncerr` reports only discarded singular-value weights. To expose this hidden failure without quadratic cancellation (nla-03, §5), we compute global residuals directly as $\|b - \hat A x\|_2 / \|b\|_2$ via exact MPO application (`apply(..., alg="naive", truncate=false)`) and orthogonalised `directsum` subtraction, while wrapping `ITensorMPS.linsolve_updater` to log `info.converged`, `info.numops`, and `maxtruncerr` (`checks/alg/02-dmrg-linsolve.jl` §6):
 
-| test system | `krylovdim, maxiter` | state error | direct $\|b-\hat A x\|_2/\|b\|_2$ | `maxtruncerr` | `unconv` / solves | total matvecs |
+| test system | `krylovdim, maxiter` | state error | direct $\lVert b-\hat A x\rVert_2/\lVert b\rVert_2$ | `maxtruncerr` | `unconv` / solves | total matvecs |
 |---|---|---:|---:|---:|---:|---:|
 | $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `1, 1` | `3.0590e-4` | `3.6342e-4` | `4.46e-8` | `220 / 220` | 660 |
 | $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `2, 1` | `3.0329e-4` | `3.6914e-4` | `5.47e-8` | `219 / 220` | 880 |
@@ -171,7 +171,7 @@ Two failure modes appear in these logs. First, at `krylovdim = 1`, every local s
 
 When the shift stays inside the HPD window $s < E_0 + 1/c$ (nla-01, Eq. (35)), $\hat A = \hat I + c(\hat H - s)$ is Hermitian positive definite, and mixed-canonical projection preserves HPD structure on every bond (tn-01, Eq. (8)). Passing `ishermitian = true, isposdef = true` in `updater_kwargs` makes `KrylovKit.linselector` dispatch to `CG{Float64}` with budget `krylovdim * maxiter`, storing 4 local vectors instead of GMRES's $k$ Arnoldi vectors and $O(k^2)$ orthogonalisation. Measured side by side (`checks/alg/02-dmrg-linsolve.jl` §7):
 
-| system | solver (`k`) | state error | direct $\|b-\hat A x\|_2/\|b\|_2$ | total matvecs | `unconv` / solves |
+| system | solver (`k`) | state error | direct $\lVert b-\hat A x\rVert_2/\lVert b\rVert_2$ | total matvecs | `unconv` / solves |
 |---|---|---:|---:|---:|---:|
 | $N=6, \Delta\tau=0.1, \chi=8$ | GMRES (`10`) | `5.4153e-8` | `5.7272e-8` | 79 | `0 / 20` |
 | $N=6, \Delta\tau=0.1, \chi=8$ | CG (`10`) | `5.4153e-8` | `5.7272e-8` | **67** | `0 / 20` |

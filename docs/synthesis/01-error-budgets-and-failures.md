@@ -50,7 +50,7 @@ The shifted family moves from L+ to L± as soon as the shift crosses $E_0+1/c$ (
 | `maxdim` | hard rank cap per bond (declare unit: states $\chi_{U(1)}$ vs. multiplets $\chi_{SU(2)}$, sym-04, §4) | the bond profile reaches it |
 | `cutoff` | relative discarded squared weight (weighted by $d_q$ in non-Abelian blocks, sym-04, Eq. (9)); amplitude $\sqrt{\texttt{cutoff}}$ | `maxdim` leaves headroom |
 | sweep count | outer alternating convergence and bond-rank expansion | $x_0$ is contaminated or under-expanded so bonds are still growing (even far from an eigenstate, 1 sweep can suffice once $x_0$ already carries the bond profile; alg-02, §4) |
-| local Krylov `tol` | absolute local residual | `tol` exceeds $\|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$, or `krylovdim` is too small to reach it (alg-02, §5–§6) |
+| local Krylov `tol` | absolute local residual | `tol` exceeds $\lVert b\rVert_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$, or `krylovdim` is too small to reach it (alg-02, §5–§6) |
 
 Safe inner tolerances scale as $\texttt{tol}_{\mathrm{abs}} \lesssim \|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (alg-02, Eq. (4)): looser settings—including the truncation residual floor $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}}$—allow solver error up to $\|\hat A^{-1}\|_2\texttt{tol}_{\mathrm{abs}}$ to exceed truncation error, whereas tightening far below (4) adds matvecs without accuracy. `cutoff` and `tol` live on different scales and must never be compared without conversion (nla-03, §4.1).
 
@@ -77,11 +77,11 @@ The amplification factor $\alpha$ is where coupling enters: it is $1$ for a plai
 | 1 | wrong state, no warning | log `info.converged` per bond | sweep drivers discard local convergence flags | alg-02, §2, §6.1; alg-03, §1 |
 | 2 | matvecs without accuracy gain | sweep `tol` against `cutoff` | inner tolerance below the truncation floor | alg-02, §5 |
 | 3 | converged local solves, stalled global error | rebuild environments | stale projection caches | tn-01, §7 |
-| 4 | inflated local condition number | measure $\|L^*L-I\|$, $\|RR^*-I\|$ | non-isometric gauge | tn-01, §2, §4 |
+| 4 | inflated local condition number | measure $\lVert L^*L-I\rVert$, $\lVert RR^*-I\rVert$ | non-isometric gauge | tn-01, §2, §4 |
 | 5 | GMRES plateau at small `krylovdim` | per-cycle residuals | non-normal L~ operator | nla-05, §8; alg-02, §6.3 |
 | 6 | variance prints zero | direct residual | cancellation at $\sqrt{\varepsilon_{\mathrm{mach}}}$ | nla-03, §5; alg-01, §4 |
 | 7 | $O(\sqrt{\texttt{cutoff}})$ jump at unchanged energy | tighten `cutoff` or use symmetry blocks | slicing inside a degenerate multiplet | nla-02, §5.1; sym-03, §3 |
-| 8 | truncated sum loses a large fraction | compare $\|\psi_1\|^2+\|\psi_2\|^2$ with $\|\psi_1+\psi_2\|^2$ | incoherent density-matrix sum under relative cutoff | sym-03, §5.2 |
+| 8 | truncated sum loses a large fraction | compare $\lVert\psi_1\rVert^2+\lVert\psi_2\rVert^2$ with $\lVert\psi_1+\psi_2\rVert^2$ | incoherent density-matrix sum under relative cutoff | sym-03, §5.2 |
 | 9 | block-sparse run slower with threads | inspect per-sector block sizes and time sequential vs. threaded directly | task-scheduling overhead on fragmented small blocks (sector sizes in core; no core timing) | sym-03, §5.3 |
 | 10 | energy below or above the true ground state, or CG divergence, with non-Abelian blocks | inner product used by the Krylov code | Euclidean product on weighted reduced blocks | sym-04, §2–§3, §8 |
 | 11 | shifted solve converges to the wrong state | shift against $E_0+1/c$ | class changed from L+ to L± | nla-01, Eq. (35) |

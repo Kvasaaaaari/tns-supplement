@@ -57,7 +57,7 @@ Three small-scale tests confirm (2)–(3) (`checks/alg/03-krylov-tdvp.jl` §§5�
 
 | $k$ | 2 | 3 | 5 | 8 |
 |---|---:|---:|---:|---:|
-| measured $\|e^{-\tau\hat H}b - w_k\|_2/\|b\|_2$ | `2.43e-2` | `1.57e-3` | `5.45e-7` | `1.81e-15` |
+| measured $\lVert e^{-\tau\hat H}b - w_k\rVert_2/\lVert b\rVert_2$ | `2.43e-2` | `1.57e-3` | `5.45e-7` | `1.81e-15` |
 | shift-covariant bound (3) | `5.39e-1` | `6.42e-2` | `3.59e-4` | `3.47e-8` |
 
 - **6-site dense Heisenberg ($64\times 64$, $\Delta\tau = 0.125$):**

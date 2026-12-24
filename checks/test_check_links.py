@@ -508,6 +508,54 @@ Body
         self.assertFalse(ok2)
         self.assertIn("unlisted hunk", err2)
 
+    def test_catches_markdown_table_pipe_and_column_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            doc = root / "docs" / "nla" / "02-beta.md"
+            base = doc.read_text(encoding="utf-8")
+
+            # Clean table using \lvert/\rvert and \lVert/\rVert must pass
+            good_table = (
+                "\n| expr | norm | ket |\n"
+                "|---|---|---|\n"
+                "| $\\lvert x \\rvert$ | $\\lVert v \\rVert_2$ | $\\lvert\\psi\\rangle$ |\n"
+            )
+            doc.write_text(base + good_table, encoding="utf-8")
+            _, _, problems_ok, _, _ = check_links.run_all_checks(str(root))
+            self.assertEqual(problems_ok, [])
+
+            # Bare `|` inside inline math in a table cell must fail (column split + bare pipe + odd $)
+            bad_bare = (
+                "\n| expr | note |\n"
+                "|---|---|\n"
+                "| $\\tau = 4|\\operatorname{Det}|$ | splits row |\n"
+            )
+            doc.write_text(base + bad_bare, encoding="utf-8")
+            _, _, problems_bare, _, _ = check_links.run_all_checks(str(root))
+            self.assertTrue(any("Markdown table row has" in x for x in problems_bare), problems_bare)
+            self.assertTrue(any("unescaped '|' inside table inline math" in x for x in problems_bare), problems_bare)
+            self.assertTrue(any("odd unescaped '$' count" in x for x in problems_bare), problems_bare)
+
+            # Escaped `\|` inside inline math in a table cell must also fail (GFM strips backslash)
+            bad_norm = (
+                "\n| expr | note |\n"
+                "|---|---|\n"
+                "| $\\|v\\|_2$ | degraded norm |\n"
+            )
+            doc.write_text(base + bad_norm, encoding="utf-8")
+            _, _, problems_norm, _, _ = check_links.run_all_checks(str(root))
+            self.assertTrue(any("escaped '\\|' inside table inline math" in x for x in problems_norm), problems_norm)
+
+            # Unescaped `|` inside inline code inside a table must fail
+            bad_code = (
+                "\n| cmd | note |\n"
+                "|---|---|\n"
+                "| `ls | grep x` | broken code pipe |\n"
+            )
+            doc.write_text(base + bad_code, encoding="utf-8")
+            _, _, problems_code, _, _ = check_links.run_all_checks(str(root))
+            self.assertTrue(any("unescaped '|' inside inline code in table cell" in x for x in problems_code), problems_code)
+
 
 if __name__ == "__main__":
     unittest.main()

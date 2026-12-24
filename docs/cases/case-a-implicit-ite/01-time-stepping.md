@@ -299,7 +299,7 @@ of the cooling signal independent of $c$, accumulating proportionally to the sub
 
 Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.0$ ($E_0 = -55.142$, matching an $L \approx 125$ chain) from a smooth late-$\tau$ state ($\sigma_H^2 = 1.721\times 10^{-4}$, giving $2\epsilon_{\mathrm{disc}}E_0^2/\sigma_H^2 = 0.353$ per substep at `cutoff = 1e-8`, `checks/output/sym/03-abelian-block-sparse.txt`, §5):
 
-| substeps $n$ ($\tau_{\mathrm{tot}} = 4.0$) | $c = \Delta\tau/2$ | estimate $1 + 2(c|E_0|)^2$ | unshifted MPO error | distributed shifted MPO error | ratio |
+| substeps $n$ ($\tau_{\mathrm{tot}} = 4.0$) | $c = \Delta\tau/2$ | estimate $1 + 2(c\lvert E_0\rvert)^2$ | unshifted MPO error | distributed shifted MPO error | ratio |
 |---:|---:|---:|---:|---:|---:|
 | 2 | 1.000 | 6082.3 | `1.058e-2` | `5.679e-4` | **18.6×** |
 | 4 | 0.500 | 1521.3 | `9.838e-3` | **`2.166e-4`** | **45.4×** |

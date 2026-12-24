@@ -2,7 +2,7 @@
 
 > **Scope.** This vault is a standalone supplement on the numerical linear algebra behind tensor-network sweep algorithms, organised into six **namespaced tracks** across two layers defined in `checks/vault-config.json`: five project-agnostic **core** tracks (`nla`, `sym`, `tn`, `alg`, `synthesis`) and **case modules** (`cases/case-a-implicit-ite` for Case A, the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md)). Case docs cite the core; the core does not cite cases. This file and [[README.md]] belong to the **index layer** (explicitly exempt from Invariant 3), while `reviews/` holds the restructure plan [[reviews/restructure-plan.md]], [[reviews/gate-log.md]], and historical records in `reviews/archive/`.
 >
-> **Restructure status.** Phase 1 workspace migration and Phase 2 drafting/verification are complete: all 18 notes (`nla-01..05`, `sym-01..04`, `tn-01..02`, `alg-01..03`, `syn-01`, `case-a-01..03`) and 16 executable Julia check scripts are in place with captured transcripts. `sym-01`, `sym-02`, `sym-04`, and `syn-01` are pending Gate 2 SR before promotion from `draft` to `final`.
+> **Restructure status.** Phase 1 workspace migration and Phase 2 drafting/verification are complete: all 18 notes (`nla-01..05`, `sym-01..04`, `tn-01..02`, `alg-01..03`, `syn-01`, `case-a-01..03`) and 16 executable Julia check scripts are in place with captured transcripts. Gate 2 SR passed on 2026-12-24 (see [[reviews/gate-log.md]]): `sym-01`, `sym-02`, `sym-04`, and `syn-01` carry `sr: passed` and remain `status: draft` solely until Phase 2C empties `mixed_script_allowlist` and flips them to `final`.
 >
 > **Status.** Canonical doc state (`status`, `sr`, `requires`, `id`, `track`) lives in each `docs/<dir>/NN-*.md` YAML frontmatter. Track tables between the markers below are regenerated via `python3 checks/check_links.py --sync --ca` and drift-checked in CI via `--check`.
 
@@ -89,7 +89,15 @@ These are the canonical Case A notes and code paths cited by Case A docs. The re
 | [src/spectral.jl](../imaginary_time_evo/src/spectral.jl) | Production Gauss–Legendre stage solve (`_modal_endpoint`, `:schur`, QN stage index) | `tn-01`, `tn-02`, `sym-03`, `alg-02`, `case-a-01`, `case-a-02` |
 | [AGENTS.md](../imaginary_time_evo/AGENTS.md) | Library-first rule and project conventions | all |
 
-## 4. Governance & archive
+## 4. Formal study notes (`notes/`)
+
+Formal/theoretical study hubs kept outside the CI-tracked numerical-algorithm `docs/` tracks (not part of the six namespaced tracks or the `requires` DAG, though still checked for link/table hygiene):
+
+| Hub | Scope | Contents |
+|---|---|---|
+| [[notes/atg/00-index.md]] | Arithmetic Tensor Geometry (ATG) preprints 01–03 & 14 through a TN/complexity lens | Notes `01`–`08` (Strassen–CVZ–Euclidean pricing, dual-error bounds, two-site Rényi–Smith duality, order-3 counterexamples, hyperdeterminant sandwich, finite-$n$ Schur–Weyl convergence, 2D cluster-state bounds, physics/TN worked examples), archived `plan-order3-probes.md`, and 6 standalone stdlib scripts under `notes/atg/scripts/`. Carries an explicit epistemic-boundary notice distinguishing proved results from unreviewed preprint claims. |
+
+## 5. Governance & archive
 
 | Note | What it is | How to use it |
 |---|---|---|
@@ -99,7 +107,7 @@ These are the canonical Case A notes and code paths cited by Case A docs. The re
 | [[reviews/archive/CHANGELOG.md]] | Full chronological change log and historical disposition of `Eva1` / `Eva2` | Reference archive |
 | [[reviews/archive/Cold_Read_Audit.md]] | Archived independent cold read of 2026-11-02 | Archived record; do not edit |
 
-## 5. Maintenance & open research questions
+## 6. Maintenance & open research questions
 
 - **Status updates & CI:** edit YAML `status` / `sr` / `requires` in `docs/<dir>/NN-*.md` (Single Source of Truth), run `python3 checks/check_links.py --sync --ca`, and verify with `bash checks/run_ci.sh`.
 - **Open numerical questions:** `case-a-03` records open research questions (no a posteriori estimator, preconditioning in MPS space, the cutoff/amplitude convention, and non-Abelian crossover benchmarks).
