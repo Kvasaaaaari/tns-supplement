@@ -45,7 +45,7 @@ $$
 
 with local MPO tensors $W_k\in\mathbb C^{w_{k-1}\times d\times d\times w_k}$ and MPO bond dimension $w = \max_k w_k$ ($w_0=w_N=1$). For the nearest-neighbour spin-$1/2$ Heisenberg chain and the shifted operator $\hat A = (1-c s)\hat I + c\hat H$ (nla-01, Eq. (33)), $w=5$ independent of $N$; for an auxiliary-leg Kronecker sum built on it (§5.1), $w = D_H + 1 = 6$ on the physical bonds.
 
-Applying an MPO of bond dimension $w$ directly to an MPS of bond dimension $\chi$ produces an unrounded MPS of bond dimension $w\chi$ in $O(N w\chi^2 d^2)$ flops, and compressing it back to $\chi$ by sequential SVD truncation (`apply(..., alg="densitymatrix")`) costs $O(N w^3\chi^3 d)$ flops while adding rounding error on every operator application. Avoiding repeated global MPO-MPS compression is why alg-01–alg-03 project the global problem onto local one- or two-site subspaces and sweep bond by bond.
+Applying an MPO of bond dimension $w$ directly to an MPS of bond dimension $\chi$ produces an unrounded MPS of bond dimension $w\chi$ in $O(N w^2\chi^2 d^2)$ flops; compressing it back to $\chi$ via `apply(..., alg="densitymatrix")` forms reduced density matrices in $O(N w^2\chi^3 d + N w\chi^3 d^2)$ (or $O(N w^3\chi^3 d)$ for naive-apply + sequential SVD) while adding rounding error on every operator application. Avoiding repeated global MPO-MPS compression is why alg-01–alg-03 project the global problem onto local one- or two-site subspaces and sweep bond by bond.
 
 ## 2. Why fix the gauge, and which three spaces does a sweep move in?
 
@@ -72,7 +72,7 @@ Track Alg solvers differ in which local search directions they explore and wheth
    \tag{4}
    $$
    where $P_i^{(1)}$ projects onto variations of the single-site tensor at site $i$ ($\dim = \chi_{i-1} d \chi_i$) and $P_i^{(0)}$ projects onto the gauge-redundant zero-site bond space at bond $i$ ($\dim = \chi_i^2$). This tangent space governs 1-site alternating least squares and 1-site TDVP (alg-03).
-3. **The two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_{i,i+1}^{(2)})$.** Holding sites $1\dots i-1$ and $i+2\dots N$ fixed and varying the joint two-site tensor $\theta \in \mathbb C^{\chi_{i-1}\times d\times d\times \chi_{i+1}}$ spans a linear space of dimension $\chi_{i-1} d^2 \chi_{i+1} > \dim T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$. Because $V_{i,i+1}$ reaches outside $\mathcal M_{\boldsymbol\chi}$ (adding directions of bond rank up to $\min(\chi_{i-1}d, d\chi_{i+1})$), solving on $V_{i,i+1}$ must be followed by a truncated SVD retraction back onto $\mathcal M_{\boldsymbol\chi}$. This two-site subspace plus SVD retraction drives `linsolve` (alg-02), `dmrg` (alg-01), and 2-site TDVP (alg-03).
+3. **The two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_{i,i+1}^{(2)})$.** Holding sites $1\dots i-1$ and $i+2\dots N$ fixed and varying the joint two-site tensor $\theta \in \mathbb C^{\chi_{i-1}\times d\times d\times \chi_{i+1}}$ spans a linear space of dimension $\chi_{i-1} d^2 \chi_{i+1}$. $V_{i,i+1}$ contains the local one-site tangent variations at sites $i$ and $i+1$ (not the global tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$, whose dimension $\sum_k \chi_{k-1} d \chi_k - \sum_k \chi_k^2$ grows linearly with $N$), together with normal directions outside $\mathcal M_{\boldsymbol\chi}$ of bond rank up to $\min(\chi_{i-1}d, d\chi_{i+1})$. Solving on $V_{i,i+1}$ must therefore be followed by a truncated SVD retraction back onto $\mathcal M_{\boldsymbol\chi}$. This two-site subspace plus SVD retraction drives `linsolve` (alg-02), `dmrg` (alg-01), and 2-site TDVP (alg-03).
 
 ## 3. What local problem does each bond solve?
 
@@ -133,7 +133,7 @@ L_{b,\,a_i\bar a_i}^{[i+1]} = \sum_{a_{i-1}, \bar a_{i-1}, s_i} L_{b,\,a_{i-1}\b
 R_{b,\,a_{i-1}\bar a_{i-1}}^{[i-1]} = \sum_{a_i, \bar a_i, s_i} b_{\bar a_{i-1}\bar a_i}^{[i]\,s_i}\, (A^{s_i}_{i,\,a_{i-1} a_i})^*\, R_{b,\,a_i\bar a_i}^{[i]}.
 $$
 
-Assembling $b_{\mathrm{loc}}$ once per bond costs $O(\chi^3 d)$ flops with no MPO contraction involved. Keeping the virtual bond spaces of $|x\rangle$ and $|b\rangle$ strictly distinct inside $(L_b, R_b)$ is handled automatically by unique runtime IDs in `ITensors.jl` (with arrow-consistent `dag(prime(b[k], "Link"))` contractions audited in sym-03, §2), and becomes an explicit requirement in tensor libraries without unique index identities (sym-04).
+Assembling $b_{\mathrm{loc}}$ once per bond costs $O(\chi^3 d^2)$ flops with no MPO contraction involved. Keeping the virtual bond spaces of $|x\rangle$ and $|b\rangle$ strictly distinct inside $(L_b, R_b)$ is handled automatically by unique runtime IDs in `ITensors.jl` (with arrow-consistent `dag(prime(b[k], "Link"))` contractions audited in sym-03, §2), and becomes an explicit requirement in tensor libraries without unique index identities (sym-04).
 
 ### 3.1 The sweep, and where its error enters
 
@@ -240,7 +240,7 @@ The open spin-$1/2$ antiferromagnetic Heisenberg chain is a critical $c=1$ $SU(2
    S_1(\tau) \sim \frac{c}{6}\ln\min(v\tau, L) + \text{const}\quad (\text{OBC}), \qquad S_1(\tau) \sim \frac{c}{3}\ln\min(v\tau, L) + \text{const}\quad (\text{PBC}),
    \tag{12}
    $$
-   with $c=1$ for open boundary conditions (plus an open-boundary alternating dimerisation oscillation between even and odd cuts $N/2$). The limits $L\to\infty$ and $\tau\to\infty$ do not commute: taking $L\to\infty$ at fixed $\tau$ yields unbounded $\frac{1}{6}\ln(v\tau)$ growth, whereas taking $\tau\to\infty$ at finite $L$ saturates at the finite-size ground-state value $S_1(L) \sim \frac{1}{6}\ln L$. By the $\alpha < 1$ Rényi bound of nla-02 (Verstraete & Cirac 2006), controlling the truncation tail requires $\chi \gtrsim \exp(S_\alpha)$ for $\alpha < 1$; since $S_{1/2}(N)$ also scales as $\frac{c_{\mathrm{eff}}}{6}\ln N$, the ground-state bond dimension grows polynomially, $\chi_{\mathrm{gs}} \sim \mathrm{poly}(N)$, rather than exponentially.
+   with $c=1$ for open boundary conditions (plus an open-boundary alternating dimerisation oscillation between even and odd cuts $N/2$). The limits $L\to\infty$ and $\tau\to\infty$ do not commute: taking $L\to\infty$ at fixed $\tau$ yields unbounded $\frac{1}{6}\ln(v\tau)$ growth, whereas taking $\tau\to\infty$ at finite $L$ saturates at the finite-size ground-state value $S_1(L) \sim \frac{1}{6}\ln L$. By the $\alpha < 1$ Rényi bound of nla-02 (Verstraete & Cirac 2006), choosing $\chi \gtrsim \exp(S_\alpha)\,\epsilon^{-2\alpha/(1-\alpha)}$ is *sufficient* to cap truncation error at $\epsilon^2$; since $S_{1/2}(N)$ also grows logarithmically ($\sim \frac{c}{12}(1 + 1/\alpha)\ln N = \frac{1}{4}\ln N$ for $c = 1$ OBC CFT), the ground-state bond dimension grows polynomially, $\chi_{\mathrm{gs}} \sim \mathrm{poly}(N)$, rather than exponentially.
 3. **Transient superposition overshoot and ground-state relaxation ($\tau \gtrsim L/v$).** At intermediate imaginary times, $|\psi(\tau)\rangle = \alpha_0|E_0\rangle + \sum_{k\ge 1}\alpha_k e^{-\tau\lambda_k}|E_k\rangle$ is a coherent superposition of the ground state and low-lying collective excitations. Because the Schmidt rank of a coherent superposition scales additively across distinct eigenstates, $\chi(\tau)$ typically overshoots $\chi_{\mathrm{gs}}$ in this crossover window before relaxing back onto the ground-state curve once $e^{-\tau\lambda_1} \ll 1$ filters out the lowest excitations.
 
 Measured ground-state midpoint entropies at `cutoff = 1e-12` (`checks/tn/01-mps-geometry.jl` §4, noting even-$N/2$ cuts $N=4,8,12,16,20$ lie on weak inter-dimer bonds while $N=6,10$ lie on strong dimer bonds) and $N=12$ exact $S^z=0$ Néel trajectory:
@@ -255,7 +255,7 @@ Measured ground-state midpoint entropies at `cutoff = 1e-12` (`checks/tn/01-mps-
 | 16 | 0.592 | 1.001 | 0.462 | 43 | | 8.00 | 0.5251 | 0.920 | 31 | $9.47\times 10^{-3}$ |
 | 20 | 0.635 | 1.052 | 0.499 | 52 | | 16.00 | 0.5367 | 0.937 | 32 | $1.07\times 10^{-4}$ |
 
-Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ converges smoothly to $0.088, 0.110, 0.123, 0.130, 0.135$, and along the $N=12$ trajectory $S_{1/2}$ grows monotonically alongside $\chi_{\max} = 5 \to 32$, confirming polynomial bond growth and critical $c=1$ scaling.
+Across the even-$N/2$ sequence ($N=4,8,12,16,20$), $S_1(N) - \tfrac{1}{6}\ln N$ drifts smoothly across $0.088, 0.110, 0.123, 0.130, 0.135$, and along the $N=12$ trajectory $S_{1/2}$ grows monotonically alongside $\chi_{\max} = 5 \to 32$ (no transient overshoot occurs on this small $N=12$ trajectory; seven finite sizes are consistent with critical $c=1$ logarithmic entropy and polynomial bond growth).
 
 ## 7. When do cached environments go stale?
 

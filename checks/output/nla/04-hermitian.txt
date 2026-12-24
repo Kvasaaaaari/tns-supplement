@@ -33,7 +33,7 @@ Ritz values                                    1.0000652817722813, 2.00049208966
 ‖R‖_2                                          3.417294e-02
 max_i dist(θ_i, spectrum)                      4.920897e-04              ≤ ‖R‖ = 3.417294e-02
 sin Θ(V, span{u1,u2})                          1.636576e-02
-bound ‖R‖/δ, δ = 2                             1.708647e-02              gap between {1,2} and {3,4}
+bound ‖R‖/δ, δ = λ₃ − θ₂ = 0.9995              3.418976e-02              interval gap between {θ₁,θ₂} and {3,4}
 ‖x - x_G‖_P                                    6.425064e-01
 min over V of ‖x - y‖_P                        6.425064e-01
 relative difference                            0.000000e+00              Cea: equality

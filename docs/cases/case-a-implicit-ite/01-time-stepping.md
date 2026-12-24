@@ -54,19 +54,19 @@ $$
 
 Each step solves one Hermitian linear system with operator $A_s$, at classical order $O(\Delta\tau^2)$.
 
-**Gauss–Legendre collocation (the "spectral" step).** To reach order $2p$ on large panels $x\in[-1,1]$, the code approximates the *derivative* by a degree-$(p-1)$ Legendre polynomial
+**Gauss–Legendre collocation (the "spectral" step).** To reach order $2p$ on large panels $x\in[-1,1]$, the code approximates the *state* on the panel by a degree-$(p-1)$ Legendre polynomial
 
 $$
 q(x)=\sum_{m=1}^{p}c_mP_{m-1}(x),
 $$
 
-and defines the degree-$p$ state polynomial by integrating from the left endpoint,
+and defines the integrated degree-$p$ collocation polynomial from the left endpoint,
 
 $$
 u(x)=|\psi\rangle-\frac h2(\hat H-s)\int_{-1}^{x}q(y)\,\mathrm dy ,
 $$
 
-so $u(-1)=|\psi\rangle$. Enforcing the ODE $\mathrm du/\mathrm dx=-\frac h2(\hat H-s)u$ at the $p$ Gauss–Legendre nodes $x_i$ gives $q(x_i)=-\frac h2(\hat H-s)u(x_i)$. Defining the Vandermonde matrix $V_{im}=P_{m-1}(x_i)$ and integration matrix $S_{im}=\int_{-1}^{x_i}P_{m-1}(y)\,\mathrm dy$ yields $u(x_i)=|\psi\rangle-\frac h2(\hat H-s)\sum_mS_{im}c_m$, and collecting all $p$ nodes gives the block linear system
+so $u(-1)=|\psi\rangle$ and $\mathrm du/\mathrm dx = -\frac h2(\hat H-s)q(x)$. Enforcing the ODE $\mathrm du/\mathrm dx=-\frac h2(\hat H-s)u$ at the $p$ Gauss–Legendre nodes $x_i$ therefore imposes $q(x_i)=u(x_i)$. Defining the Vandermonde matrix $V_{im}=P_{m-1}(x_i)$ and integration matrix $S_{im}=\int_{-1}^{x_i}P_{m-1}(y)\,\mathrm dy$ yields $u(x_i)=|\psi\rangle-\frac h2(\hat H-s)\sum_mS_{im}c_m$, and collecting $q(x_i)=u(x_i)$ across all $p$ nodes gives the block linear system
 
 $$
 \Bigl[V\otimes 1+\frac h2\,S\otimes(\hat H-s)\Bigr]\,\mathbf c
@@ -74,7 +74,7 @@ $$
 \tag{2}
 $$
 
-with $\mathbf c=(c_1,\dots,c_p)$ and $\mathbf 1=(1,\dots,1)^{\mathsf T}$. Because all $p$ Gauss–Legendre nodes lie strictly in the *interior* $(-1, 1)$ ($-1 < x_1 < \dots < x_p < 1$), solving (2) yields interior polynomial coefficients rather than the right-boundary state $|\psi'\rangle = u(1)$ needed to start the next panel; reconstructing that endpoint gives $|\psi'\rangle=u(1)=|\psi\rangle-h(\hat H-s)|c_0\rangle$, where $|c_0\rangle$ is the $P_0$ component of $\mathbf c$ (`_coefficient(Ψ, t, 1)`, using $\int_{-1}^{1}P_0=2$). Alternative reconstructions (`:hw`, `:modal`) and the stiffly accurate Radau IIA variant that pins $x_p = +1$ are analysed in case-a-02, §4.1.
+with $\mathbf c=(c_1,\dots,c_p)$ and $\mathbf 1=(1,\dots,1)^{\mathsf T}$. Because all $p$ Gauss–Legendre nodes lie strictly in the *interior* $(-1, 1)$ ($-1 < x_1 < \dots < x_p < 1$), solving (2) yields interior Legendre state coefficients rather than the right-boundary state $|\psi'\rangle = u(1)$ needed to start the next panel; reconstructing that endpoint via the integral gives $|\psi'\rangle=u(1)=|\psi\rangle-h(\hat H-s)|c_0\rangle$, where $|c_0\rangle$ is the $P_0$ component of $\mathbf c$ (`_coefficient(Ψ, t, 1)`, using $\int_{-1}^{1}P_0=2$), while directly evaluating the state polynomial at $+1$ gives the `:modal` approximation $q(+1) = \sum_{m=1}^p c_m$. Alternative reconstructions (`:hw`, `:modal`) and the stiffly accurate Radau IIA variant that pins $x_p = +1$ are analysed in case-a-02, §4.1.
 
 Although (2) is written in Legendre-coefficient form, it is a classical implicit Runge–Kutta method. Translating it into Runge–Kutta form explains both its $2p$ order and its lack of stiff-mode damping within one framework.
 
@@ -278,14 +278,15 @@ Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar
 
 The mechanism is the generic cancellation of compressed MPS sums (sym-03, §5.2, Eq. (4)) applied to the trapezoid right-hand side.
 
-Because opposing link arrows force QN `trapezoid_rhs` onto `+(ψscaled, (-c) * Hψ; alg = "densitymatrix")` (sym-03, §2), `ITensorMPS` builds the bond reduced density matrix as an incoherent sum without cross-term interference:
+Because opposing link arrows force QN `trapezoid_rhs` onto `+(ψscaled, (-c) * Hψ; alg = "densitymatrix")` (sym-03, §2), `ITensorMPS` builds the bond reduced density matrix as an incoherent sum without cross-term interference (for normalised $|\psi\rangle$, $\|\psi\|_2 = 1$):
 
 $$
 \rho_n = \operatorname{Tr}_L(\rho_1) + \operatorname{Tr}_L(\rho_2),
 \qquad
-\operatorname{Tr}(\rho_n) = \|(1 + cE_0)\psi\|^2 + \|c\hat H\psi\|^2 \approx 1 + 2(c|E_0|)^2 + c^2\sigma_H^2(\tau).
+\operatorname{Tr}(\rho_n) = \|(1 + cE_0)\psi\|^2 + \|c\hat H\psi\|^2 = 1 + 2cE_0 + 2(cE_0)^2 + c^2\sigma_H^2(\tau) + c^2\bigl(\langle\hat H\rangle^2 - E_0^2\bigr),
 \tag{14}
 $$
+where $\langle\hat H\rangle^2 - E_0^2 = 2E_0(\langle\hat H\rangle - E_0) + (\langle\hat H\rangle - E_0)^2$; this simplifies to $\operatorname{Tr}(\rho_n) \approx 1 + 2(c|E_0|)^2 + c^2\sigma_H^2(\tau)$ in the late-time ($\langle\hat H\rangle \approx E_0$), large-$c|E_0| \gg 1$ regime (the dropped $2cE_0$ term is a $14\%$ correction at $c = 0.125, E_0 = -55.142$).
 
 When evolving an unshifted Hamiltonian $\hat H$ with large extensive ground-state energy $|E_0| \propto L$ and external scalar shift $s = E_0$, the two cancelling $O(c|E_0|)$ summands inflate $\operatorname{Tr}(\rho_n) \approx 2 c^2 E_0^2$ while the true cooling direction $\hat H_s|\psi\rangle$ carries squared weight $c^2\sigma_H^2(\tau)$. Because both scale as $c^2$, the step size $c$ cancels out identically (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 5): at discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$, each substep projects out a fraction
 
@@ -298,14 +299,14 @@ of the cooling signal independent of $c$, accumulating proportionally to the sub
 
 Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.0$ ($E_0 = -55.142$, matching an $L \approx 125$ chain) from a smooth late-$\tau$ state ($\sigma_H^2 = 1.721\times 10^{-4}$, giving $2\epsilon_{\mathrm{disc}}E_0^2/\sigma_H^2 = 0.353$ per substep at `cutoff = 1e-8`, `checks/output/sym/03-abelian-block-sparse.txt`, §5):
 
-| substeps $n$ ($\tau_{\mathrm{tot}} = 4.0$) | $c = \Delta\tau/2$ | $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$ | unshifted MPO error | distributed shifted MPO error | ratio |
+| substeps $n$ ($\tau_{\mathrm{tot}} = 4.0$) | $c = \Delta\tau/2$ | estimate $1 + 2(c|E_0|)^2$ | unshifted MPO error | distributed shifted MPO error | ratio |
 |---:|---:|---:|---:|---:|---:|
 | 2 | 1.000 | 6082.3 | `1.058e-2` | `5.679e-4` | **18.6×** |
 | 4 | 0.500 | 1521.3 | `9.838e-3` | **`2.166e-4`** | **45.4×** |
 | 8 | 0.250 | 381.1 | `9.225e-3` | `2.301e-4` | **40.1×** |
 | 16 | 0.125 | 96.0 | `8.483e-3` | `4.898e-4` | **17.3×** |
 
-Cutting $c$ by $8\times$ shrinks $\operatorname{Tr}(\rho)$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ directly as predicted by (15), whereas pre-distributing $-E_0/L$ into the MPO drops error $45.4\times$ (at zero MPO bond-dimension cost, tn-02 §5). Moreover, hardware-matched $L = 100$ cluster benchmarks (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2) confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
+Cutting $c$ by $8\times$ shrinks the trace estimate $1 + 2(c|E_0|)^2$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ (`1.058e-2 -> 8.483e-3`, refusing $O(n^{-2})$ convergence even though this small-$N$ run does not itself invert upward with $n$, while the distributed shifted run beats it by up to $45.4\times$ before finite-cutoff accumulation lifts its $n = 16$ row slightly from `2.166e-4` to `4.898e-4`). Pre-distributing $-E_0/L$ into the MPO removes the trace inflation at zero MPO bond-dimension cost (tn-02 §5). Full $n$-inversion (`n=16 > n=8 > n=4`) appears on hardware-matched $L = 100$ cluster benchmarks (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2), which also confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
 
 ## 4. Checks
 
@@ -317,7 +318,7 @@ The script rebuilds the Gauss–Legendre rule of `src/spectral.jl:113-204`, tabu
 
 ## 5. Summary
 
-- The "spectral" step is the $s$-stage Gauss–Legendre Runge–Kutta method in Legendre coordinates: $A=\frac12SV^{-1}$, $b^{\mathsf T}=e_1^{\mathsf T}V^{-1}$, $\theta_i=(x_i+1)/2$, and the source's $Q=SV^{-1}$ is $2A$. The code integrates a degree-$(p-1)$ polynomial for the derivative, so the state polynomial has degree $p$.
+- The "spectral" step is the $s$-stage Gauss–Legendre Runge–Kutta method in Legendre coordinates: $A=\frac12SV^{-1}$, $b^{\mathsf T}=e_1^{\mathsf T}V^{-1}$, $\theta_i=(x_i+1)/2$, and the source's $Q=SV^{-1}$ is $2A$. The code collocates a degree-$(p-1)$ Legendre state polynomial $q(x)$ against the integrated degree-$p$ state polynomial $u(x)$ at the $p$ interior Gauss nodes.
 - That family is order-optimal (order $2s$, the Butcher bound) and $A$-stable at every order, in contrast to the explicit second-order Heun method ($R_{\mathrm{Heun}}(z)=1-z+z^2/2$, stable only for $z\le 2$). The Dahlquist bound forbids order $>2$ from an $A$-stable multistep formula; the practical reason for a one-step method here is that it is self-starting and keeps no history of MPS states.
 - Its stability function is the diagonal Padé approximant, $R_s(z)=P_s(-z)/P_s(z)$, with $R_s(\infty)=(-1)^s$; no member is $L$-stable, and $|R_s(z)|\approx1-2s(s+1)/z$, so raising $p$ moves the stiff-mode failure out quadratically but does not remove it.
 - The trapezoid operator is HPD iff $s<E_0+2/\Delta\tau$; its condition number is $1+\frac{\Delta\tau}{2}\Delta E$, i.e. $O(N\Delta\tau)$.

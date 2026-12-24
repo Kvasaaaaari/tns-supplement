@@ -82,7 +82,7 @@ When `sites` carry Abelian quantum numbers (sym-03), every operator string has a
 $$
 q_{\mathrm{left}}(L) = -\sum_{t \in L} \mathrm{flux}(t),
 \qquad
-q_{\mathrm{right}} = q_{\mathrm{left}} + \mathrm{flux}(O_n).
+q_{\mathrm{right}} = q_{\mathrm{left}} - \mathrm{flux}(O_n).
 \tag{3}
 $$
 

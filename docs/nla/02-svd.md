@@ -163,9 +163,10 @@ In iterative and tensor-network algorithms, the matrix passed to `svd` is always
 
 Weyl's bound is unconditional and sharp, bounding singular values *absolutely* while leaving small singular values relatively sensitive: when $\sigma_i \approx \|E\|_2 = 10^{-8}$, the relative change can reach 100%, which is why numerical rank requires a threshold.
 
-Subspaces are more sensitive still. Projecting $(A+E)\tilde V_k$ onto the orthogonal complement $U_\perp$ of $U_k=\operatorname{span}\{u_1,\dots,u_k\}$ moves components across the cut by at most $\|E\|_2$, while singular values across the cut are separated by the gap $\delta=\sigma_k-\sigma_{k+1}>0$, giving an angular sensitivity proportional to $\|E\|_2/\delta$:
+Subspaces are more sensitive still. Projecting $(A+E)\tilde V_k$ onto the orthogonal complement $U_\perp$ of $U_k=\operatorname{span}\{u_1,\dots,u_k\}$ moves components across the cut by at most $\|E\|_2$, while singular values across the cut are separated by the **cross-gap** $\delta = \sigma_k(A) - \sigma_{k+1}(A+E) > 0$ (or symmetrically $\tilde\sigma_k - \sigma_{k+1} > 0$; by Weyl (8), $\delta \ge \delta_0 - \|E\|_2$ where $\delta_0 = \sigma_k(A) - \sigma_{k+1}(A)$ is the unperturbed gap), giving an angular sensitivity proportional to $\|E\|_2/\delta$:
 
 > [!important] Wedin (1972)
+> If $\delta := \sigma_k(A) - \sigma_{k+1}(A+E) > 0$ (in particular, whenever $\delta_0 - \|E\|_2 > 0$, since $\delta \ge \delta_0 - \|E\|_2$, giving $\le 2\|E\|_2/\delta_0$ whenever $\|E\|_2 \le \delta_0/2$), then
 > $$
 > \|\sin\Theta(U_k,\tilde U_k)\|_2 \le \frac{\|E\|_2}{\delta},
 > \qquad
@@ -230,7 +231,7 @@ Extracting $\sigma_i$ from an eigenvalue of $A^{*}A$ therefore incurs an absolut
 | $10^6$ | $4.1\times10^{-12}$ | $7.6\times10^{-7}$ |
 | $10^8$ | $2.9\times10^{-10}$ | $6.9\times10^{-2}$ |
 
-At $\kappa=10^8$, the recursive route loses the smallest singular value and underestimates $\kappa$ as $6.7\times10^7$. In `ITensors 0.9.32`, the fallback chain invokes `"recursive"` only if both `gesdd` and `gesvd` fail; any claim depending on $\sigma_{\min}$ should still record which path ran.
+At $\kappa=10^8$, the recursive route loses accuracy on the smallest singular value (producing an unclamped estimate $\kappa \approx 1.07\times 10^8$; clamping eigenvalues of $A^*A$ at `eps()` in the check script caps the printed estimate at $6.7\times 10^7$). In `ITensors 0.9.32`, the fallback chain invokes `"recursive"` only if both `gesdd` and `gesvd` fail; any claim depending on $\sigma_{\min}$ should still record which path ran.
 
 In `ITensorMPS`, `replacebond!` and `truncate!` delegate to `ITensors.factorize`, which selects among three factorisations by `cutoff` and `ortho`:
 
@@ -301,7 +302,7 @@ In this ensemble, the sequential sweep stays within $1$–$12\%$ of the best pro
 
 ## 8. Schmidt spectrum, Rényi entropy, and rank bounds
 
-Predicting whether an MPS can accurately represent a quantum state at tractable bond dimension $\chi$ requires bounding $\chi$ in terms of entanglement entropy. Although von Neumann entropy $S_1$ is the standard entanglement diagnostic, a small $S_1$ still allows a weak flat tail that forces arbitrarily large $\chi$ to capture weight $1-\epsilon^2$; controlling the truncation tail requires Rényi entropies $S_\alpha$ with $0<\alpha<1$.
+Predicting whether an MPS can accurately represent a quantum state at tractable bond dimension $\chi$ requires bounding $\chi$ in terms of entanglement entropy. Although von Neumann entropy $S_1$ is the standard entanglement diagnostic, a small $S_1$ still allows a weak flat tail that yields only an *exponential* upper bound $\chi_{\min} < \exp(S_1/\epsilon^2)$ in $1/\epsilon^2$ (since $\epsilon^2 < \sum_{k\ge\chi_{\min}} p_k$ with $p_k \le 1/\chi_{\min}$ gives $S_1 \ge \sum_{k\ge\chi_{\min}} p_k\ln\chi_{\min} > \epsilon^2\ln\chi_{\min}$) rather than a polynomial bound in $1/\epsilon$; obtaining a polynomial-in-$1/\epsilon$ rank bound requires Rényi entropies $S_\alpha$ with $0<\alpha<1$.
 
 For any unit-norm matrix $A\in\mathbb C^{m\times n}$ ($\|A\|_F^2=1$) with singular values $\sigma_1\ge\sigma_2\ge\dots\ge\sigma_r\ge0$, the squared singular values $p_k=\sigma_k^2$ form a probability distribution equal to the eigenvalues of $\rho_A=AA^{*}$. Define
 
@@ -325,13 +326,14 @@ $$
 Since $\chi\, p_\chi^\alpha\le\sum_{k=1}^\chi p_k^\alpha\le Z_\alpha$, we have $p_\chi\le(Z_\alpha/\chi)^{1/\alpha}$. Substituting into (13) gives $\epsilon^2\le\chi^{-(1-\alpha)/\alpha}e^{\frac{1-\alpha}{\alpha}S_\alpha(\rho_A)}$; taking logarithms yields:
 
 > [!important] Rényi–rank truncation bound (Verstraete–Cirac 2006; Schuch et al. 2008)
-> For any unit-norm matrix $A$ ($\|A\|_F=1$) with $\rho_A=AA^{*}$ and any $0<\alpha<1$, truncating to the largest $\chi$ singular values with discarded squared weight at most $\epsilon^2$ satisfies
+> For any unit-norm matrix $A$ ($\|A\|_F=1$) with $\rho_A=AA^{*}$ and any $0<\alpha<1$, if $\epsilon_\chi^2 = \sum_{k>\chi} p_k > 0$ is the exact discarded squared weight at rank $\chi$, then
 > $$
-> \ln\chi \;\le\; S_\alpha(\rho_A) + \frac{\alpha}{1-\alpha}\ln\!\left(\frac{1}{\epsilon^2}\right).
+> \ln\chi \;\le\; S_\alpha(\rho_A) + \frac{\alpha}{1-\alpha}\ln\!\left(\frac{1}{\epsilon_\chi^2}\right).
 > \tag{14}
 > $$
+> Equivalently, the **minimal** rank $\chi_{\min}$ achieving discarded squared weight at most $\epsilon^2$ (so $\epsilon_{\chi_{\min}-1}^2 > \epsilon^2$) satisfies $\ln(\chi_{\min} - 1) < S_\alpha(\rho_A) + \frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$.
 
-As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ diverges, confirming why $S_1$ alone gives no upper bound on $\chi$. For any fixed $0<\alpha<1$, (14) yields an explicit upper bound $\chi\le e^{S_\alpha}\epsilon^{-2\alpha/(1-\alpha)}$ that can be conservative on fast-decaying exponential spectra yet faithfully tracks $\ln\chi$ scaling (up to the additive $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ offset) on heavy-tailed spectra.
+As $\alpha\to 1^{-}$, $S_\alpha(\rho_A)\to S_1(\rho_A)$ while $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ diverges, reflecting why $S_1$ alone yields no polynomial-in-$1/\epsilon$ upper bound on $\chi$ (only the much weaker $\chi_{\min} < e^{S_1/\epsilon^2}$, which grows exponentially when $\epsilon^2 \sim 1/N$). For any fixed $0<\alpha<1$, (14) yields an explicit polynomial-in-$1/\epsilon$ bound $\chi_{\min} - 1 < e^{S_\alpha}\epsilon^{-2\alpha/(1-\alpha)}$ that can be conservative on fast-decaying exponential spectra yet faithfully tracks $\ln\chi$ scaling (up to the additive $\frac{\alpha}{1-\alpha}\ln(1/\epsilon^2)$ offset) on heavy-tailed spectra.
 
 **Computed.** Both regimes are verified in `checks/output/nla/02-svd.txt` (§7):
 
@@ -374,7 +376,7 @@ and the figures by `python3 checks/nla/02-figures.py`. Environment: Julia 1.13.2
 - Perturbations move singular values absolutely (Weyl) and subspaces like $\|E\|_2/\delta$ (Wedin); a degeneracy makes the basis arbitrary while leaving the error well defined.
 - The computed SVD is backward stable through `gesdd`; the `"recursive"` fallback squares $\kappa$ and can lose the smallest singular value.
 - `cutoff` is a discarded squared weight, so state amplitude error scales as $\sqrt{\texttt{cutoff}}$ (e.g. `cutoff = 1e-10` sets a $10^{-5}$ amplitude floor, far above a `tol = 1e-12` linear solver tolerance).
-- Truncated rank is bounded by the $\alpha<1$ Rényi entropy via (14), whereas von Neumann entropy $S_1$ alone gives no upper bound on $\chi$.
+- Minimal truncated rank is bounded polynomially in $1/\epsilon$ by the $\alpha<1$ Rényi entropy via (14), whereas von Neumann entropy $S_1$ alone yields only an exponential bound $\chi_{\min} < e^{S_1/\epsilon^2}$.
 
 Next: [[docs/nla/03-conditioning.md]] (conditioning, $\varepsilon$-pseudospectra, and attainable accuracy), then [[docs/nla/04-hermitian.md]] (the variational principle and projection). The link back to the factorization chapter is [[docs/nla/01-qr-householder.md]].
 

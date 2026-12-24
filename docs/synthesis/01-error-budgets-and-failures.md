@@ -7,13 +7,13 @@ tags:
   - track/syn
 source: "Core tracks (nla, tn, sym, alg) of this supplement"
 status: draft
-sr: pending
+sr: passed
 sr_basis: "6735e42@docs/13-synthesis.md"
 series: "TNs supplement"
 track: "synthesis"
 id: "syn-01"
 aliases: ["syn-01"]
-requires: ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-02", "sym-03", "sym-04", "alg-01", "alg-02", "alg-03"]
+requires: ["nla-01", "nla-02", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-01", "sym-02", "sym-03", "sym-04", "alg-01", "alg-02", "alg-03"]
 ---
 
 *Track Synthesis, syn-01 — What the core tracks add up to. nla-01–nla-05, tn-01–tn-02, sym-01–sym-04, and alg-01–alg-03 analysed one layer at a time; this chapter collects the decisions a user of a tensor-network sweep actually makes: which solver for which local problem, how to order the tolerances, how to write an error budget, which failures are silent, and how to certify a run. It closes with the generic interface card that any client project fills in to attach a case module to the core.*
@@ -49,10 +49,10 @@ The shifted family moves from L+ to L± as soon as the shift crosses $E_0+1/c$ (
 |---|---|---|
 | `maxdim` | hard rank cap per bond (declare unit: states $\chi_{U(1)}$ vs. multiplets $\chi_{SU(2)}$, sym-04, §4) | the bond profile reaches it |
 | `cutoff` | relative discarded squared weight (weighted by $d_q$ in non-Abelian blocks, sym-04, Eq. (9)); amplitude $\sqrt{\texttt{cutoff}}$ | `maxdim` leaves headroom |
-| local Krylov `tol` | absolute local residual | only if `krylovdim` is too small to reach it |
-| sweep count | outer alternating convergence | the initial guess is contaminated or bonds are still growing |
+| sweep count | outer alternating convergence and bond-rank expansion | $x_0$ is contaminated or under-expanded so bonds are still growing (even far from an eigenstate, 1 sweep can suffice once $x_0$ already carries the bond profile; alg-02, §4) |
+| local Krylov `tol` | absolute local residual | `tol` exceeds $\|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$, or `krylovdim` is too small to reach it (alg-02, §5–§6) |
 
-Inner tolerances should be calibrated to the truncation floor, roughly $\kappa_2\sqrt{\texttt{cutoff}}$, rather than to machine precision: below it they add matvecs without accuracy (alg-02, §5). `cutoff` and `tol` live on different scales and must never be compared without conversion (nla-03, §4.1).
+Safe inner tolerances scale as $\texttt{tol}_{\mathrm{abs}} \lesssim \|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (alg-02, Eq. (4)): looser settings—including the truncation residual floor $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}}$—allow solver error up to $\|\hat A^{-1}\|_2\texttt{tol}_{\mathrm{abs}}$ to exceed truncation error, whereas tightening far below (4) adds matvecs without accuracy. `cutoff` and `tol` live on different scales and must never be compared without conversion (nla-03, §4.1).
 
 ## 4. An error-budget template
 
@@ -82,18 +82,20 @@ The amplification factor $\alpha$ is where coupling enters: it is $1$ for a plai
 | 6 | variance prints zero | direct residual | cancellation at $\sqrt{\varepsilon_{\mathrm{mach}}}$ | nla-03, §5; alg-01, §4 |
 | 7 | $O(\sqrt{\texttt{cutoff}})$ jump at unchanged energy | tighten `cutoff` or use symmetry blocks | slicing inside a degenerate multiplet | nla-02, §5.1; sym-03, §3 |
 | 8 | truncated sum loses a large fraction | compare $\|\psi_1\|^2+\|\psi_2\|^2$ with $\|\psi_1+\psi_2\|^2$ | incoherent density-matrix sum under relative cutoff | sym-03, §5.2 |
-| 9 | block-sparse run slower with threads | block sizes per sector | task overhead on small blocks | sym-03, §5.3 |
-| 10 | energy below the true ground state, or CG divergence, with non-Abelian blocks | inner product used by the Krylov code | Euclidean product on weighted reduced blocks | sym-04, §2–§3, §8 |
+| 9 | block-sparse run slower with threads | inspect per-sector block sizes and time sequential vs. threaded directly | task-scheduling overhead on fragmented small blocks (sector sizes in core; no core timing) | sym-03, §5.3 |
+| 10 | energy below or above the true ground state, or CG divergence, with non-Abelian blocks | inner product used by the Krylov code | Euclidean product on weighted reduced blocks | sym-04, §2–§3, §8 |
 | 11 | shifted solve converges to the wrong state | shift against $E_0+1/c$ | class changed from L+ to L± | nla-01, Eq. (35) |
 | 12 | small physical couplings dropped or MPO rank explodes with $L$ | check MPO bond singular values and operator error | intra-sector scale-hierarchy dropping or unrescaled Jordan-block SVD in `svdMPO` | tn-02, §3–§4 |
+| 13 | 1-site sweep locks into a wrong symmetry sector or misses bond growth | compare against 2-site sweep or subspace expansion | 1-site updates stay on fixed-sector $\mathcal M_{\boldsymbol\chi}$ without new blocks | alg-02, §8; sym-04, §6 |
 
 ## 6. How is a run certified?
 
-Energy convergence alone certifies nothing. Three checks together do:
+Energy convergence alone certifies nothing. Four checks together give practical certification (noting that a small eigenpair residual certifies *an* eigenpair, not automatically the global ground state or target symmetry sector):
 
 1. **Headroom.** Peak bond dimensions stay strictly below `maxdim` (checked in the library's declared unit, states or multiplets); otherwise the truncation floor is set by the cap and every other knob is irrelevant (alg-02, §5; sym-04, §4).
 2. **Floor tightening.** Re-run a representative solve at a tighter `cutoff`. If the error moves, truncation dominates; if only the residual moves, another term of (1) dominates.
-3. **Direct residuals, flags, and measured costs.** Record local convergence flags and direct residuals in the physical metric (nla-03, §5; sym-04, §7), not variances or recursive estimates. Treat wall-clock crossover claims (threading in sym-03, §5.3; non-Abelian recoupling in sym-04, §5) strictly as empirical measurements at fixed inner Krylov budget, never as extrapolations from full-rank dimension counts.
+3. **Direct residuals, flags, and measured costs.** Record local convergence flags and direct residuals in the physical metric (nla-03, §5; sym-04, §7), not variances or recursive estimates. Treat wall-clock crossover claims—whether for block-sparse threading on fragmented sectors (sym-03, §5.3) or non-Abelian recoupling (sym-04, §5)—strictly as direct measurements at fixed inner Krylov budget (core transcripts record sector sizes and algebraic counts only, with no wall-clock timings), never as extrapolations from full-rank dimension counts.
+4. **Sector and restart verification (for eigenproblems and 1-site runs).** Confirm conserved-sector quantum numbers (or spin expectation values) and check stability against an independent random restart or 2-site / subspace-expansion step to rule out local excited-state or 1-site sector locking (alg-01, §2; sym-04, §6).
 
 ## 7. How does a client project attach a case module?
 
@@ -116,9 +118,9 @@ This chapter introduces no new measurements; every entry cites the core note who
 
 - The local-problem class (E, L+, L±, L~, X) selects the solver and its guarantees; the shifted family changes class at $s=E_0+1/c$.
 - Guarantees hold in a metric; gauge, weighted coercivity, and non-Abelian blocks break them in stored coordinates.
-- `maxdim`, then `cutoff`, then sweep count, then local `tol` bind in that order; inner tolerances belong near $\kappa_2\sqrt{\texttt{cutoff}}$, and MPO compilation (tn-02) has its own SVD scale traps.
+- `maxdim`, then `cutoff`, then sweep count, then local `tol` bind in that order; safe inner tolerances follow $\|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (alg-02, Eq. (4)), not the residual floor $\kappa_2\sqrt{\texttt{cutoff}}$, and MPO compilation (tn-02) has its own SVD scale traps.
 - The error budget (1) has a coupling factor $\alpha$ wherever an operator is applied to a truncated state.
-- Twelve silent failure modes have direct diagnostics; certification needs headroom, floor tightening, direct residuals in the physical metric, and measured (never extrapolated) wall-clock crossovers.
+- Thirteen silent failure modes have direct diagnostics; certification needs headroom, floor tightening, direct residuals in the physical metric, sector/restart verification against locking, and measured (never extrapolated) wall-clock crossovers.
 - Client projects attach through the four-question interface card and cite the core one way.
 
 ---

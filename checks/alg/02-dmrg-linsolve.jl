@@ -50,7 +50,14 @@ function dense_heisenberg(N)
     H
 end
 
-"""Relative distance between two MPS, up to a global sign."""
+"""Exact vector relative distance ||x - xr||_2 / ||xr||_2 (no quadratic cancellation)."""
+function vec_relerr(x::MPS, xr::MPS)
+    diff = +(x, (-1.0) * xr; alg = "directsum")
+    ITensorMPS.orthogonalize!(diff, 1)
+    return norm(diff[1]) / norm(xr)
+end
+
+"""Relative angular distance between two MPS rays, up to a global sign."""
 function relerr(x, xr)
     nx = norm(x); nr = norm(xr)
     ov = abs(inner(x, xr)) / (nx * nr)
@@ -96,7 +103,7 @@ function run_tracked_linsolve(A::MPO, b::MPS, x0::MPS, a0::Number = 0.0, a1::Num
 end
 
 # ---------------------------------------------------------------- §1 setup
-sec("1. A twelve-site chain, and the ground state it is shifted by")
+sec("1. Twelve-site Heisenberg chain: exact spectral width and non-eigenstate RHS")
 
 N = 12
 dτ = 10.0
@@ -108,56 +115,121 @@ H = heisenberg_mpo(sites, N)
 energy, ψ0 = dmrg(H, ψ0; nsweeps = 8, maxdim = 32, cutoff = 1e-12, noise = 1e-8,
                   outputlevel = 0)
 E0 = energy
-row("N = $N, Δτ = $dτ", "E₀ (dmrg) = $(round(energy; digits = 6))",
-    "χ(ψ₀) = $(maxlinkdim(ψ0));  c = $(c)")
+# Exact upper spectral edge E_max via DMRG on -H (avoids hard-coded ΔE estimate)
+neg_Emax, _ = dmrg(-1.0 * H, random_mps(sites; linkdims = 8); nsweeps = 8, maxdim = 32,
+                   cutoff = 1e-12, noise = 1e-8, outputlevel = 0)
+Emax = -neg_Emax
+ΔE_12 = Emax - E0
+κ_12 = 1.0 + c * ΔE_12
+row("N = $N, Δτ = $dτ", "E₀ = $(round(E0; digits = 6)), E_max = $(round(Emax; digits = 6))",
+    "ΔE = $(round(ΔE_12; digits = 4)), κ(A) = 1 + cΔE = $(round(κ_12; digits = 3))")
 
 A = step_mpo(sites, N, c, E0)          # A = 1 + c(H - E₀)
 B = step_mpo(sites, N, -c, E0)         # B = 1 - c(H - E₀)
 
-b = apply(B, ψ0; maxdim = 32, cutoff = 1e-14)
-row("right-hand side", "χ(b) = $(maxlinkdim(b))", "κ(A) ≈ 1 + cΔE, ΔE ≈ 8.3 for N = 12")
+# Non-eigenstate RHS: b = B |Néel>, starting guess x0 = |Néel>
+ψ_neel = MPS(sites, [isodd(j) ? "Up" : "Dn" for j in 1:N])
+b = apply(B, ψ_neel; alg = "densitymatrix", maxdim = 64, cutoff = 1e-14)
+x0_neel = copy(ψ_neel)
+row("non-eigenstate RHS b = B|Néel⟩", "χ(b) = $(maxlinkdim(b)), ‖b‖ = $(fmt(norm(b)))",
+    "‖b - ψ_neel‖ = $(fmt(norm(+(b, -1.0 * ψ_neel; alg = "directsum"))))")
+
+# Near-eigenstate degenerate limit diagnostic: b_gs = B|ψ₀⟩ ≈ |ψ₀⟩ = A⁻¹ b_gs
+b_gs = apply(B, ψ0; maxdim = 32, cutoff = 1e-14)
+x_gs_trunc16 = truncate(b_gs; maxdim = 16, cutoff = 1e-10)
+row("near-eigenstate limit (b_gs = B|ψ₀⟩)",
+    "‖b_gs - ψ₀‖ = $(fmt(norm(+(b_gs, -1.0 * ψ0; alg = "directsum"))))",
+    "no-solve truncate(b_gs, χ=16) err = $(fmt(vec_relerr(x_gs_trunc16, ψ0)))")
 
 # ------------------------------------------------- §2 reference solution
-sec("2. Reference solution (maxdim = 64, cutoff = 1e-14, tol = 1e-14)")
+sec("2. Reference solution (non-eigenstate b = B|Néel⟩, maxdim = 128, cutoff = 1e-14, tol = 1e-14)")
 
-xref = linsolve(A, b, copy(b); nsweeps = 10, maxdim = 64, cutoff = 1e-14,
+xref = linsolve(A, b, copy(x0_neel); nsweeps = 12, maxdim = 128, cutoff = 1e-14,
                 updater_kwargs = (; krylovdim = 30, maxiter = 1, tol = 1e-14,
                                   verbosity = 0))
-row("reference", "χ(x_ref) = $(maxlinkdim(xref))", "‖x_ref‖ = $(fmt(norm(xref)))")
+row("reference", "χ(x_ref) = $(maxlinkdim(xref)), ‖x_ref‖ = $(fmt(norm(xref)))",
+    "direct relres = $(fmt(direct_relres(A, xref, b)))")
 
 # ------------------------------------------------- §3 tolerance and cutoff map
-sec("3. The (tol, cutoff) map at nsweeps = 10, maxdim = 16")
+sec("3. The (tol, cutoff) map and tolerance calibration on b = B|Néel⟩ (nsweeps = 10)")
 
-row("rows: tol", "cutoff = 1e-6 (√ = 1e-3)", "cutoff = 1e-10 (√ = 1e-5)")
-for tol in (1e-4, 1e-6, 1e-8, 1e-12)
+row("maxdim = 16 (saturated)", "cutoff = 1e-6 (√ = 1e-3)", "cutoff = 1e-10 (√ = 1e-5)")
+for tol in (1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 1e-12)
     cells = String[]
     for cutoff in (1e-6, 1e-10)
-        x = linsolve(A, b, copy(b); nsweeps = 10, maxdim = 16, cutoff = cutoff,
+        x = linsolve(A, b, copy(x0_neel); nsweeps = 10, maxdim = 16, cutoff = cutoff,
                      updater_kwargs = (; krylovdim = 30, maxiter = 1, tol = tol,
                                        verbosity = 0))
-        push!(cells, fmt(relerr(x, xref)))
+        push!(cells, fmt(vec_relerr(x, xref)))
     end
-    row("tol = $(tol)", "err = $(cells[1])", "err = $(cells[2])")
+    row("χ=16 tol = $(tol)", "err = $(cells[1])", "err = $(cells[2])")
+end
+
+# Calibration test at unsaturated maxdim = 64, cutoff = 1e-10:
+# compare ||b||κ√cutoff (truncation residual floor), κ√cutoff (unit-norm floor), 1e-2·κ√cutoff, ||b||√cutoff/κ, √cutoff/κ, and 1e-12
+c_spec = RelDiscardedWeightCutoff(1e-10)
+b_nrm = norm(b)
+tol_res_floor = b_nrm * κ_12 * amplitude_error_scale(c_spec)     # ||b||κ√cutoff (truncation residual floor)
+tol_floor = κ_12 * amplitude_error_scale(c_spec)                 # κ√cutoff (unit-norm floor, still too loose)
+tol_h01   = 1e-2 * tol_floor                                     # 1e-2·κ√cutoff
+tol_safe_b = balanced_gmres_tol(c_spec, κ_12; b_norm = b_nrm).value  # ||b||√cutoff / κ
+tol_safe_1 = balanced_gmres_tol(c_spec, κ_12; b_norm = 1.0).value    # √cutoff / κ
+for (lbl, tval) in (("tol = 1e-2", 1e-2),
+                    ("tol = ‖b‖κ√cutoff (res. floor)", tol_res_floor),
+                    ("tol = 1e-3", 1e-3),
+                    ("tol = κ√cutoff (unit-norm floor)", tol_floor),
+                    ("tol = 1e-4", 1e-4),
+                    ("tol = 1e-2·κ√cutoff", tol_h01),
+                    ("tol = ‖b‖√cutoff/κ", tol_safe_b),
+                    ("tol = 1e-6", 1e-6),
+                    ("tol = √cutoff/κ", tol_safe_1),
+                    ("tol = 1e-12", 1e-12))
+    x = linsolve(A, b, copy(x0_neel); nsweeps = 10, maxdim = 64, cutoff = 1e-10,
+                 updater_kwargs = (; krylovdim = 30, maxiter = 1, tol = tval, verbosity = 0))
+    row("χ=64 $lbl ($(fmt(tval)))", "err = $(fmt(vec_relerr(x, xref)))",
+        "relres = $(fmt(direct_relres(A, x, b))), χ(x) = $(maxlinkdim(x))")
 end
 
 # ------------------------------------------------- §4 sweeps at fixed maxdim
-sec("4. Sweeps at maxdim = 16, cutoff = 1e-10, tol = 1e-12")
+sec("4. Sweeps on step 1 (from |Néel⟩) vs step 2 (from evolved state) at cutoff = 1e-10, tol = 1e-12")
 
-for ns in (1, 2, 3, 5, 8, 12, 20)
-    x = linsolve(A, b, copy(b); nsweeps = ns, maxdim = 16, cutoff = 1e-10,
-                 updater_kwargs = (; krylovdim = 30, maxiter = 1, tol = 1e-12,
-                                   verbosity = 0))
-    row("nsweeps = $ns", "χ(x) = $(maxlinkdim(x))", "err = $(fmt(relerr(x, xref)))")
+for ns in (1, 2, 3, 5, 8, 12)
+    x16 = linsolve(A, b, copy(x0_neel); nsweeps = ns, maxdim = 16, cutoff = 1e-10,
+                   updater_kwargs = (; krylovdim = 30, maxiter = 1, tol = 1e-12, verbosity = 0))
+    x64 = linsolve(A, b, copy(x0_neel); nsweeps = ns, maxdim = 64, cutoff = 1e-10,
+                   updater_kwargs = (; krylovdim = 30, maxiter = 1, tol = 1e-12, verbosity = 0))
+    row("step 1 nsweeps = $ns",
+        "χ=16: err = $(fmt(vec_relerr(x16, xref)))",
+        "χ=64 (χ=$(maxlinkdim(x64))): err = $(fmt(vec_relerr(x64, xref)))")
+end
+
+# Step 2: x0 already carries the evolved bond profile (χ = 46), yet remains far from an eigenstate
+ψ_step2 = deepcopy(xref)
+normalize!(ψ_step2)
+b_step2 = apply(B, ψ_step2; alg = "densitymatrix", maxdim = 128, cutoff = 1e-14)
+xref_step2 = linsolve(A, b_step2, deepcopy(ψ_step2); nsweeps = 10, maxdim = 128, cutoff = 1e-14,
+                      updater_kwargs = (; krylovdim = 30, maxiter = 3, tol = 1e-14, verbosity = 0))
+E_step2 = real(inner(ψ_step2', H, ψ_step2))
+gs_ov_step2 = abs(inner(ψ0, ψ_step2))
+row("step 2 setup (ψ₂ = x_ref / ‖x_ref‖)",
+    "χ(ψ₂) = $(maxlinkdim(ψ_step2)), E - E₀ = $(round(E_step2 - E0; digits = 4)), |⟨ψ₀|ψ₂⟩| = $(round(gs_ov_step2; digits = 4))",
+    "‖x_ref2 - ψ₂‖/‖x_ref2‖ = $(round(vec_relerr(ψ_step2, xref_step2); digits = 4)), relres(ref2) = $(fmt(direct_relres(A, xref_step2, b_step2)))")
+for ns in (1, 2, 3, 5, 8, 12)
+    x64_2 = linsolve(A, b_step2, deepcopy(ψ_step2); nsweeps = ns, maxdim = 64, cutoff = 1e-10,
+                     updater_kwargs = (; krylovdim = 30, maxiter = 3, tol = 1e-12, verbosity = 0))
+    row("step 2 nsweeps = $ns",
+        "χ=64 (χ=$(maxlinkdim(x64_2))): err = $(fmt(vec_relerr(x64_2, xref_step2)))",
+        "relres = $(fmt(direct_relres(A, x64_2, b_step2)))")
 end
 
 # ------------------------------------------------- §5 bond dimension of the solution
 sec("5. Truncating the solution: maxdim sweep at tol = 1e-12, cutoff = 0")
 
-for md in (4, 8, 16, 32)
-    x = linsolve(A, b, copy(b); nsweeps = 10, maxdim = md, cutoff = 0.0,
+for md in (4, 8, 16, 32, 64)
+    x = linsolve(A, b, copy(x0_neel); nsweeps = 10, maxdim = md, cutoff = 0.0,
                  updater_kwargs = (; krylovdim = 30, maxiter = 1, tol = 1e-12,
                                    verbosity = 0))
-    row("maxdim = $md", "χ(x) = $(maxlinkdim(x))", "err = $(fmt(relerr(x, xref)))")
+    row("maxdim = $md", "χ(x) = $(maxlinkdim(x))", "err = $(fmt(vec_relerr(x, xref)))")
 end
 
 # ------------------------------------------------- §6 local Krylov budget & silent non-convergence
@@ -165,11 +237,11 @@ sec("6. Local Krylov budget and silent non-convergence (N=12 and N=6 Neel)")
 
 for (kry, maxit) in ((1, 1), (2, 1), (5, 1), (10, 1), (30, 1), (30, 3))
     x, mte, ops, unconv, nsol = run_tracked_linsolve(
-        A, b, copy(b); nsweeps = 10, maxdim = 16, cutoff = 1e-10,
+        A, b, copy(x0_neel); nsweeps = 10, maxdim = 16, cutoff = 1e-10,
         updater_kwargs = (; krylovdim = kry, maxiter = maxit, tol = 1e-12, verbosity = 0))
     res = direct_relres(A, x, b)
     row("N=12 krylovdim=$kry, maxiter=$maxit",
-        "err = $(fmt(relerr(x, xref)))",
+        "err = $(fmt(vec_relerr(x, xref)))",
         "relres = $(fmt(res)), maxtruncerr = $(fmt(mte)), unconv = $unconv/$nsol, ops = $ops")
 end
 
@@ -232,10 +304,10 @@ for (label, is_cg) in (("GMRES", false), ("CG   ", true)), kry in (5, 10, 30)
     kw = is_cg ? (; ishermitian = true, isposdef = true, krylovdim = kry, maxiter = 1, tol = 1e-12, verbosity = 0) :
                  (; ishermitian = false, isposdef = false, krylovdim = kry, maxiter = 1, tol = 1e-12, verbosity = 0)
     x, mte, ops, unconv, nsol = run_tracked_linsolve(
-        A, b, copy(b); nsweeps = 10, maxdim = 16, cutoff = 1e-10, updater_kwargs = kw)
+        A, b, copy(x0_neel); nsweeps = 10, maxdim = 16, cutoff = 1e-10, updater_kwargs = kw)
     res = direct_relres(A, x, b)
     row("N=12 Δτ=10 $label (k=$kry)",
-        "err = $(fmt(relerr(x, xref))), relres = $(fmt(res))",
+        "err = $(fmt(vec_relerr(x, xref))), relres = $(fmt(res))",
         "ops = $ops, unconv = $unconv/$nsol")
 end
 
@@ -535,4 +607,4 @@ let Ns = 6, h_step = 4.0, p = 6
 end
 
 sep()
-println("\nend of 10-dmrg-linsolve.jl")
+println("\nend of alg/02-dmrg-linsolve.jl")

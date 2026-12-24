@@ -8,7 +8,7 @@ tags:
   - track/sym
 source: "Hall (2015), Lie Groups, Lie Algebras, and Representations; Georgi (1999); Sakurai & Napolitano (2020)"
 status: draft
-sr: pending
+sr: passed
 series: "TNs supplement"
 track: "sym"
 id: "sym-01"
@@ -147,6 +147,24 @@ $$
 
 For Abelian $U(1)$, every commutator vanishes, so commuting Hermitian generator $Q$ diagonalises into one-dimensional eigenspaces: all irreps of $U(1)$ are one-dimensional, $\rho_q(e^{i\phi}) = e^{iq\phi}$ ($q \in \mathbb Z$), with $d_q = 1$.
 
+**Dual representations and the Frobenius–Schur indicator.** Reversing an arrow (bending a tensor leg from incoming to outgoing) replaces an irrep $(\rho_j, V_j)$ with its **dual (contragredient) representation** $\rho_j^*(g) := \rho_j(g^{-1})^{\mathsf T} = \overline{\rho_j(g)}$ (for unitary $\rho_j$), whose Lie-algebra generators act as $d\rho_j^*(S^a) = -(S^a)^{\mathsf T} = -\overline{S^a}$. Every $SU(2)$ irrep is self-dual ($V_j^* \cong V_j$) via the canonical unitary intertwiner $\varepsilon^{(j)} : V_j \xrightarrow{\sim} V_j^*$ with matrix elements
+
+$$
+\varepsilon^{(j)}_{m, m'} := (-1)^{j - m}\,\delta_{m, -m'},
+\qquad
+\varepsilon^{(j)}\,\bigl(-\overline{S^a}\bigr)\,(\varepsilon^{(j)})^{-1} = S^a \quad (a = x, y, z).
+$$
+
+Crucially, $\varepsilon^{(j)}$ is symmetric for integer spins and skew-symmetric for half-integer spins:
+
+$$
+\bigl(\varepsilon^{(j)}\bigr)^{\mathsf T} = (-1)^{2j}\,\varepsilon^{(j)},
+\qquad
+\bigl(\varepsilon^{(j)}\bigr)^2 = (-1)^{2j}\,I_{2j+1}.
+$$
+
+The sign $\chi_{\mathrm{FS}}(j) := (-1)^{2j} \in \{+1, -1\}$ is the **Frobenius–Schur indicator** ($+1$, orthogonal/real for integer $j$; $-1$, symplectic/pseudoreal for half-integer $j$). Bending a half-integer leg twice therefore introduces an intrinsic $-1$ phase that never appears on integer bonds—one of the key library-convention checks in sym-04, §8.
+
 ## 4. Many-body coproduct, connectedness, and the quadratic Casimir
 
 On a composite quantum system with two subsystems carrying representations $(\rho_1, V_1)$ and $(\rho_2, V_2)$, the global group symmetry acts diagonally via the **tensor-product representation**
@@ -212,7 +230,7 @@ julia --project=checks checks/sym/01-lie-algebras-and-irreps.jl > checks/output/
 ```
 
 - §1 verifies the tangent-space identities (2)–(4) (`0.000e+00` skew-Hermitian, trace, commutator, and Jacobi errors), confirms $\exp(A) \in SU(2)$ to $1.64\times 10^{-16}$ in unitarity and $2.78\times 10^{-17}$ in determinant, confirms the BCH residual (5) decays with cubic log-log slope $3.000109$ across $\varepsilon \in \{10^{-1}, 10^{-2}, 10^{-3}\}$, and verifies $U(1)$ exponential additivity to $1.24\times 10^{-16}$.
-- §2 builds all $11$ finite-dimensional irreps $V_j$ for $j = 0, \tfrac{1}{2}, \dots, 5$ ($d_j = 1,\dots,11$) from (11) and verifies $\mathfrak{su}(2)$ commutation to $6.59\times 10^{-15}$, Casimir identity $S^2 = j(j+1)I_{2j+1}$ (17) to $6.15\times 10^{-15}$, and $[S^2, S^a] = 0$ to $3.18\times 10^{-14}$.
+- §2 builds all $11$ finite-dimensional irreps $V_j$ for $j = 0, \tfrac{1}{2}, \dots, 5$ ($d_j = 1,\dots,11$) from (11) and verifies $\mathfrak{su}(2)$ commutation to $6.59\times 10^{-15}$, Casimir identity $S^2 = j(j+1)I_{2j+1}$ (17) to $6.15\times 10^{-15}$, $[S^2, S^a] = 0$ to $3.18\times 10^{-14}$, and the dual intertwiner $\varepsilon^{(j)}_{m,m'} = (-1)^{j-m}\delta_{m,-m'}$ with Frobenius–Schur indicator $(-1)^{2j}$ across both integer and half-integer spins $j \in \{0, \tfrac{1}{2}, 1, \tfrac{3}{2}, 2\}$.
 - §3 checks the Leibniz coproduct (13) by central finite difference at $h = 10^{-6}$ ($2.36\times 10^{-13}$), confirms $[H, \Delta^{(4)}(S^a)] = 0$ ($0.000\text{e+00}$) and global rotation invariance $\|U(g)HU(g)^* - H\| = 1.21\times 10^{-15}$ on the $L=4$ OBC spin-$\tfrac{1}{2}$ Heisenberg chain, and verifies the $L=3$ $O(2)$ counterexample (15): $F = \bigotimes_{i=1}^3 (2 S_i^x)$ satisfies $\|F^* F - I\| = \|F^2 - I\| = \|F U(\phi) F^* - U(-\phi)\| = 0.000\text{e+00}$, $H = S^z_{\mathrm{tot}}$ satisfies $\|[H, \Delta^{(3)}(S^z)]\| = 0.000\text{e+00}$ and $\|U(\phi) H U(\phi)^* - H\| = 8.43\times 10^{-17}$, while explicit conjugation gives $\|F H F^* + H\| = 0.000\text{e+00}$, $\|H\|_F = 2.449490$ ($\sqrt{6}$), and $\|F H F^* - H\|_F = 4.898979$ ($2\sqrt{6}$).
 
 ## 6. Summary

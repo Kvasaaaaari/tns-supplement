@@ -74,7 +74,9 @@ row("max_i dist(θ_i, spectrum)", fmt(maximum(minimum(abs.(θ .- λH)) for θ in
     "≤ ‖R‖ = $(fmt(norm(R4)))")
 sv = svdvals(V4' * UH[:, 1:2])
 row("sin Θ(V, span{u1,u2})", fmt(sqrt(max(0.0, 1 - sv[end]^2))))
-row("bound ‖R‖/δ, δ = 2", fmt(norm(R4) / 2.0), "gap between {1,2} and {3,4}")
+δ_dk = λH[3] - Θ4[2]
+row("bound ‖R‖/δ, δ = λ₃ − θ₂ = $(round(δ_dk; digits=4))", fmt(norm(R4) / δ_dk),
+    "interval gap between {θ₁,θ₂} and {3,4}")
 
 # Cea: the Galerkin error is the A-norm distance to the subspace
 P = [4.0 1.0 0.5; 1.0 3.0 0.2; 0.5 0.2 2.0]

@@ -328,28 +328,34 @@ end
 
 function cg_sg_inward_M0(j::Int, J::Int)
     # Three-term recurrence for f(m) = <j, m; j, -m | J, 0> (m = -j .. j):
-    # c(m+1) f(m+1) + d(m) f(m) + c(m) f(m-1) = 0,
-    # c(m) = (j - m + 1)*(j + m) for j1 = j2 = j,
-    # d(m) = J(J+1) - 2 j(j+1) + 2 m^2.
+    #   c(m+1) f(m+1) + d(m) f(m) + c(m) f(m-1) = 0,
+    # where c(m) = (j - m + 1)*(j + m) for j1 = j2 = j,
+    # and   d(m) = 2 j(j+1) - 2 m^2 - J(J+1)  (from J^2 = J1^2 + J2^2 + 2 J1z J2z + J1+ J2- + J1- J2+).
     # Integrate inward from boundary m = j down to m = 0 (classically allowed interior),
-    # then mirror via f(-m) = (-1)^(2j - J) f(m) and normalise sum_m f(m)^2 = 1 with CS phase.
+    # mirror via f(-m) = (-1)^(2j - J) f(m) for full M = 0 column (m = j .. -j),
+    # and normalise sum_m f(m)^2 = 1 with Condon-Shortley phase f(j) > 0.
     c_coeff(m) = float((j - m + 1) * (j + m))
-    d_coeff(m) = float(J * (J + 1) - 2 * j * (j + 1) + 2 * m^2)
-    f = zeros(Float64, j + 1) # index k = m + 1 for m = 0..j
-    f[j + 1] = 1.0            # m = j
+    d_coeff(m) = float(2 * j * (j + 1) - 2 * m^2 - J * (J + 1))
+    f_nonneg = zeros(Float64, j + 1) # index k = m + 1 for m = 0..j
+    f_nonneg[j + 1] = 1.0            # m = j
     for m in j:-1:1
         # c(m+1) f(m+1) + d(m) f(m) + c(m) f(m-1) = 0  =>  f(m-1) = -(d(m) f(m) + c(m+1) f(m+1)) / c(m)
-        f_hi = (m < j) ? c_coeff(m + 1) * f[m + 2] : 0.0
-        f[m] = -(d_coeff(m) * f[m + 1] + f_hi) / c_coeff(m)
+        f_hi = (m < j) ? c_coeff(m + 1) * f_nonneg[m + 2] : 0.0
+        f_nonneg[m] = -(d_coeff(m) * f_nonneg[m + 1] + f_hi) / c_coeff(m)
     end
-    # Full norm^2 = f(0)^2 + 2 sum_{m=1}^j f(m)^2
-    nrm = sqrt(f[1]^2 + 2.0 * sum(f[2:end] .^ 2))
-    f ./= nrm
-    # Condon-Shortley phase at m = j: <j, j; j, -j | J, 0> has sign (+1) since m1 = j is maximal
-    if f[j + 1] < 0
-        f .= -f
+    # Mirror to full column m = j, j-1, ..., 0, ..., -j
+    sgn_mirror = iseven(2 * j - J) ? 1.0 : -1.0
+    m1s = collect(j:-1:(-j))
+    col = Vector{Float64}(undef, 2 * j + 1)
+    for (idx, m) in enumerate(m1s)
+        col[idx] = m >= 0 ? f_nonneg[m + 1] : sgn_mirror * f_nonneg[-m + 1]
     end
-    return f[1] # f(0) = <j, 0; j, 0 | J, 0>
+    col ./= norm(col)
+    # Condon-Shortley phase at m = j: <j, j; j, -j | J, 0> > 0
+    if col[1] < 0
+        col .= -col
+    end
+    return (m1s, col)
 end
 
 # Instability table for plain Float64 ladder on M = 0 column vs exact Rational{BigInt}
@@ -364,19 +370,29 @@ end
 j_big, J_big = 50, 30
 m1s_50, v_plain_50 = cg_ladder_M0_plain(j_big, J_big)
 _, v_reorth_50 = cg_ladder_M0_reorth(j_big, J_big)
+_, v_sg_50 = cg_sg_inward_M0(j_big, J_big)
 v_exact_50 = [cg_racah_float(j_big, j_big, m1, -m1, J_big, 0) for m1 in m1s_50]
 idx_m0 = findfirst(==(0), m1s_50)
 sgn_ex, sq_ex = cg_racah_exact(j_big, j_big, 0, 0, J_big, 0)
 c_exact = sgn_ex * sqrt(Float64(sq_ex))
 c_naive = cg_racah_naive_f64(j_big, j_big, 0, 0, J_big, 0)
-c_sg = cg_sg_inward_M0(j_big, J_big)
+c_sg = v_sg_50[idx_m0]
 c_plain = v_plain_50[idx_m0]
 c_reorth = v_reorth_50[idx_m0]
 row("j=50, J=30, M=0, m1=m2=0: exact Rational{BigInt}", @sprintf("%.12e", c_exact))
 row("j=50, J=30, M=0, m1=m2=0: plain Float64 ladder", @sprintf("%.6e (err %.2e)", c_plain, abs(c_plain - c_exact)))
 row("j=50, J=30, M=0, m1=m2=0: reorth Float64 ladder", @sprintf("m0_err=%.3e  col_max_err=%.3e", abs(c_reorth - c_exact), maximum(abs.(v_reorth_50 .- v_exact_50))))
-row("j=50, J=30, M=0, m1=m2=0: Schulten-Gordon inward err", @sprintf("%.3e", abs(c_sg - c_exact)))
+row("j=50, J=30, M=0: Schulten-Gordon inward", @sprintf("m0_err=%.3e  col_max_err=%.3e", abs(c_sg - c_exact), maximum(abs.(v_sg_50 .- v_exact_50))))
 row("j=50, J=30, M=0, m1=m2=0: naive Float64 Racah err", @sprintf("%.3e (catastrophic cancellation)", abs(c_naive - c_exact)))
+
+# Odd-j full-column Schulten-Gordon checks (catches diagonal sign flip (-1)^(j-m))
+for (jj, JJ) in [(3, 2), (51, 30)]
+    m1s_o, v_sg_o = cg_sg_inward_M0(jj, JJ)
+    v_ex_o = [cg_racah_float(jj, jj, m1, -m1, JJ, 0) for m1 in m1s_o]
+    idx0_o = findfirst(==(0), m1s_o)
+    row(@sprintf("odd-j SG full col (j=%2d, J=%2d)", jj, JJ),
+        @sprintf("m0_err=%.3e  col_max_err=%.3e  f(0)=%+.6e", abs(v_sg_o[idx0_o] - v_ex_o[idx0_o]), maximum(abs.(v_sg_o .- v_ex_o)), v_sg_o[idx0_o]))
+end
 
 # ---------------------------------------------------------------- §2 Closed forms & multiplicity counting
 sec("2. Closed forms: 1/2 (x) 1/2 = Lambda^2 (+) Sym^2, singlet formula, and mult(V_J)")
@@ -555,3 +571,58 @@ row("6j unitary U = B_(12)(34)^T B_((1(23))4)", @sprintf("[[%.6f, %.6f], [%.6f, 
 row("||U - (1/2)[[-1, sqrt3], [sqrt3, 1]]||", @sprintf("%.3e", norm(U_rec - U_ref)))
 row("||U^T U - I||, ||U - U^T||", @sprintf("%.3e, %.3e", norm(U_rec' * U_rec - I), norm(U_rec - U_rec')))
 row("||H_a - U diag(-3/4, 1/4) U^T||", @sprintf("%.3e", norm(Ha - Ha_from_U)))
+
+# Independent exact Racah 6j-symbol check for Eq. (14) on both all-1/2 and nontrivial spin-1 (1,1,1; 1)
+function tri_sq(a2::Int, b2::Int, c2::Int)::Rational{BigInt}
+    # Squared triangle coefficient Delta(a,b,c)^2 for doubled spins a2=2a, b2=2b, c2=2c
+    s1 = (a2 + b2 - c2) ÷ 2
+    s2 = (a2 - b2 + c2) ÷ 2
+    s3 = (-a2 + b2 + c2) ÷ 2
+    s4 = (a2 + b2 + c2) ÷ 2 + 1
+    (s1 < 0 || s2 < 0 || s3 < 0) && return Rational{BigInt}(0)
+    return (factorial(big(s1)) * factorial(big(s2)) * factorial(big(s3))) // factorial(big(s4))
+end
+
+function wigner_6j_racah(j1::Real, j2::Real, j3::Real, j4::Real, j5::Real, j6::Real)::Float64
+    a1, a2, a3 = round(Int, 2 * j1), round(Int, 2 * j2), round(Int, 2 * j3)
+    a4, a5, a6 = round(Int, 2 * j4), round(Int, 2 * j5), round(Int, 2 * j6)
+    d2 = tri_sq(a1, a2, a3) * tri_sq(a1, a5, a6) * tri_sq(a4, a2, a6) * tri_sq(a4, a5, a3)
+    d2 == 0 && return 0.0
+    t_min = max((a1 + a2 + a3) ÷ 2, (a1 + a5 + a6) ÷ 2, (a4 + a2 + a6) ÷ 2, (a4 + a5 + a3) ÷ 2)
+    t_max = min((a1 + a2 + a4 + a5) ÷ 2, (a2 + a3 + a5 + a6) ÷ 2, (a3 + a1 + a6 + a4) ÷ 2)
+    total = Rational{BigInt}(0)
+    for t in t_min:t_max
+        num = (iseven(t) ? big(1) : big(-1)) * factorial(big(t + 1))
+        den = factorial(big(t - (a1 + a2 + a3) ÷ 2)) *
+              factorial(big(t - (a1 + a5 + a6) ÷ 2)) *
+              factorial(big(t - (a4 + a2 + a6) ÷ 2)) *
+              factorial(big(t - (a4 + a5 + a3) ÷ 2)) *
+              factorial(big((a1 + a2 + a4 + a5) ÷ 2 - t)) *
+              factorial(big((a2 + a3 + a5 + a6) ÷ 2 - t)) *
+              factorial(big((a3 + a1 + a6 + a4) ÷ 2 - t))
+        total += num // den
+    end
+    return Float64(total) * sqrt(Float64(d2))
+end
+
+function F_matrix_from_racah(j1::Real, j2::Real, j3::Real, J::Real, j12s, j23s)
+    F = zeros(Float64, length(j12s), length(j23s))
+    ph = iseven(round(Int, j1 + j2 + j3 + J)) ? 1.0 : -1.0
+    for (r, j12) in enumerate(j12s), (c, j23) in enumerate(j23s)
+        F[r, c] = ph * sqrt((2 * j12 + 1) * (2 * j23 + 1)) * wigner_6j_racah(j1, j2, j12, j3, J, j23)
+    end
+    return F
+end
+
+F_half_racah = F_matrix_from_racah(0.5, 0.5, 0.5, 0.5, [0.0, 1.0], [0.0, 1.0])
+row("||F^{1/2,1/2,1/2}_{1/2} tree - Racah 6j Eq.(14)||", @sprintf("%.3e", norm(F_6j - F_half_racah)))
+
+# Nontrivial 3x3 spin-1 recoupling matrix F^{1,1,1}_1 (j12, j23 in {0, 1, 2})
+I3_mat = Matrix{Float64}(I, 3, 3)
+cg_11 = cg_ladder(1.0, 1.0)
+VL_1 = [kron(cg_11[2 * j12], I3_mat) * cg_ladder(float(j12), 1.0)[2] for j12 in (0, 1, 2)]
+VR_1 = [kron(I3_mat, cg_11[2 * j23]) * cg_ladder(1.0, float(j23))[2] for j23 in (0, 1, 2)]
+F_111_tree = hcat([v[:, 1] for v in VL_1]...)' * hcat([v[:, 1] for v in VR_1]...)
+F_111_racah = F_matrix_from_racah(1.0, 1.0, 1.0, 1.0, [0.0, 1.0, 2.0], [0.0, 1.0, 2.0])
+row("||F^{1,1,1}_1 tree - Racah 6j Eq.(14)|| (3x3)", @sprintf("%.3e (||F^T F - I||=%.3e)",
+    norm(F_111_tree - F_111_racah), norm(F_111_tree' * F_111_tree - I)))

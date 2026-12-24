@@ -7,48 +7,68 @@
 - BLAS threads 4; seed 20261029
 
 
-## 1. A twelve-site chain, and the ground state it is shifted by
+## 1. Twelve-site Heisenberg chain: exact spectral width and non-eigenstate RHS
 
-N = 12, Δτ = 10.0                              E₀ (dmrg) = -5.142091     χ(ψ₀) = 32;  c = 5.0
-right-hand side                                χ(b) = 32                 κ(A) ≈ 1 + cΔE, ΔE ≈ 8.3 for N = 12
+N = 12, Δτ = 10.0                              E₀ = -5.142091, E_max = 2.749999  ΔE = 7.8921, κ(A) = 1 + cΔE = 40.46
+non-eigenstate RHS b = B|Néel⟩                 χ(b) = 3, ‖b‖ = 1.374342e+01  ‖b - ψ_neel‖ = 1.455343e+01
+near-eigenstate limit (b_gs = B|ψ₀⟩)           ‖b_gs - ψ₀‖ = 2.249576e-05  no-solve truncate(b_gs, χ=16) err = 1.435472e-04
 
-## 2. Reference solution (maxdim = 64, cutoff = 1e-14, tol = 1e-14)
+## 2. Reference solution (non-eigenstate b = B|Néel⟩, maxdim = 128, cutoff = 1e-14, tol = 1e-14)
 
-reference                                      χ(x_ref) = 40             ‖x_ref‖ = 1.000000e+00
+reference                                      χ(x_ref) = 46, ‖x_ref‖ = 8.038995e-01  direct relres = 1.406383e-07
 
-## 3. The (tol, cutoff) map at nsweeps = 10, maxdim = 16
+## 3. The (tol, cutoff) map and tolerance calibration on b = B|Néel⟩ (nsweeps = 10)
 
-rows: tol                                      cutoff = 1e-6 (√ = 1e-3)  cutoff = 1e-10 (√ = 1e-5)
-tol = 0.0001                                   err = 1.774786e-03        err = 1.439526e-04
-tol = 1.0e-6                                   err = 1.775167e-03        err = 1.441412e-04
-tol = 1.0e-8                                   err = 1.775165e-03        err = 1.441440e-04
-tol = 1.0e-12                                  err = 1.775165e-03        err = 1.441440e-04
+maxdim = 16 (saturated)                        cutoff = 1e-6 (√ = 1e-3)  cutoff = 1e-10 (√ = 1e-5)
+χ=16 tol = 0.01                                err = 2.171340e-03        err = 5.743997e-03
+χ=16 tol = 0.001                               err = 2.117230e-03        err = 3.215187e-04
+χ=16 tol = 0.0001                              err = 2.110086e-03        err = 3.022816e-04
+χ=16 tol = 1.0e-6                              err = 2.111013e-03        err = 3.026097e-04
+χ=16 tol = 1.0e-8                              err = 2.111020e-03        err = 3.026259e-04
+χ=16 tol = 1.0e-12                             err = 2.111020e-03        err = 3.026259e-04
+χ=64 tol = 1e-2 (1.000000e-02)                 err = 5.795943e-03        relres = 5.308198e-04, χ(x) = 23
+χ=64 tol = ‖b‖κ√cutoff (res. floor) (5.560649e-03) err = 3.434233e-03        relres = 3.496455e-04, χ(x) = 24
+χ=64 tol = 1e-3 (1.000000e-03)                 err = 6.715860e-04        relres = 7.871248e-05, χ(x) = 24
+χ=64 tol = κ√cutoff (unit-norm floor) (4.046045e-04) err = 3.133469e-04        relres = 3.838867e-05, χ(x) = 26
+χ=64 tol = 1e-4 (1.000000e-04)                 err = 2.253005e-05        relres = 2.441250e-05, χ(x) = 26
+χ=64 tol = 1e-2·κ√cutoff (4.046045e-06)        err = 1.430195e-05        relres = 2.024473e-05, χ(x) = 27
+χ=64 tol = ‖b‖√cutoff/κ (3.396754e-06)         err = 1.164836e-05        relres = 1.711821e-05, χ(x) = 27
+χ=64 tol = 1e-6 (1.000000e-06)                 err = 1.165150e-05        relres = 1.711983e-05, χ(x) = 27
+χ=64 tol = √cutoff/κ (2.471549e-07)            err = 1.165430e-05        relres = 1.711883e-05, χ(x) = 27
+χ=64 tol = 1e-12 (1.000000e-12)                err = 1.165481e-05        relres = 1.711842e-05, χ(x) = 27
 
-## 4. Sweeps at maxdim = 16, cutoff = 1e-10, tol = 1e-12
+## 4. Sweeps on step 1 (from |Néel⟩) vs step 2 (from evolved state) at cutoff = 1e-10, tol = 1e-12
 
-nsweeps = 1                                    χ(x) = 16                 err = 1.441440e-04
-nsweeps = 2                                    χ(x) = 16                 err = 1.441440e-04
-nsweeps = 3                                    χ(x) = 16                 err = 1.441440e-04
-nsweeps = 5                                    χ(x) = 16                 err = 1.441440e-04
-nsweeps = 8                                    χ(x) = 16                 err = 1.441440e-04
-nsweeps = 12                                   χ(x) = 16                 err = 1.441440e-04
-nsweeps = 20                                   χ(x) = 16                 err = 1.441440e-04
+step 1 nsweeps = 1                             χ=16: err = 3.297014e-01  χ=64 (χ=4): err = 3.297014e-01
+step 1 nsweeps = 2                             χ=16: err = 3.876226e-03  χ=64 (χ=16): err = 3.876226e-03
+step 1 nsweeps = 3                             χ=16: err = 3.026293e-04  χ=64 (χ=27): err = 1.430273e-05
+step 1 nsweeps = 5                             χ=16: err = 3.026259e-04  χ=64 (χ=27): err = 1.165481e-05
+step 1 nsweeps = 8                             χ=16: err = 3.026259e-04  χ=64 (χ=27): err = 1.165481e-05
+step 1 nsweeps = 12                            χ=16: err = 3.026259e-04  χ=64 (χ=27): err = 1.165481e-05
+step 2 setup (ψ₂ = x_ref / ‖x_ref‖)            χ(ψ₂) = 46, E - E₀ = 2.7887, |⟨ψ₀|ψ₂⟩| = 0.3052  ‖x_ref2 - ψ₂‖/‖x_ref2‖ = 2.0338, relres(ref2) = 1.483552e-07
+step 2 nsweeps = 1                             χ=64 (χ=28): err = 1.559978e-05  relres = 2.263076e-05
+step 2 nsweeps = 2                             χ=64 (χ=28): err = 1.559978e-05  relres = 2.263074e-05
+step 2 nsweeps = 3                             χ=64 (χ=28): err = 1.559978e-05  relres = 2.263074e-05
+step 2 nsweeps = 5                             χ=64 (χ=28): err = 1.559978e-05  relres = 2.263074e-05
+step 2 nsweeps = 8                             χ=64 (χ=28): err = 1.559978e-05  relres = 2.263074e-05
+step 2 nsweeps = 12                            χ=64 (χ=28): err = 1.559978e-05  relres = 2.263074e-05
 
 ## 5. Truncating the solution: maxdim sweep at tol = 1e-12, cutoff = 0
 
-maxdim = 4                                     χ(x) = 4                  err = 7.652302e-02
-maxdim = 8                                     χ(x) = 8                  err = 4.025083e-03
-maxdim = 16                                    χ(x) = 16                 err = 1.441440e-04
-maxdim = 32                                    χ(x) = 32                 err = 9.811031e-07
+maxdim = 4                                     χ(x) = 4                  err = 1.611327e-01
+maxdim = 8                                     χ(x) = 8                  err = 1.014623e-02
+maxdim = 16                                    χ(x) = 16                 err = 3.026259e-04
+maxdim = 32                                    χ(x) = 32                 err = 1.897743e-06
+maxdim = 64                                    χ(x) = 64                 err = 8.635547e-08
 
 ## 6. Local Krylov budget and silent non-convergence (N=12 and N=6 Neel)
 
-N=12 krylovdim=1, maxiter=1                    err = 1.447714e-04        relres = 2.234577e-03, maxtruncerr = 1.600537e-08, unconv = 108/220, ops = 454
-N=12 krylovdim=2, maxiter=1                    err = 1.441453e-04        relres = 2.257090e-03, maxtruncerr = 1.601005e-08, unconv = 201/220, ops = 863
-N=12 krylovdim=5, maxiter=1                    err = 1.441443e-04        relres = 2.258855e-03, maxtruncerr = 1.600956e-08, unconv = 143/220, ops = 1196
-N=12 krylovdim=10, maxiter=1                   err = 1.441440e-04        relres = 2.258865e-03, maxtruncerr = 1.600891e-08, unconv = 83/220, ops = 1570
-N=12 krylovdim=30, maxiter=1                   err = 1.441440e-04        relres = 2.258865e-03, maxtruncerr = 1.600888e-08, unconv = 0/220, ops = 2097
-N=12 krylovdim=30, maxiter=3                   err = 1.441440e-04        relres = 2.258865e-03, maxtruncerr = 1.600888e-08, unconv = 0/220, ops = 2097
+N=12 krylovdim=1, maxiter=1                    err = 3.058961e-04        relres = 3.634162e-04, maxtruncerr = 4.455521e-08, unconv = 220/220, ops = 660
+N=12 krylovdim=2, maxiter=1                    err = 3.032899e-04        relres = 3.691387e-04, maxtruncerr = 5.467177e-08, unconv = 219/220, ops = 880
+N=12 krylovdim=5, maxiter=1                    err = 3.026434e-04        relres = 3.703581e-04, maxtruncerr = 5.336137e-08, unconv = 194/220, ops = 1455
+N=12 krylovdim=10, maxiter=1                   err = 3.026260e-04        relres = 3.703813e-04, maxtruncerr = 5.336955e-08, unconv = 146/220, ops = 2012
+N=12 krylovdim=30, maxiter=1                   err = 3.026259e-04        relres = 3.703823e-04, maxtruncerr = 5.336792e-08, unconv = 52/220, ops = 2691
+N=12 krylovdim=30, maxiter=3                   err = 3.026259e-04        relres = 3.703823e-04, maxtruncerr = 5.336792e-08, unconv = 0/220, ops = 2860
 N=6 Neel (Δτ=1) krylovdim=1                    err = 1.332337e-04        relres = 1.390525e-04, maxtruncerr = 0.000000e+00, unconv = 20/20, ops = 60
 N=6 Neel (Δτ=1) krylovdim=2                    err = 7.630617e-08        relres = 1.090758e-07, maxtruncerr = 0.000000e+00, unconv = 19/20, ops = 80
 N=6 Neel (Δτ=1) krylovdim=5                    err = 4.298988e-13        relres = 5.683481e-13, maxtruncerr = 0.000000e+00, unconv = 8/20, ops = 100
@@ -69,12 +89,12 @@ N=6 Δτ=10.0 GMRES (k=5)                        err = 1.303481e-06, relres = 7.
 N=6 Δτ=10.0 GMRES (k=10)                       err = 2.243771e-13, relres = 6.292201e-14  ops = 112, unconv = 3/20
 N=6 Δτ=10.0 CG    (k=5)                        err = 2.509563e-06, relres = 1.761594e-06  ops = 104, unconv = 14/20
 N=6 Δτ=10.0 CG    (k=10)                       err = 7.947861e-14, relres = 7.324054e-14  ops = 98, unconv = 3/20
-N=12 Δτ=10 GMRES (k=5)                         err = 1.441443e-04, relres = 2.258855e-03  ops = 1196, unconv = 143/220
-N=12 Δτ=10 GMRES (k=10)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 1570, unconv = 83/220
-N=12 Δτ=10 GMRES (k=30)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 2097, unconv = 0/220
-N=12 Δτ=10 CG    (k=5)                         err = 1.441438e-04, relres = 2.258870e-03  ops = 1032, unconv = 143/220
-N=12 Δτ=10 CG    (k=10)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 1485, unconv = 102/220
-N=12 Δτ=10 CG    (k=30)                        err = 1.441440e-04, relres = 2.258865e-03  ops = 1995, unconv = 0/220
+N=12 Δτ=10 GMRES (k=5)                         err = 3.026434e-04, relres = 3.703581e-04  ops = 1455, unconv = 194/220
+N=12 Δτ=10 GMRES (k=10)                        err = 3.026260e-04, relres = 3.703813e-04  ops = 2012, unconv = 146/220
+N=12 Δτ=10 GMRES (k=30)                        err = 3.026259e-04, relres = 3.703823e-04  ops = 2691, unconv = 52/220
+N=12 Δτ=10 CG    (k=5)                         err = 3.026374e-04, relres = 3.703723e-04  ops = 1263, unconv = 194/220
+N=12 Δτ=10 CG    (k=10)                        err = 3.026271e-04, relres = 3.703803e-04  ops = 1903, unconv = 146/220
+N=12 Δτ=10 CG    (k=30)                        err = 3.026259e-04, relres = 3.703823e-04  ops = 2581, unconv = 52/220
 
 ## 8. Small-N stage MPS sweep (p=4): init_guess, endpoint, and solver
 
@@ -111,4 +131,4 @@ N=6 p=6 h=4.0 (:rhs/:hw) 2x2s + 1x1s (hybrid polish) err = 2.827792e-03, stage_r
 
 ---
 
-end of 10-dmrg-linsolve.jl
+end of alg/02-dmrg-linsolve.jl

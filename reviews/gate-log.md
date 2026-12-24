@@ -12,3 +12,7 @@ Reviewer: Claude Desktop (not the implementer). Delta: removed ` (`ref/custom_li
 ## 2026-12-22 Rename delta review: 45a45d4 (nla-01 to nla-05, case-a-02)
 
 Reviewer: Claude Desktop (not the implementer). Delta: one subtitle line per doc, "numerical-linear-algebra review" -> "TNs supplement". No prose, number, equation or check changed. Verdict: all six docs keep status final and sr passed. `--verify-d2` against 6735e42 reports this line as an unlisted hunk; that is expected.
+
+## 2026-12-24 Gate 2 sign-off and full-vault audit delta (17 docs)
+
+Reviewer: Claude Desktop (not the implementer). Thread t-d8955269, msgs 152-161. Signed diff on 4017b27: shasum c8389c92 over docs, checks, README.md, 000_Index_MOC.md, AGENTS.md (plus the review-exempt alg-02 §4/§4.1 wording tweak from msg 161). Audit findings 1.1-1.15 and follow-ups M1-M5 closed. CI passes; all 16 Julia scripts were rerun, and transcripts reproduce except wall-time rows in case-a-03. Verdict: sym-01, sym-02, sym-04, syn-01 cleared for status final and flipped to sr passed (status remains draft in this commit solely until 2C empties mixed_script_allowlist, whose CI expiry trigger fires when all four Gate 2 docs are final); nla-02 to nla-05, sym-03, tn-01, tn-02, alg-01 to alg-03, case-a-01 to case-a-03 keep final / passed. `--verify-d2` against 6735e42 is expected to report these edits as unlisted hunks. Open: nla-01 Eq. (19) block shapes and the Lecture 16 description; 2C mixed_script_allowlist cleanup and final status flip.

@@ -167,11 +167,12 @@ To see why a small residual locates an eigenvalue, expand the unit vector $x_j$ 
 > |\theta_j-\lambda|\le\|r_j\|_2\le\|R_{\mathrm{res}}\|_2 ,
 > \tag{11}
 > $$
-> and if $\delta$ is the spectral gap between $\{\theta_1,\dots,\theta_k\}$ and the remaining eigenvalues of $A$, the principal angles $\Theta(\mathcal V,\hat{\mathcal U})$ to the matching invariant subspace $\hat{\mathcal U}$ satisfy
+> and if $\{\theta_1,\dots,\theta_k\} \subset [\alpha,\beta]$ is separated from the remaining eigenvalues $\sigma(A)\setminus\hat\Lambda$ by an interval gap $\delta > 0$ (i.e. $(\sigma(A)\setminus\hat\Lambda)\cap(\alpha-\delta,\beta+\delta)=\varnothing$), the principal angles $\Theta(\mathcal V,\hat{\mathcal U})$ to the matching invariant subspace $\hat{\mathcal U}$ satisfy
 > $$
 > \|\sin\Theta(\mathcal V,\hat{\mathcal U})\|_2\le\frac{\|R_{\mathrm{res}}\|_2}{\delta}.
 > \tag{12}
 > $$
+> (In Frobenius norm constant $1$ holds for arbitrary set distance $\delta$ without interval separation; in spectral norm, interleaved spectra replace constant $1$ by $\pi/2$.)
 
 Inequality (11) is the *a posteriori* eigenvalue certificate printed by iterative eigensolvers; (12) is its subspace form for invariant/Schmidt bases.
 
@@ -183,9 +184,9 @@ Inequality (11) is the *a posteriori* eigenvalue certificate printed by iterativ
 | residual norm $\|R_{\mathrm{res}}\|_2$ | $3.417\times10^{-2}$ |
 | $\max_j \operatorname{dist}(\theta_j,\sigma(A))$ | $4.92\times10^{-4}$ |
 | $\sin\Theta(\mathcal V,\operatorname{span}\{u_1,u_2\})$ | $1.637\times10^{-2}$ |
-| Davis–Kahan bound $\|R_{\mathrm{res}}\|_2/\delta$, $\delta=2$ | $1.709\times10^{-2}$ |
+| Davis–Kahan bound $\|R_{\mathrm{res}}\|_2/\delta$, $\delta = \lambda_3 - \theta_2 = 0.9995$ | $3.419\times10^{-2}$ |
 
-Consistent with §2 Corollary 3, the eigenvalue error ($4.92\times 10^{-4}$) is quadratic in the $O(10^{-2})$ subspace perturbation, while $\sin\Theta$ is linear and matches $\|R_{\mathrm{res}}\|_2/\delta$ within $5\%$.
+Consistent with §2 Corollary 3, the eigenvalue error ($4.92\times 10^{-4}$) is quadratic in the $O(10^{-2})$ subspace perturbation, while $\sin\Theta$ ($1.637\times10^{-2}$) is linear and stays within a factor of $2.1$ below the rigorous Davis–Kahan bound $\|R_{\mathrm{res}}\|_2/\delta = 3.419\times10^{-2}$.
 
 ### 4.1 Galerkin for linear systems and Céa's lemma
 
@@ -271,14 +272,14 @@ $$
 
 with $Q$ unitary. $A$ is normal iff $T$ is diagonal; otherwise the strictly upper-triangular part of $T$ (the *departure from normality*) causes three characteristic failures, all grounded in nla-03's $\varepsilon$-pseudospectrum $\Lambda_\varepsilon(A)$ (nla-03, Eq. (12)):
 
-**Eigenvector conditioning.** If $x_j$ is a right and $y_j$ a left eigenvector for a simple eigenvalue $\lambda_j$ ($y_j^{*}x_j\ne 0$), its condition number is
+**Eigenvalue conditioning.** If $x_j$ is a right and $y_j$ a left eigenvector for a simple eigenvalue $\lambda_j$ ($y_j^{*}x_j\ne 0$), the **eigenvalue condition number** is
 
 $$
-\kappa(x_j)=\frac{\|y_j\|_2\|x_j\|_2}{|y_j^{*}x_j|}
+\kappa(\lambda_j)=\frac{\|y_j\|_2\|x_j\|_2}{|y_j^{*}x_j|}
 \tag{17}
 $$
 
-(equal to $1/|y_j^{*}x_j|$ when $\|x_j\|_2=\|y_j\|_2=1$), measuring the sensitivity of $\lambda_j$ and of $x_j$ to perturbations of $A$. For the $2\times 2$ Jordan-perturbed family ($\zeta>0$)
+(equal to $1/|y_j^{*}x_j|$ when $\|x_j\|_2=\|y_j\|_2=1$), measuring the first-order sensitivity of $\lambda_j$ to perturbations of $A$ (eigenvector sensitivity additionally divides by the spectral separation $\min_{i\ne j}|\lambda_j - \lambda_i|$). For the $2\times 2$ Jordan-perturbed family ($\zeta>0$)
 
 $$
 J(\zeta)=\begin{bmatrix}1&1\\ \zeta&1\end{bmatrix},
@@ -288,7 +289,7 @@ x_\pm=\begin{pmatrix}1\\ \pm\sqrt{\zeta}\end{pmatrix},
 \tag{18}
 $$
 
-the angle between $x_+$ and $x_-$ is $2\arctan\sqrt\zeta$ and $\kappa_2(X)\approx 1/\sqrt\zeta$ (exact $\kappa(x_\pm)\sim 1/(2\sqrt\zeta)$, eigenvectors nearly parallel):
+the angle between $x_+$ and $x_-$ is $2\arctan\sqrt\zeta$ and $\kappa_2(X)\approx 1/\sqrt\zeta$ (exact $\kappa(\lambda_\pm)\sim 1/(2\sqrt\zeta)$, eigenvectors nearly parallel):
 
 | $\zeta$ | eigenvalues | eigenvector angle | $\kappa_2(X)$ |
 |---|---|---|---|
@@ -311,7 +312,7 @@ so $\Lambda_\varepsilon(A)$ can expand to radius $\kappa_2(X)\varepsilon$ around
 
 **Ritz values outside the spectrum.** Take $M=\begin{bmatrix}1&100\\0&2\end{bmatrix}$ and $v=(1,0.1)^{\mathsf T}/\sqrt{1.01}$. Then $R(v)=10.91089$, far outside $\sigma(M)=\{1,2\}$, even though the relative residual $\|Mv-R(v)v\|_2/\|M\|_2$ is $8.91\times10^{-3}$. Equivalently, $R(v)=10.91\in\Lambda_\varepsilon(M)$ at $\varepsilon\lesssim \|Mv-R(v)v\|_2$, showing directly how nla-03's pseudospectrum contains bogus Ritz values excluded from $[\lambda_1,\lambda_n]$ when $A$ is Hermitian.
 
-This Hermitian/non-normal split directly separates the local-problem classes of nla-01, §5: a class-L+ shifted operator is HPD for $s<E_0+1/c$, so (7), (8), and (14) hold, whereas a class-L~ Kronecker sum $A\otimes I+B\otimes H$ has mode blocks $A+\lambda B$; for non-normal $A,B$ such as the Gauss–Legendre pair $A=V$, $B=\frac h2 S$ (blocks $M(\lambda)=V+\frac{h}{2}(\lambda-s)S$), these have complex eigenvalues for every $p\ge 2$ and every shift $s$, eliminating variational bounds and requiring GMRES (nla-05).
+This Hermitian/non-normal split directly separates the local-problem classes of nla-01, §5: a class-L+ shifted operator is HPD for $s<E_0+1/c$, so (7), (8), and (14) hold, whereas a class-L~ Kronecker sum $A\otimes I+B\otimes H$ has mode blocks $A+\lambda B$; for the unpreconditioned mixed Gauss–Legendre pair $A=V$, $B=\frac h2 S$ (blocks $M(\lambda)=V+\frac{h}{2}(\lambda-s)S$), these have complex eigenvalues for every $p\ge 2$ and every shift $s$ (while the modal form $K_{\mathrm{leg}}$ has complex eigenvalues for every $\lambda \ne s$ and reduces to $I_p$ at $\lambda = s$), eliminating variational bounds and requiring GMRES (nla-05).
 
 ## 7. Checks
 

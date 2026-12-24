@@ -292,18 +292,16 @@ sec("5. Multi-MPS decoupled stage sweeps: Block-Jacobi / Block-Gauss-Seidel spec
 let r4 = spectral_rule(4)
     S = r4.S_leg
     # Scalar mode decomposition: for each eigenmode z = h * λ_s, the 4x4 stage block is M(z) = I + (z/2)*S.
-    # Point-block (1x1 per stage) splitting: D = diag(M), L = tril(M, -1), U = triu(M, 1).
-    # 2x2-block splitting: D2 = blockdiag(M[1:2,1:2], M[3:4,3:4]).
-    ΔE4 = ev4[end] - ev4[1]
-    for h in (0.5, 1.0, 2.0, 5.0, 20.0)
-        z = h * ΔE4
+    # Because the 2x2-block radii are non-monotone in z, maximise over the full shifted N=4 spectrum ev4 .- ev4[1].
+    ev4_s = ev4 .- ev4[1]
+    ΔE4 = ev4_s[end]
+    function block_radii(z)
         M = Matrix(1.0I, 4, 4) + (z / 2) * S
         D1 = Diagonal(diag(M))
         L1 = tril(M, -1)
         U1 = triu(M, 1)
         ρ_bj1  = maximum(abs, eigvals(-D1 \ (L1 + U1)))
         ρ_bgs1 = maximum(abs, eigvals(-(D1 + L1) \ U1))
-        # 2x2 block splitting
         D2 = zeros(4, 4)
         D2[1:2, 1:2] .= M[1:2, 1:2]
         D2[3:4, 3:4] .= M[3:4, 3:4]
@@ -311,11 +309,24 @@ let r4 = spectral_rule(4)
         U2 = zeros(4, 4); U2[1:2, 3:4] .= M[1:2, 3:4]
         ρ_bj2  = maximum(abs, eigvals(-D2 \ (L2 + U2)))
         ρ_bgs2 = maximum(abs, eigvals(-(D2 + L2) \ U2))
-        row("h = $h (z_max = hΔE = $(round(z; digits=2)))",
-            "1x1 blk: ρ(BJ)=$(fmt(ρ_bj1)), ρ(BGS)=$(fmt(ρ_bgs1))",
-            "2x2 blk: ρ(BJ)=$(fmt(ρ_bj2)), ρ(BGS)=$(fmt(ρ_bgs2))")
+        return ρ_bj1, ρ_bgs1, ρ_bj2, ρ_bgs2
     end
+    for h in (0.5, 1.0, 2.0, 5.0, 20.0)
+        z_max = h * ΔE4
+        vals = [block_radii(h * e) for e in ev4_s]
+        ρ_bj1  = maximum(v[1] for v in vals)
+        ρ_bgs1 = maximum(v[2] for v in vals)
+        ρ_bj2  = maximum(v[3] for v in vals)
+        ρ_bgs2 = maximum(v[4] for v in vals)
+        row("h = $h (z_max = hΔE = $(round(z_max; digits=2)))",
+            "1x1 blk: ρ(BJ)=$(fmt(ρ_bj1)), ρ(BGS)=$(fmt(ρ_bgs1))",
+            "2x2 blk (max over spec): ρ(BJ)=$(fmt(ρ_bj2)), ρ(BGS)=$(fmt(ρ_bgs2))")
+    end
+    zs_grid = range(0.0, 100.0; length = 2001)
+    sup_bj2 = maximum(block_radii(z)[3] for z in zs_grid)
+    sup_bgs2 = maximum(block_radii(z)[4] for z in zs_grid)
+    row("sup over z in [0, 100] (2x2 blk)", "sup ρ(BJ)=$(fmt(sup_bj2))", "sup ρ(BGS)=$(fmt(sup_bgs2))")
 end
 
 sep()
-println("\nend of A2-stage-systems.jl")
+println("\nend of cases/case-a-implicit-ite/02-stage-systems.jl")

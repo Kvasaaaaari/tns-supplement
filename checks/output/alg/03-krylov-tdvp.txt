@@ -48,10 +48,10 @@ krylovdim = 40                                 converged = 1             error =
 2-level H₂, k = 1 (τ=1.0)                      converged = 0             relerr = 1.630124e-01
 2-level H₂, k = 2 (τ=1.0)                      converged = 1             relerr = 0.000000e+00
 2-level H₂, k = 3 (τ=1.0)                      converged = 1             relerr = 0.000000e+00
-N=4 Lanczos (τ=0.5, ΔE=2.366, k=2)             relerr = 2.019471e-02     HL_bound = 2.404218e-01
-N=4 Lanczos (τ=0.5, ΔE=2.366, k=3)             relerr = 1.309348e-03     HL_bound = 2.863479e-02
-N=4 Lanczos (τ=0.5, ΔE=2.366, k=5)             relerr = 4.531620e-07     HL_bound = 1.599026e-04
-N=4 Lanczos (τ=0.5, ΔE=2.366, k=8)             relerr = 1.504084e-15     HL_bound = 1.547595e-08
+N=4 Lanczos (τ=0.5, ΔE=2.366, λmin=-1.616, k=2) err/‖b‖ = 2.426992e-02 (rel=2.019471e-02)  Eq3_bound = 5.393731e-01
+N=4 Lanczos (τ=0.5, ΔE=2.366, λmin=-1.616, k=3) err/‖b‖ = 1.573569e-03 (rel=1.309348e-03)  Eq3_bound = 6.424057e-02
+N=4 Lanczos (τ=0.5, ΔE=2.366, λmin=-1.616, k=5) err/‖b‖ = 5.446083e-07 (rel=4.531620e-07)  Eq3_bound = 3.587327e-04
+N=4 Lanczos (τ=0.5, ΔE=2.366, λmin=-1.616, k=8) err/‖b‖ = 1.807603e-15 (rel=1.504084e-15)  Eq3_bound = 3.471944e-08
 applyexp invariant state (normcutoff=1.0e-7)   numops = 1, converged = 1  ‖T_gs‖ = 1.000000e+00, ‖res‖ = 2.243445e+00
 applyexp invariant state (normcutoff=1.0e-15)  numops = 1, converged = 1  ‖T_gs‖ = 1.000000e+00, ‖res‖ = 2.243445e+00
 

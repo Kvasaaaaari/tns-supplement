@@ -8,7 +8,7 @@ tags:
   - track/sym
 source: "Wigner–Eckart theorem; Weichselbaum (2012, 2020); Schmoll, Singh, Orús & McCulloch (2020); McCulloch & Gulácsi (2002)"
 status: draft
-sr: pending
+sr: passed
 sr_basis: "6735e42@docs/12-nonabelian-symmetry.md"
 series: "TNs supplement"
 track: "sym"
@@ -54,7 +54,7 @@ For tensors with more than two legs, (1) is applied after choosing a fusion tree
 | fusion rule | additive $m_1 + m_2 = M$ (unique) | triangle rule $|j_1 - j_2| \le J \le j_1 + j_2$ (branching) |
 | multi-leg basis | independent of leg grouping ($F = 1$ for bosons) | fusion tree required; basis changes via $6j$/$9j$ symbols |
 | Wigner–Eckart block | scalar charge-conserving dense block | reduced tensor $T_q$ tensored with CG structural tree |
-| reduced inner product | plain Euclidean ($G = I$) | $d_q$-weighted trace (3); $G = \bigoplus_q d_q I_{m_q}$ (4) |
+| reduced inner product | plain Euclidean ($G = I$) | $d_q$-weighted trace (3); $G = \bigoplus_q d_q I_{m_q^2}$ (4) |
 | irreducible tensor operator | scalar charge shift $\Delta m$ | spin-$k$ tensor carrying extra irrep leg ($k=1$ for $\mathbf S$) |
 | SVD truncation | cuts per $S^z$ sector; partners of one multiplet lie in different $S^z$ sectors, so a multiplet can still be cut | preserves whole multiplets; weight $d_q \sigma^2$ (9); state-budget knapsack |
 | admissible initial state | product state of fixed $S^z$ (e.g. Néel) | state of definite total spin $S$ (e.g. singlet-dimer product) |
@@ -102,11 +102,12 @@ The reduced coordinates therefore live in a weighted Hilbert space: the plain Eu
 Both conventions are mathematically valid; mixing them is fatal. In the language of nla-04, §3, taking the plain Euclidean product on blocks stored in the unweighted convention (1) is working in a non-isometric basis $W = V G^{1/2}$ (since a unit reduced entry maps to $T_q \otimes I_{V_q}$ of Frobenius norm $\sqrt{d_q}$, giving $W^* W = G$, consistent with $W = VT$, $G = T^*T$ in nla-04, §3) with Gram matrix
 
 $$
-G = \bigoplus_q d_q\,I_{m_q},
+G = \bigoplus_q d_q\,I_{m_q^2} \quad\bigl(\text{or }\bigoplus_q d_q\,I_{m_q n_q}\text{ for }m_q\times n_q\text{ blocks}\bigr),
 \qquad
 \kappa_2(G) = \frac{\max_q d_q}{\min_q d_q}.
 \tag{4}
 $$
+(On the $L = 4$ benchmark card, $m_0 = m_1 = 1$, so $m_q^2 = m_q = 1$ and $G = \operatorname{diag}(1, 3)$.)
 
 nla-04, Eq. (8) showed that a non-isometric basis leaves the generalised pencil eigenvalues intact while distorting raw matrix entries. The next section shows that for the local problem of a sweep, the distortion goes further than conditioning: it destroys Hermiticity.
 
@@ -189,14 +190,14 @@ Note carefully what each test actually discriminates: the $L = 4$ cut validates 
 
 Environment tensors (tn-01, §3) are invariant tensors whose middle leg is an MPO bond carrying non-trivial irreps. Contracting them with a site tensor changes the fusion tree, so each contraction step applies $6j$ recoupling coefficients to pairs of reduced blocks before the dense matrix products.
 
-**Bond-matrix factorisation ceiling (exact-rank bound).** Consider the dense cubic factorisation cost of a single bond matrix across a cut with $n$ spin-$\tfrac12$ sites on the smaller side. Letting $m_j$ be the multiplicity of spin-$j$ multiplets and $\chi^{U(1)}_m$ the dimension of the $S^z = m$ sector, the minimal-magnitude sector $m_{\min} \in \{0, \tfrac12\}$ ($0$ for even $n$, $\tfrac12$ for odd $n$) satisfies $\chi^{U(1)}_{m_{\min}} = \sum_j m_j = \chi_{SU(2)}$. Because all $m_j \ge 0$, the **bond-matrix factorisation cost** obeys
+**Bond-matrix factorisation inequality (per-spectrum bound).** Consider the dense cubic factorisation cost of a single bond matrix across a cut with $n$ spin-$\tfrac12$ sites on the smaller side. Letting $m_j$ be the multiplicity of spin-$j$ multiplets and $\chi^{U(1)}_m$ the dimension of the $S^z = m$ sector, the minimal-magnitude sector $m_{\min} \in \{0, \tfrac12\}$ ($0$ for even $n$, $\tfrac12$ for odd $n$) satisfies $\chi^{U(1)}_{m_{\min}} = \sum_j m_j = \chi_{SU(2)}$. Because all $m_j \ge 0$, at any fixed multiplet spectrum $\{m_j\}$ the **bond-matrix factorisation cost** obeys
 
 $$
 \sum_j m_j^3 \;\le\; \Bigl(\sum_j m_j\Bigr)^3 = \bigl(\chi^{U(1)}_{m_{\min}}\bigr)^3 \;\le\; \sum_m \bigl(\chi^{U(1)}_m\bigr)^3.
 \tag{10}
 $$
 
-Both inequalities are non-strict: the first is an equality if and only if at most one irrep sector $j$ is populated; the second is an equality if and only if every multiplet has $j = 0$ (so $m_{\min} = 0$ is the sole $S^z$ sector). For a full-rank cut of $n = 1, \dots, 4$ spins-$\tfrac12$ (matching the centre bond of $L = 2n$), (10) evaluates to:
+Both inequalities are non-strict: the first is an equality if and only if at most one irrep sector $j$ is populated; the second is an equality if and only if every multiplet has $j = 0$ (so $m_{\min} = 0$ is the sole $S^z$ sector). Note that (10) guarantees $\mathrm{cost}_{SU(2)} \le \mathrm{cost}_{U(1)}$ for any given $\{m_j\}$, *not* that the full-rank ratio caps truncated spectra (for example, keeping $\{0:1,\; 1:1,\; 2:1\}$ gives $\sum (\chi^{U(1)}_m)^3 / \sum m_j^3 = 45/3 = 15 > 346/36 = 9.61$). For a full-rank cut of $n = 1, \dots, 4$ spins-$\tfrac12$ (matching the centre bond of $L = 2n$), (10) evaluates to:
 
 | $n$ ($L = 2n$ centre cut) | multiplicities $\{j : m_j\}$ | $\sum_j m_j^3$ | $\bigl(\sum_j m_j\bigr)^3 = (\chi^{U(1)}_{m_{\min}})^3$ | $\chi^{U(1)}_{m_{\min}}$ | $\sum_m (\chi^{U(1)}_m)^3$ |
 |---:|---|---:|---:|---:|---:|
@@ -205,7 +206,7 @@ Both inequalities are non-strict: the first is an equality if and only if at mos
 | $3$ | $\{ \tfrac12 : 2,\; \tfrac32 : 1 \}$ | $9$ | $27$ | $\chi_{1/2} = 3$ | $56$ |
 | $4$ | $\{ 0 : 2,\; 1 : 3,\; 2 : 1 \}$ | $36$ | $216$ | $\chi_0 = 6$ | $346$ |
 
-At the $L = 8$ centre bond ($n = 4$), the full-rank bond dimension compresses from $\chi_{U(1)} = 16$ to $\chi_{SU(2)} = 6$ (and the bond-matrix cubic factorisation ceiling drops from $346$ to $36$). Separately, for the **global exact-diagonalisation (ED) state vector** on $L = 2n$ spins-$\tfrac12$, the ratio of the $S^z = 0$ sector to the $S = 0$ singlet sector is the Catalan ratio
+At the $L = 8$ centre bond ($n = 4$), the full-rank bond dimension compresses from $\chi_{U(1)} = 16$ to $\chi_{SU(2)} = 6$ (and the isolated dense bond-matrix cubic cost drops from $346$ to $36$). Separately, for the **global exact-diagonalisation (ED) state vector** on $L = 2n$ spins-$\tfrac12$, the ratio of the $S^z = 0$ sector to the $S = 0$ singlet sector is the Catalan ratio
 
 $$
 \frac{\dim(S^z = 0)}{\dim(S = 0)} = \frac{\binom{2n}{n}}{C_n} = n + 1
@@ -215,14 +216,14 @@ $$
 
 At $L = 8$ ($n = 4$), (11) gives $70/14 = 5$—identically the operator-space count $\dim\operatorname{End}_T(V_{1/2}^{\otimes 4}) / \dim\operatorname{End}_G(V_{1/2}^{\otimes 4}) = 70/14 = 5$ derived in sym-02, §5 and §1 above. Equation (11) measures global ED storage only and must *never* be quoted as an MPS memory or runtime compression factor.
 
-**Three empirical brakes fencing the ceiling (10).** The full-rank ratio in the table above is an upper bound on one isolated bond factorisation, *not* a measured sweep speedup. Three mechanisms cut into it on real chains:
+**Three empirical brakes fencing algebraic compression.** Neither (10) nor the full-rank table above is a measured sweep speedup. Three mechanisms cut into algebraic compression on real chains:
 
-1. **Rapid decay of high-$j$ Schmidt weights.** On the exact $L = 8$ OBC Heisenberg ground state (`[L8-E0]` $= -3.3749326$, full Schmidt rank $16$), the centre-bond multiplet weights $d_j \sigma^2$ (`[L8-centre-j=*-weights]`) are:
+1. **Rapid decay of high-$j$ Schmidt weights (and $U(1)$ vs. $SU(2)$ cutoff semantics).** On the exact $L = 8$ OBC Heisenberg ground state (`[L8-E0]` $= -3.3749326$, full Schmidt rank $16$), the centre-bond multiplet weights $d_j \sigma^2$ (`[L8-centre-j=*-weights]`) are:
    - $j = 0$: $0.8934$, $4.14 \times 10^{-6}$;
    - $j = 1$: $0.1066$, $4.94 \times 10^{-5}$, $5.71 \times 10^{-7}$;
-   - $j = 2$: $1.51 \times 10^{-7}$.
-   Almost all physical weight sits in $j \in \{0, 1\}$ ($d_j \in \{1, 3\}$); on this $L = 8$ cut, the effective compression ratio $\chi_{U(1)} / \chi_{SU(2)}$ is $16/6 = 2.67$ at full rank (`[L8-chi-ratio-full]`), stays at $16/6 = 2.67$ for any discarded-weight threshold below the smallest multiplet weight $1.51\times 10^{-7}$ (e.g. $10^{-7}$, `[L8-chi-ratio-disc<=1e-7]`, where no multiplet can be dropped), and drops to $8/4 = 2.00$ at discarded weight $10^{-6}$ (`[L8-chi-ratio-disc<=1e-6]`, after dropping $j = 2$ and the smallest $j = 1$ multiplet).
-2. **Small-block BLAS degradation.** Splitting a bond of moderate dimension into tiny reduced blocks $m_q \times m_q$ pushes dense linear algebra below BLAS cache-blocking and threading efficiency thresholds—the exact same anti-scaling mechanism audited for $U(1)$ at $\chi \le 200$ in sym-03, §5.3.
+   - $j = 2$: $1.51 \times 10^{-7}$ (per-state $\sigma^2 = 3.02 \times 10^{-8}$).
+   Almost all physical weight sits in $j \in \{0, 1\}$ ($d_j \in \{1, 3\}$). At full rank or at `cutoff = 2e-8` (`[L8-chi-ratio-full]`, `[L8-chi-ratio-disc<=2e-8]`), both conventions keep all states and $\chi_{U(1)} / \chi_{SU(2)} = 16/6 = 2.67$. At `cutoff = 1e-7` (`[L8-chi-ratio-disc<=1e-7]`), whole-multiplet $SU(2)$ must keep the $j = 2$ multiplet ($1.51\times 10^{-7} > 10^{-7}$, $\chi_{SU(2)} = 6$), whereas under per-state $U(1)$ `docut` truncation (matching `ITensors` $U(1)$ SVD, sym-03 Eq. (2)) the cumulative cut lands inside the tied quintuplet ($3 \times 3.02\times 10^{-8} = 9.06\times 10^{-8} \le 10^{-7}$), setting `docut` $= 3.02\times 10^{-8}$ and dropping all five states for an actual discarded weight of $1.51\times 10^{-7} > 10^{-7}$, lowering the actual ratio to $\chi_{U(1)}/\chi_{SU(2)} = 11/6 = 1.83$ (against $16/6 = 2.67$ if counted by whole multiplets). At `cutoff = 1e-6` (`[L8-chi-ratio-disc<=1e-6]`), both drop $j = 2$ and the smallest $j = 1$ multiplet, giving $8/4 = 2.00$.
+2. **Small-block BLAS degradation.** Splitting a bond of moderate dimension into tiny reduced blocks $m_q \times m_q$ pushes dense linear algebra below BLAS cache-blocking and threading efficiency thresholds—the same sector-fragmentation mechanism whose block sizes are recorded for $U(1)$ in sym-03, §5.3 (core transcripts record sector sizes only, with no wall-clock timings).
 3. **$6j$ recoupling and block-pair scheduling overhead.** Contracting an environment with a site tensor adds recoupling work scaling with the number of fusion-tree block pairs and irreps per leg rather than $\chi^3$. At small bond dimension this bookkeeping dominates; at large bond dimension reduced dense products dominate. Where the wall-clock crossover lies is library- and model-specific and must be measured at a fixed inner Krylov budget, never extrapolated from (10) or (11).
 
 ## 6. What changes in the three sweep solvers?
@@ -258,7 +259,7 @@ Three checks carry over from the Abelian case, each in a sharpened form:
 | inner product seen by the Krylov code | Does the Krylov package call the library's own inner product (3), or a generic array dot product? | non-Hermitian local operator (5)–(8); invalid Lanczos and CG (§6) |
 | `cutoff` semantics | Discarded weight (9) or singular-value ratio? | factor-of-$\sqrt{\cdot}$ misreadings (nla-02, §7) |
 | `maxdim` unit | Multiplets ($\chi_{SU(2)}$) or states ($\chi_{U(1)}$)? | budgets off by the mean multiplet size (2); knapsack vs. sort (§4) |
-| arrows and duals | How is a single leg reversed (dual irrep, Frobenius–Schur phases)? | silent sign or contraction errors |
+| arrows and duals | How is a single leg reversed (dual irrep $V_j^* \cong V_j$ via $\varepsilon^{(j)}_{m,m'} = (-1)^{j-m}\delta_{m,-m'}$, Frobenius–Schur indicator $(-1)^{2j}$; sym-01, §3)? | silent sign errors on half-integer bonds or contraction mismatches |
 | fermion parity | Is parity grading automatic or inserted by hand? | wrong signs in fermionic MPOs (cf. sym-02 scope note) |
 
 A library that subclasses a generic array type is the most common source of the second failure: a generic Krylov package then falls back to element-wise dot products that ignore (3).
@@ -274,16 +275,16 @@ julia --project=checks checks/sym/04-nonabelian-sweep-stack.jl > checks/output/s
 - §1 verifies the entire $L = 4$ benchmark card (§1.1) against $16 \times 16$ dense ED: orthonormality $4.58\times 10^{-16}$, bond/chain closure $\le 7.11\times 10^{-16}$, `[L4-E0]` $= -1.6160254037844377$ ($8.88\times 10^{-16}$ vs. $-\tfrac34 - \tfrac{\sqrt3}{2}$), `[L4-Ha=U.diag.UT]` error $1.27\times 10^{-16}$, `[L4-unweighted-floor-bond]` $= -0.8090169943749472$ (upper $0.309017$), `[L4-unweighted-floor-chain]` $= -1.6513878188659965$ ($8.88\times 10^{-16}$ vs. $-\frac{3+\sqrt{13}}{4}$), and `[L4-|<psi0|GS>|]` $= 0.9999999999999998$. It also executes 2-step Hermitian Lanczos (`[L4-lanczos-2step-bond]` and `[L4-lanczos-2step-chain]`): Euclidean Lanczos gives $-0.603553$ / $-1.540569$ from $|ss\rangle$, $-1.040569$ / $-1.810660$ from $|tt;0\rangle$, and minima $-1.059017$ / $-1.901388$ over starts (dropping below the Rayleigh floors), whereas weighted Lanczos recovers exact eigenvalues to $4.44\times 10^{-16}$ / $1.55\times 10^{-15}$.
 - §2 verifies the bond-2 cut (`[L4-bond2-schmidt]` $= [0.9659258, 0.1494292\;(\times 3)]$, triplet spread $5.55\times 10^{-16}$; `[L4-sqrt(d)-absorbed-triplet]` $= 0.2588190451025214$; `[L4-discarded-maxdim1]` $= 0.0669872981077810$ vs. wrong unweighted $0.0223291$; $6$ non-zero $U(1)$ CG entries on $A^{[2]}$ collapsing to $2$ reduced scalars) and solves the 6-state-budget knapsack counterexample by exhaustive search ($1.4400$ in $\sigma$-order, $1.6100$ in $d\sigma^2$-order, $1.8300$ optimal).
 - §3 verifies 1-site locking (`[L4-<ss|H|ss>]` $= -1.4999999999999991$, `[L4-U1-1site-locked-min]` $= -1.5000000000000000$ over $200$ seeded starts, 1-site tangent gradient $4.22\times 10^{-16}$) and the $L = 4$ Néel weights (`0.3333333`, `0.5000000`, `0.1666667`).
-- §4 diagonalises the $256 \times 256$ $L = 8$ OBC Heisenberg Hamiltonian (`[L8-E0]` $= -3.3749325986878951$, Schmidt rank $16$, degeneracy spread $3.46\times 10^{-14}$), prints exact per-$j$ multiplet weights ($j=0$: $0.8933887$, $4.14\times 10^{-6}$; $j=1$: $0.106557$, $4.94\times 10^{-5}$, $5.71\times 10^{-7}$; $j=2$: $1.51\times 10^{-7}$), confirms `[L8-ranking]` identical (`[0, 1, 1, 0, 1, 2]`) under both $\sigma$ and $\sqrt{d_j}\sigma$, and measures the $\chi_{U(1)} / \chi_{SU(2)}$ compression ratio (`2.67` at full rank and discarded weight $\le 10^{-7}$, `2.00` at discarded weight $\le 10^{-6}$).
+- §4 diagonalises the $256 \times 256$ $L = 8$ OBC Heisenberg Hamiltonian (`[L8-E0]` $= -3.3749325986878951$, Schmidt rank $16$, degeneracy spread $3.46\times 10^{-14}$), prints exact per-$j$ multiplet weights ($j=0$: $0.8933887$, $4.14\times 10^{-6}$; $j=1$: $0.106557$, $4.94\times 10^{-5}$, $5.71\times 10^{-7}$; $j=2$: $1.51\times 10^{-7}$), confirms `[L8-ranking]` identical (`[0, 1, 1, 0, 1, 2]`) under both $\sigma$ and $\sqrt{d_j}\sigma$, and measures $\chi_{U(1)} / \chi_{SU(2)}$ comparing $U(1)$ `docut` vs. whole-multiplet $SU(2)$ cutoffs (`16/6 = 2.67` at full rank and `2e-8`, `11/6 = 1.83` vs. `16/6 = 2.67` at `1e-7`, `8/4 = 2.00` at `1e-6`).
 - §5 verifies the full-rank bond cost table for $n = 1 \dots 4$ (`1|1|2`, `2|8|10`, `9|27|56`, `36|216|346`), the global ED Catalan ratio $n + 1$ for $L = 2 \dots 8$ ($70/14 = 5$ at $L = 8$), and $\dim\operatorname{End}_T / \dim\operatorname{End}_G = 70 / 14 = 5$ at $L = 4$.
 - §6 retains the $N = 6$ Heisenberg ground-state check ($E_0 = -2.4935771339$, $\langle S^2\rangle = -2.08\times 10^{-17}$): half-chain Schmidt values $0.706251$, $0.032151$ ($\times 2$ each) and $0.00936$ ($\times 4$) group into multiplets of dimensions $2, 2, 4$.
 
 ## 10. Summary
 
 - Schur's lemma stores invariant tensors as reduced blocks (1); Abelian symmetry (sym-03) is $d_q = 1$. Bond dimensions shrink from $\sum_q d_q m_q$ to $\sum_q m_q$ (2), at the price of fusion-tree and $6j$ bookkeeping (sym-02).
-- Reduced blocks carry the $d_q$-weighted inner product (3). Using the plain Euclidean product introduces the non-isometric basis $W = V G^{1/2}$ with Gram matrix $G = \bigoplus_q d_q I_{m_q}$ (4) and makes the local operator $H_\theta = G^{-1/2} H_a G^{1/2}$ non-Hermitian (5)–(7); on the $L=4$ benchmark card, unweighted Rayleigh quotients drop to $-0.809017 < -0.75$ (bond) and $-1.651388 < -1.616025$ (chain), and 2-step Euclidean Hermitian Lanczos drops even lower (down to $-1.059017$ / $-1.901388$) or lands above $E_0$ ($-1.540569$ from $|ss\rangle$).
+- Reduced blocks carry the $d_q$-weighted inner product (3). Using the plain Euclidean product introduces the non-isometric basis $W = V G^{1/2}$ with Gram matrix $G = \bigoplus_q d_q I_{m_q^2}$ (4) (for square blocks; $d_q I_{m_q n_q}$ rectangular) and makes the local operator $H_\theta = G^{-1/2} H_a G^{1/2}$ non-Hermitian (5)–(7); on the $L=4$ benchmark card, unweighted Rayleigh quotients drop to $-0.809017 < -0.75$ (bond) and $-1.651388 < -1.616025$ (chain), and 2-step Euclidean Hermitian Lanczos drops even lower (down to $-1.059017$ / $-1.901388$) or lands above $E_0$ ($-1.540569$ from $|ss\rangle$).
 - Truncation preserves whole multiplets, weights discarded weight by $d_q \sigma^2$ (9), requires defining `maxdim` in states vs. multiplets, and becomes a 0–1 knapsack problem under a state budget (budget of $6$ states: $\sigma$-order $1.4400$, $d\sigma^2$-order $1.6100$, optimal $1.8300$). MPO channels count multiplets ($D_{SU(2)} = 3$ vs. $D_{U(1)} = 5$ for Heisenberg).
-- The bond-matrix factorisation inequality (10) and the global ED Catalan ratio (11) are exact ceilings fenced by three empirical brakes (rapid high-$j$ Schmidt decay measured at $L=8$, small-block BLAS degradation, and $6j$ scheduling overhead).
+- The bond-matrix factorisation inequality (10) holds at any given multiplet spectrum (not as a ratio cap across truncated spectra), and the global ED Catalan ratio (11) measures global vectors only; both are fenced in practice by three empirical brakes (rapid high-$j$ Schmidt decay and $U(1)$ vs. $SU(2)$ cutoff semantics measured at $L=8$, small-block BLAS degradation, and $6j$ scheduling overhead).
 - Eigen, linear, and exponential sweeps require the physical metric; 1-site locking from $|ss\rangle$ freezes at $-1.5$ in *both* $U(1)$ and $SU(2)$, with $SU(2)$ differing in expansion granularity (adding a whole $d_j = 3$ multiplet at once).
 - Verify from a common definite-spin state (not Néel), compare gauge-invariant Schmidt spectra with multiplicities expanded, and measure direct residuals in the physical metric.
 

@@ -137,13 +137,33 @@ end
 """Convert a relative discarded-weight `cutoff` into its O(sqrt(cutoff)) state-amplitude scale."""
 amplitude_error_scale(c::RelDiscardedWeightCutoff) = sqrt(c.value)
 
-"""Balanced local GMRES residual tolerance `kappa * sqrt(cutoff)` (HPD upper floor)."""
-balanced_gmres_tol(c::RelDiscardedWeightCutoff, kappa::Real) =
-    AbsResidualTol(float(kappa) * amplitude_error_scale(c))
+"""Worst-case truncation-induced absolute residual floor `||b||_2 * kappa * sqrt(cutoff)`.
+This is the residual floor caused by SVD truncation at `cutoff`, NOT a safe inner solver tolerance."""
+function truncation_residual_floor(
+    c::RelDiscardedWeightCutoff,
+    kappa::Real;
+    b_norm::Real = 1.0,
+)
+    kappa >= 1.0 || throw(DomainError(kappa, "condition number kappa must be >= 1"))
+    b_norm > 0.0 || throw(DomainError(b_norm, "b_norm must be positive"))
+    return AbsResidualTol(float(b_norm) * float(kappa) * amplitude_error_scale(c))
+end
+
+"""Safe inner linear-solver absolute residual tolerance `||b||_2 * sqrt(cutoff) / kappa`.
+Guarantees solver-induced state error `<= ||A^-1|| * tol_abs` stays below the O(sqrt(cutoff)) truncation floor."""
+function balanced_gmres_tol(
+    c::RelDiscardedWeightCutoff,
+    kappa::Real;
+    b_norm::Real = 1.0,
+)
+    kappa >= 1.0 || throw(DomainError(kappa, "condition number kappa must be >= 1"))
+    b_norm > 0.0 || throw(DomainError(b_norm, "b_norm must be positive"))
+    return AbsResidualTol(float(b_norm) * amplitude_error_scale(c) / float(kappa))
+end
 
 """Dimensionally consistent absolute GMRES tolerance bound for the stage system:
 `||b||_2 * sqrt(cutoff) / (kappa_2(K_leg) * gamma_end)` where `gamma_end = max(1, h*DeltaE)`
-for `:quadrature` endpoint reconstruction and `1.0` for `:modal`.
+for `:quadrature` endpoint reconstruction and `1.0` for `:modal`, `:hw`, and `:radau`.
 Scales linearly with `b_norm` and is invariant under `K -> alpha*K, b -> alpha*b` (when `b_norm` scales as `alpha`)."""
 function balanced_stage_tol(
     c::RelDiscardedWeightCutoff,
@@ -156,10 +176,10 @@ function balanced_stage_tol(
     b_norm > 0.0 || throw(DomainError(b_norm, "b_norm must be positive"))
     gamma_end = if endpoint === :quadrature
         max(1.0, float(h_DeltaE))
-    elseif endpoint === :modal
+    elseif endpoint in (:modal, :hw, :radau)
         1.0
     else
-        throw(ArgumentError("endpoint must be :quadrature or :modal, got :$endpoint"))
+        throw(ArgumentError("endpoint must be :quadrature, :modal, :hw, or :radau, got :$endpoint"))
     end
     return AbsResidualTol(float(b_norm) * amplitude_error_scale(c) / (float(kappa) * gamma_end))
 end

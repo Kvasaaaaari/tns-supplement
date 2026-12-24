@@ -76,77 +76,96 @@ Whether the alternating sweep minimises a global objective depends on the operat
   \tag{3}
   $$
   With exact local solves, canonical isometric bases ($P_i^*P_i = I$), and no truncation, each bond update minimises $\|x - x_*\|_A$ over $V_{i,i+1}$, making $\|x - x_*\|_A$ monotone non-increasing. SVD retraction (`replacebond!`), inexact local solves, and GMRES restarts break global monotonicity, so iterates plateau at the truncation floor.
-- **Class L~ (non-normal Kronecker sum $\hat M$).** Because $\hat M$ is neither Hermitian nor definite (nla-01, §5; nla-04, §6), no energy functional (3) exists. Each local GMRES solve performs a Petrov–Galerkin projection on $V_{i,i+1}$ with no global variational principle or monotonicity guarantee; convergence depends on the fixed point of the sweep map and is sensitive to truncation of the auxiliary bond (tn-01, §5.1).
+- **Class L~ (non-normal Kronecker sum $\hat M$).** Because $\hat M$ is neither Hermitian nor definite (nla-01, §5; nla-04, §6), no energy functional (3) exists. The outer bond projection $P^*\hat M P$ is a Galerkin projection onto $V_{i,i+1}$, while each inner GMRES solve performs a Petrov–Galerkin minimum-residual projection onto the local Krylov subspace with no global variational principle or monotonicity guarantee; convergence depends on the fixed point of the sweep map and is sensitive to truncation of the auxiliary bond (tn-01, §5.1).
 
 ## 4. How many sweeps are needed?
 
-Because alternating bond updates couple neighbouring sites only through the moving environments, the required sweep count depends on the initial guess and operator conditioning. Measured on the 12-site spin-$1/2$ Heisenberg chain, $\Delta\tau = 10$ ($c=5$, $\kappa_2(\hat A) \approx 1 + c\Delta E \approx 42.5$), class-L+ operator $\hat A = \hat I + c(\hat H - E_0)$, `maxdim = 16`, starting from $|b\rangle$ (`checks/alg/02-dmrg-linsolve.jl` §4):
+Because alternating bond updates couple neighbouring sites only through the moving environments, the required sweep count depends strongly on the initial guess, the bond-rank growth from $x_0$ to $x_*$, and operator conditioning. Measured on the 12-site spin-$1/2$ Heisenberg chain, $\Delta\tau = 10$ ($c=5$, exact $\Delta E = 7.8921$, $\kappa_2(\hat A) = 1 + c\Delta E = 40.46$), class-L+ operator $\hat A = \hat I + c(\hat H - E_0)$, with a genuine non-eigenstate right-hand side $|b\rangle = \hat B|\text{Néel}\rangle$ ($\chi(b) = 3$, $\|b\|_2 = 13.74$, reference $\chi(x_{\mathrm{ref}}) = 46$) starting from $|x_0\rangle = |\text{Néel}\rangle$ (`checks/alg/02-dmrg-linsolve.jl` §§1–2, §4):
 
-| sweeps | 1 | 2 | 3 | 5 | 8 | 12 | 20 |
-|---|---|---|---|---|---|---|---|
-| relative error vs. reference | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` | `1.44e-4` |
+| sweeps | 1 | 2 | 3 | 5 | 8 | 12 |
+|---|---:|---:|---:|---:|---:|---:|
+| step 1 from $|\text{Néel}\rangle$ ($\chi_0=1$, `maxdim = 16`, `cutoff = 1e-10`) | `3.30e-1` | `3.88e-3` | `3.03e-4` | `3.03e-4` | `3.03e-4` | `3.03e-4` |
+| step 1 from $|\text{Néel}\rangle$ ($\chi_0=1$, `maxdim = 64`, `cutoff = 1e-10`, final $\chi = 27$) | `3.30e-1` | `3.88e-3` | `1.43e-5` | `1.17e-5` | `1.17e-5` | `1.17e-5` |
+| step 2 from $\psi_2 = x_{\mathrm{ref}}/\|x_{\mathrm{ref}}\|_2$ ($\chi_0=46$, `maxdim = 64`, `cutoff = 1e-10`, final $\chi = 28$) | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` | `1.56e-5` |
 
-The sweep reaches its truncated fixed point in one pass, with further sweeps unchanged to all reported digits (`1.44e-4`). Starting from $|b\rangle$ when the right-hand side is a smooth near-eigenstate ($c\Delta E \approx 41.5$), one forward–backward pass settles the two-site approximation, so one sweep suffices for such steps.
+In these runs the deciding factor is whether $x_0$ already carries the bond profile, not proximity to an eigenstate. Starting from a product state (step 1, $|\text{Néel}\rangle$, $\chi_0 = 1$) at $\Delta\tau = 10$ requires 3–5 sweeps (fewer as $x_0$ already carries more of the bond profile): one sweep reaches only $\chi = 4$ and leaves a $33\%$ error (`3.30e-1`); two sweeps grow $\chi$ to $16$ (`3.88e-3`), three sweeps reach the `maxdim = 16` floor (`3.03e-4`) and approach the `cutoff = 1e-10` floor (`1.43e-5`), and five sweeps settle fully at `1.17e-5`. By contrast, on step 2—where the input $\psi_2 = x_{\mathrm{ref}}/\|x_{\mathrm{ref}}\|_2$ is still far from an eigenstate ($E - E_0 = 2.79$, $|\langle\psi_0|\psi_2\rangle| = 0.31$, $\|x_{*,2} - \psi_2\|_2/\|x_{*,2}\|_2 = 2.03$)—$x_0 = \psi_2$ already carries the evolved bond profile ($\chi_0 = 46$), and a single sweep reaches the `cutoff = 1e-10` floor (`1.56e-5`) immediately. (Testing near an eigenstate instead—e.g. $|b_{\mathrm{gs}}\rangle = \hat B|\psi_0\rangle$ with $\|b_{\mathrm{gs}} - \psi_0\|_2 = 2.25\times 10^{-5}$, where pure `truncate(b_gs; maxdim=16)` already gives `1.44e-4` without solving—is degenerate and does not probe sweep convergence.)
 
 ### 4.1 Sweep-1 environment lag and initial-guess contamination
 
 Why can `nsweeps = 1` fail badly even when every local GMRES solve reaches `1e-12`? At bond $(j, j+1)$, the projected equation $A_{\mathrm{loc}}\Theta = b_{\mathrm{loc}}$ is exact only relative to the *current* left and right environment bases $X_L^{[1..j-1]}(x)$ and $X_R^{[j+2..L]}(x)$:
 
-- **Sweep-1 lag and `init_guess` contamination:** throughout the first forward pass ($j = 1 \to L-1$), all right environments $R^{[j+2]}, R_b^{[j+2]}$ belong to the initial guess $x_0$. When $x_0$ is uncontaminated (for example the previous state on a stiff step), tangent-space rotation per step stays bounded, so `nsweeps = 1–2` reaches the truncation floor. When an explicit-predictor initial guess multiplies $\hat H_s|\psi\rangle$ by a step factor $c$ in the stiff regime ($c|E_0| \gg 1$), it injects an $O(c\Lambda)$ ultraviolet entanglement cloud across the entire chain that one sweep cannot clear.
+- **Sweep-1 lag and `init_guess` contamination:** throughout the first forward pass ($j = 1 \to L-1$), all right environments $R^{[j+2]}, R_b^{[j+2]}$ belong to the initial guess $x_0$. When $x_0$ is uncontaminated *and already carries the evolved bond profile* (for example the previous state from step 2 onward, after initial product-state rank growth is complete), tangent-space rotation per step stays bounded, so `nsweeps = 1–2` reaches the truncation floor; starting from a product state at $\Delta\tau = 10$ requires 3–5 sweeps (fewer as $x_0$ carries more of the bond profile; §4 table). When an explicit-predictor initial guess multiplies $\hat H_s|\psi\rangle$ by a step factor $c$ in the stiff regime ($c|E_0| \gg 1$), it injects an $O(c\Lambda)$ ultraviolet entanglement cloud across the entire chain that one sweep cannot clear.
 
 ## 5. What decides the accuracy: the measured $(\text{tol},\text{cutoff})$ map
 
-Because each bond update combines a local Krylov solve (`tol`) with SVD retraction (`cutoff`, `maxdim`), the tightest active truncation knob caps global accuracy regardless of `tol`. Measured on the same 12-site class-L+ system (`maxdim = 16`, ten sweeps, reference at `maxdim = 64, cutoff = 1e-14, tol = 1e-14`, `checks/alg/02-dmrg-linsolve.jl` §§3, 5):
+Because each bond update combines a local Krylov solve (`tol`) with SVD retraction (`cutoff`, `maxdim`), global accuracy is bounded by the looser of the truncation floor and the solver-induced state error $\|\hat A^{-1}\|_2\,\texttt{tol}_{\mathrm{abs}}$. Measured on the same 12-site non-eigenstate class-L+ system ($|b\rangle = \hat B|\text{Néel}\rangle$, ten sweeps, reference at `maxdim = 128, cutoff = 1e-14, tol = 1e-14`, `checks/alg/02-dmrg-linsolve.jl` §§3, 5):
 
-| `tol` \ `cutoff` | 1e-6 ($\sqrt{\cdot}=10^{-3}$) | 1e-10 ($\sqrt{\cdot}=10^{-5}$) |
-|---|---|---|
-| 1e-4 | 1.77e-3 | 1.44e-4 |
-| 1e-6 | 1.78e-3 | 1.44e-4 |
-| 1e-8 | 1.78e-3 | 1.44e-4 |
-| 1e-12 | 1.78e-3 | 1.44e-4 |
+| `tol` \ `cutoff` (`maxdim = 16`, saturated) | 1e-6 ($\sqrt{\cdot}=10^{-3}$) | 1e-10 ($\sqrt{\cdot}=10^{-5}$) |
+|---|---:|---:|
+| 1e-2 | `2.17e-3` | `5.74e-3` |
+| 1e-3 | `2.12e-3` | `3.22e-4` |
+| 1e-4 | `2.11e-3` | `3.02e-4` |
+| 1e-6 | `2.11e-3` | `3.03e-4` |
+| 1e-8 | `2.11e-3` | `3.03e-4` |
+| 1e-12 | `2.11e-3` | `3.03e-4` |
 
-Sweeping `tol` across eight orders of magnitude shifts the state error only in the seventh digit (`1.4395e-4` to `1.4414e-4`). An Oseledets truncation error of order $\sqrt{\texttt{cutoff}}$ in $\tilde x$ (tn-01 Eq. (9)) induces an irreducible linear residual floor $\|b - \hat A\tilde x\|_2 / \|b\|_2 \lesssim \kappa_2(\hat A)\sqrt{\texttt{cutoff}}$ (measured directly as $2.26\times 10^{-3}$ in §6.1). Setting `gmres_tol` far below that residual floor spends matvecs refining digits erased immediately at `replacebond!`, yielding the practical calibration
+An Oseledets truncation error of order $\sqrt{\texttt{cutoff}}$ in $\tilde x$ (tn-01 Eq. (9)) induces a worst-case **truncation residual floor** $\|b - \hat A\tilde x\|_2 \lesssim \|b\|_2\,\kappa_2(\hat A)\sqrt{\texttt{cutoff}}$, which must *not* be confused with a safe inner solver tolerance. Stopping a local solve at absolute residual `tol_abs` permits a state error up to $\|\hat A^{-1}\|_2\,\texttt{tol}_{\mathrm{abs}}$ (relative state error up to $\kappa_2(\hat A)\,\texttt{tol}_{\mathrm{abs}}/\|b\|_2$). Keeping solver-induced state error at or below the $O(\sqrt{\texttt{cutoff}})$ truncation floor therefore requires dividing—not multiplying—by $\kappa_2(\hat A)$ (and by any post-solve operator amplification factor $\gamma_{\mathrm{end}} \ge 1$):
 
 $$
-\texttt{gmres\_tol} \sim \kappa_2(\hat A)\,\sqrt{\texttt{cutoff}} \quad\text{(with a }10^{-2}\text{ safety margin)}.
+\texttt{tol}_{\mathrm{abs}} \;\lesssim\; \frac{\|b\|_2\,\sqrt{\texttt{cutoff}}}{\kappa_2(\hat A)\,\gamma_{\mathrm{end}}}
+\qquad\bigl(\text{with }\gamma_{\mathrm{end}} = 1\text{ for plain class-L+ solves}\bigr).
 \tag{4}
 $$
 
-At `cutoff = 1e-10` ($\sqrt{\texttt{cutoff}} = 10^{-5}$) and $\kappa_2 \approx 40$, the default `tol = 1e-12` sits roughly six orders tighter than needed.
+Testing (4) directly at **unsaturated** `maxdim = 64, cutoff = 1e-10` ($\|b\|_2 = 13.74, \kappa_2 = 40.46$, truncation floor `1.165e-5`, `checks/alg/02-dmrg-linsolve.jl` §3) confirms that the truncation residual floor $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}}$ (`5.56e-3`) and even the smaller unit-norm quantity $\kappa_2\sqrt{\texttt{cutoff}}$ (`4.05e-4`) are far too loose, while (4) hits the exact truncation floor:
 
-Moreover, `cutoff` sets the error scale only while `maxdim` remains unsaturated: at `cutoff = 1e-6` the error is $1.78\times 10^{-3} \approx 1.8\sqrt{\texttt{cutoff}}$, whereas at `cutoff = 1e-10` it stalls at $1.44\times 10^{-4}$ because `maxdim = 16` binds first. Varying `maxdim` at `cutoff = 0` confirms this cap:
+| stopping rule (`maxdim = 64, cutoff = 1e-10`) | `tol` value | state error | direct $\|b-\hat Ax\|_2/\|b\|_2$ |
+|---|---:|---:|---:|
+| `1e-2` | `1.00e-2` | `5.80e-3` | `5.31e-4` |
+| $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}}$ (truncation residual floor, **too loose**) | `5.56e-3` | `3.43e-3` ($295\times$ above floor) | `3.50e-4` |
+| $\kappa_2\sqrt{\texttt{cutoff}}$ (unit-norm floor, **still too loose**) | `4.05e-4` | `3.13e-4` ($27\times$ above floor) | `3.84e-5` |
+| `1e-4` ($30\times$ above Eq. (4)) | `1.00e-4` | `2.25e-5` ($1.93\times$ above floor) | `2.44e-5` |
+| $10^{-2}\,\kappa_2\sqrt{\texttt{cutoff}}$ (heuristic) | `4.05e-6` | `1.43e-5` ($1.23\times$ floor) | `2.02e-5` |
+| **$\|b\|_2\sqrt{\texttt{cutoff}}/\kappa_2$ (Eq. (4))** | **`3.40e-6`** | **`1.165e-5` (floor)** | **`1.71e-5`** |
+| $\sqrt{\texttt{cutoff}}/\kappa_2$ (unit-norm conservative) | `2.47e-7` | `1.165e-5` (floor) | `1.71e-5` |
+| `1e-12` (default) | `1.00e-12` | `1.165e-5` (floor) | `1.71e-5` |
 
-| `maxdim` | 4 | 8 | 16 | 32 |
-|---|---|---|---|---|
-| error | 7.65e-2 | 4.03e-3 | 1.44e-4 | 9.81e-7 |
+Setting `tol` far below (4) (such as `1e-12` when (4) gives `3.4e-6`) spends extra local matvecs refining digits erased immediately by `replacebond!`, whereas pushing `tol` well above (4) degrades the state error—by $1.9\times$ at `tol = 1e-4` ($30\times$ above (4)), by $27\times$ at $\kappa_2\sqrt{\texttt{cutoff}} = 4.05\times 10^{-4}$, and by $295\times$ at the full truncation residual floor $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}} = 5.56\times 10^{-3}$.
 
-Doubling $\chi$ gains one to two digits here because Schmidt values decay rapidly on $N=12$, where the exact full-Hilbert midpoint rank is $2^{N/2} = 64$, so $\chi = 32$ already covers half the exact basis (see tn-01, §6 for asymptotic $N$-scaling of this gapless $c=1$ chain).
+Moreover, `cutoff` sets the error scale only while `maxdim` remains unsaturated: at `cutoff = 1e-6` the error is $2.11\times 10^{-3} \approx 2.1\sqrt{\texttt{cutoff}}$, whereas at `cutoff = 1e-10` and `maxdim = 16` it stalls at $3.03\times 10^{-4}$ because `maxdim = 16` binds first (`maxdim = 64` drops it to $1.17\times 10^{-5}$ at $\chi = 27$). Varying `maxdim` at `cutoff = 0` confirms this cap:
+
+| `maxdim` | 4 | 8 | 16 | 32 | 64 |
+|---|---:|---:|---:|---:|---:|
+| error | `1.61e-1` | `1.01e-2` | `3.03e-4` | `1.90e-6` | `8.64e-8` |
+
+Doubling $\chi$ gains one to two digits here because Schmidt values decay rapidly on $N=12$, where the exact full-Hilbert midpoint rank is $2^{N/2} = 64$ (see tn-01, §6 for asymptotic $N$-scaling of this gapless $c=1$ chain).
 
 ## 6. How large must the local Krylov budget be?
 
 ### 6.1 What happens when the budget is too small?
 
 > [!question] Predict before reading on
-> On $N=12$, $\Delta\tau=10$, $\chi=16$ with `maxiter = 1`, raising `krylovdim` from 1 to 30 cuts the unconverged local solves from 108 of 220 to none. How much does the global relative residual $\|b-\hat Ax\|_2/\|b\|_2$ improve?
+> On $N=12$, $\Delta\tau=10$, $\chi=16$ (`b = B|Néel⟩`) with `maxiter = 1`, raising `krylovdim` from 1 to 30 cuts the unconverged local solves from 220 of 220 to 52 of 220 (and `maxiter = 3` reaches `0 / 220`). How much does the global relative residual $\|b-\hat Ax\|_2/\|b\|_2$ improve?
 >
 > > [!success]- Answer
-> > It does not improve: it stays near $2.2\times10^{-3}$ at every `krylovdim`. With $\chi=16$ the error is set by the bond dimension, not by the local solver, while `maxtruncerr = 1.6e-8` hides that error entirely. On the small $N=6$ Néel case, where $\chi=8$ is exact, the Krylov budget does control the residual: it falls from $1.4\times10^{-4}$ to $10^{-12}$.
+> > It stays near $3.7\times10^{-4}$ across every `krylovdim` once `maxdim = 16` saturates. With $\chi=16$ the global floor is set by the bond dimension, while `maxtruncerr = 5.3e-8` hides that $3.0\times 10^{-4}$ state error entirely. On the small $N=6$ Néel case, where $\chi=8$ is exact, the Krylov budget does control the residual: it falls from $1.4\times10^{-4}$ to $10^{-12}$.
 
 With `maxiter = 1` and small `krylovdim`, local solves routinely exhaust their Krylov budget without converging, while `ITensorMPS.linsolve` prints no warning and `maxtruncerr` reports only discarded singular-value weights. To expose this hidden failure without quadratic cancellation (nla-03, §5), we compute global residuals directly as $\|b - \hat A x\|_2 / \|b\|_2$ via exact MPO application (`apply(..., alg="naive", truncate=false)`) and orthogonalised `directsum` subtraction, while wrapping `ITensorMPS.linsolve_updater` to log `info.converged`, `info.numops`, and `maxtruncerr` (`checks/alg/02-dmrg-linsolve.jl` §6):
 
 | test system | `krylovdim, maxiter` | state error | direct $\|b-\hat A x\|_2/\|b\|_2$ | `maxtruncerr` | `unconv` / solves | total matvecs |
 |---|---|---:|---:|---:|---:|---:|
-| $N=12, \Delta\tau=10, \chi=16$ | `1, 1` | `1.4477e-4` | `2.2346e-3` | `1.60e-8` | `108 / 220` | 454 |
-| $N=12, \Delta\tau=10, \chi=16$ | `2, 1` | `1.4415e-4` | `2.2571e-3` | `1.60e-8` | `201 / 220` | 863 |
-| $N=12, \Delta\tau=10, \chi=16$ | `5, 1` | `1.4414e-4` | `2.2589e-3` | `1.60e-8` | `143 / 220` | 1196 |
-| $N=12, \Delta\tau=10, \chi=16$ | `10, 1` | `1.4414e-4` | `2.2589e-3` | `1.60e-8` | `83 / 220` | 1570 |
-| $N=12, \Delta\tau=10, \chi=16$ | `30, 1` | `1.4414e-4` | `2.2589e-3` | `1.60e-8` | `0 / 220` | 2097 |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `1, 1` | `3.0590e-4` | `3.6342e-4` | `4.46e-8` | `220 / 220` | 660 |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `2, 1` | `3.0329e-4` | `3.6914e-4` | `5.47e-8` | `219 / 220` | 880 |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `5, 1` | `3.0264e-4` | `3.7036e-4` | `5.34e-8` | `194 / 220` | 1455 |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `10, 1` | `3.0263e-4` | `3.7038e-4` | `5.34e-8` | `146 / 220` | 2012 |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `30, 1` | `3.0263e-4` | `3.7038e-4` | `5.34e-8` | `52 / 220` | 2691 |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | `30, 3` | `3.0263e-4` | `3.7038e-4` | `5.34e-8` | `0 / 220` | 2860 |
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `1, 1` | `1.3323e-4` | `1.3905e-4` | `0.00` | `20 / 20` | 60 |
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `2, 1` | `7.6306e-8` | `1.0908e-7` | `0.00` | `19 / 20` | 80 |
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `5, 1` | `4.2990e-13` | `5.6835e-13` | `0.00` | `8 / 20` | 100 |
 | $N=6$ Néel, $\Delta\tau=1, \chi=8$ | `10, 1` | `1.2296e-12` | `1.3379e-12` | `0.00` | `1 / 20` | 85 |
 
-Two failure modes appear in these logs. First, at `krylovdim = 1` and `2`, `20/20` ($N=6$ Néel) and `201/220` ($N=12$) local solves miss `tol = 1e-12`, and even at a typical `krylovdim = 10`, 83 of 220 solves fail to converge with zero diagnostic output. Second, `maxtruncerr` severely under-reports true error: on $N=12$, `maxtruncerr = 1.60e-8` masks a state error of $1.44\times 10^{-4}$ and direct residual of $2.26\times 10^{-3}$; on $N=6$ Néel at `krylovdim = 1`, `maxtruncerr = 0.00` while unconverged local solves leave both state error and residual at $1.3\times 10^{-4}$.
+Two failure modes appear in these logs. First, at `krylovdim = 1`, every local solve (`20/20` on $N=6$ Néel and `220/220` on $N=12$) misses `tol = 1e-12` (dropping only to `19/20` and `219/220` at `krylovdim = 2`), and even at `krylovdim = 10`, 146 of 220 solves fail to converge with zero diagnostic output. Second, `maxtruncerr` severely under-reports true error: on $N=12$, `maxtruncerr = 5.34e-8` masks a state error of $3.03\times 10^{-4}$ and direct residual of $3.70\times 10^{-4}$; on $N=6$ Néel at `krylovdim = 1`, `maxtruncerr = 0.00` while unconverged local solves leave both state error and residual at $1.3\times 10^{-4}$.
 
 ### 6.2 Is CG worth enabling on class L+?
 
@@ -160,25 +179,25 @@ When the shift stays inside the HPD window $s < E_0 + 1/c$ (nla-01, Eq. (35)), $
 | $N=6, \Delta\tau=1.0, \chi=8$ | CG (`10`) | `7.9064e-13` | `1.0048e-12` | **75** | `1 / 20` |
 | $N=6, \Delta\tau=10.0, \chi=8$ | GMRES (`10`) | `2.2438e-13` | `6.2922e-14` | 112 | `3 / 20` |
 | $N=6, \Delta\tau=10.0, \chi=8$ | CG (`10`) | `7.9479e-14` | `7.3241e-14` | **98** | `3 / 20` |
-| $N=12, \Delta\tau=10, \chi=16$ | GMRES (`10`) | `1.4414e-4` | `2.2589e-3` | 1570 | `83 / 220` |
-| $N=12, \Delta\tau=10, \chi=16$ | CG (`10`) | `1.4414e-4` | `2.2589e-3` | **1485** | `102 / 220` |
-| $N=12, \Delta\tau=10, \chi=16$ | GMRES (`30`) | `1.4414e-4` | `2.2589e-3` | 2097 | `0 / 220` |
-| $N=12, \Delta\tau=10, \chi=16$ | CG (`30`) | `1.4414e-4` | `2.2589e-3` | **1995** | `0 / 220` |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | GMRES (`10`) | `3.0263e-4` | `3.7038e-4` | 2012 | `146 / 220` |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | CG (`10`) | `3.0263e-4` | `3.7038e-4` | **1903** | `146 / 220` |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | GMRES (`30`) | `3.0263e-4` | `3.7038e-4` | 2691 | `52 / 220` |
+| $N=12$ Néel, $\Delta\tau=10, \chi=16$ | CG (`30`) | `3.0263e-4` | `3.7038e-4` | **2581** | `52 / 220` |
 
-CG matches GMRES in accuracy across every tested regime while cutting local matvecs by 5%–15% and removing $O(k^2)$ orthogonalisation memory. Enabling `ishermitian = true, isposdef = true` on class L+ is therefore safe and cheaper whenever $s < E_0 + 1/c$ is enforced (nla-01, Eq. (35)).
+CG matches GMRES in accuracy across every tested regime while cutting local matvecs by 4%–15% and removing $O(k^2)$ orthogonalisation memory. Enabling `ishermitian = true, isposdef = true` on class L+ is therefore safe and cheaper whenever $s < E_0 + 1/c$ is enforced (nla-01, Eq. (35)).
 
 ### 6.3 How does the budget scale with the local spectrum?
 
 Sizing the inner local Krylov budget `krylovdim` ($m_K$, `maxiter = 1`) follows different spectral laws on the two linear-system classes:
 
-- **Class L+ (`A_loc` HPD):** by subspace interlacing in canonical gauge (tn-01, Eq. (8)), $\kappa_{\mathrm{loc}}^{+} \le 1 + \frac{\Delta\tau}{2}\Lambda_{\mathrm{loc}}$, where $\Lambda_{\mathrm{loc}} = \lambda_{\max,\mathrm{eff}} - \lambda_{\min,\mathrm{eff}} \le \Lambda$ is the excitation width visible inside the *local* environment subspace $X_L \otimes \mathbb C^{d^2} \otimes X_R$. Applying the Chebyshev SPD residual bound (nla-05, §4) to target local residual reduction $\eta_{\mathrm{loc}}$ gives
+- **Class L+ (`A_loc` HPD):** by subspace interlacing in canonical gauge (tn-01, Eq. (8)), $\kappa_{\mathrm{loc}}^{+} \le 1 + \frac{\Delta\tau}{2}\Lambda_{\mathrm{loc}}$, where $\Lambda_{\mathrm{loc}} = \lambda_{\max,\mathrm{eff}} - \lambda_{\min,\mathrm{eff}} \le \Lambda$ is the excitation width visible inside the *local* environment subspace $X_L \otimes \mathbb C^{d^2} \otimes X_R$. Applying the Chebyshev SPD bound (nla-05, §4) to target local error reduction $\eta_{\mathrm{loc}}$ gives
 
 $$
 m_K^{+} \;\gtrsim\; \frac{1}{2}\sqrt{\kappa_{\mathrm{loc}}^{+}}\,\ln\!\left(\frac{2}{\eta_{\mathrm{loc}}}\right).
 \tag{5}
 $$
 
-  At small steps ($\frac{\Delta\tau}{2}\Lambda_{\mathrm{loc}} \lesssim 3$, $\kappa_{\mathrm{loc}} \lesssim 4$), $m_K \approx 7\text{–}10$ reaches $\eta_{\mathrm{loc}} \sim 10^{-6}\text{–}10^{-8}$ in one cycle; at large late-time steps ($\Delta\tau \gg 1$), once $|\psi\rangle$ sits near $|E_0\rangle$ and `init_guess` is uncontaminated, $b_{\mathrm{loc}}$ is supported mainly on low eigenvalues where $A_{\mathrm{loc}} \approx 1$, so `krylovdim = 10` remains effective.
+  At small steps ($\frac{\Delta\tau}{2}\Lambda_{\mathrm{loc}} \lesssim 3$, $\kappa_{\mathrm{loc}} \lesssim 4$), (5) gives $m_K \approx 15\text{–}19$ as the worst-case bound for $\eta_{\mathrm{loc}} = 10^{-6}\text{–}10^{-8}$, while actual Krylov counts are often smaller ($m_K \approx 7\text{–}10$) when the local spectrum clusters or $b_{\mathrm{loc}}$ is dominated by low-lying modes; at large late-time steps ($\Delta\tau \gg 1$), once $|\psi\rangle$ sits near $|E_0\rangle$ and `init_guess` is uncontaminated, $b_{\mathrm{loc}}$ is supported mainly on low eigenvalues where $A_{\mathrm{loc}} \approx 1$, so `krylovdim = 10` remains effective.
 - **Class L~ (`A_loc = A ⊗ I_loc + B ⊗ H_{s,eff}`, e.g. the Gauss–Legendre pair `A = I_p`, `B = (h/2) S̃`):** under the non-normal GMRES bound (nla-05, §8),
 
 $$
@@ -197,7 +216,7 @@ $$
 \tag{7}
 $$
 
-In practice, when $|b\rangle$ is a smooth low-energy state the solution's high-energy components are suppressed, so actual rank growth stays far below (7): on $N=12$ (`checks/alg/02-dmrg-linsolve.jl` §§1–2), $\chi_b = 32$ grows only to $\chi_{x_{\mathrm{ref}}} = 40$ (a factor of $1.25$, well below `maxdim = 200`).
+In practice, two separate effects keep bond dimensions below the worst-case envelope (7): on a small chain the exact full-Hilbert midpoint rank ($2^{N/2} = 64$ at $N=12$) already caps $\chi$, while at finite `cutoff` the decay of high-energy Schmidt weights trims the tail further. On the high-energy $N=12$ step $b = \hat B|\text{Néel}\rangle$ (`checks/alg/02-dmrg-linsolve.jl` §§1–2, reference `maxdim = 128`, `cutoff = 1e-14`), $\chi_b = 3$ grows to $\chi_{x_{\mathrm{ref}}} = 46$ out of the full-Hilbert cap $64$, and drops to $\chi = 27$ at `cutoff = 1e-10`.
 
 ## 8. When is it safe to switch from two-site to one-site sweeps?
 
@@ -209,14 +228,15 @@ Two-site sweeps adapt the bond dimensions but pay an $O(\chi^3 d^3)$ SVD per bon
 julia --project=checks checks/alg/02-dmrg-linsolve.jl > checks/output/alg/02-dmrg-linsolve.txt 2>&1
 ```
 
-Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script reproduces the $N=12$ class-L+ `(tol, cutoff)` map ($1.775165\times 10^{-3}$ at `cutoff = 1e-6` vs. $1.441440\times 10^{-4}$ at `cutoff = 1e-10`), measures silent `info.converged == 0` counts ($201/220$ at `krylovdim = 2`, $83/220$ at `krylovdim = 10`) alongside direct residual $2.258865\times 10^{-3}$ and `maxtruncerr` $1.600888\times 10^{-8}$, benchmarks CG ($1995$ matvecs) vs. GMRES ($2097$ matvecs) at $N=12$, tests $N=4, 6$ Gauss–Legendre class-L~ stage sweeps (reported with the case module) ($2.834701\times 10^{-1}$ `:quadrature`, $3.465521\times 10^{-2}$ `:hw`, $6.414655\times 10^{-2}$ `:modal`, and $3.723003\times 10^{-2}$ Radau IIA at `maxdim = 6`; $9.013937\times 10^{-3}$ for `:quadrature`, `:hw`, and hybrid `2+2` polishing vs. $5.966313\times 10^{-3}$ for Radau IIA at `maxdim = 64`), and verifies the $N=6, p=6, h=4.0$ stage sweep propagation threshold (`8.057080e-2` for `1×2s`, `7.295658e-2` for premature-lock `1×2s + 2×1s`, and `2.827792e-3` with stage residual `6.735514e-9` for `2×2s + 1×1s`). Transcript: `checks/output/alg/02-dmrg-linsolve.txt`.
+Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, seed 20261029. The script reproduces the $N=12$ non-eigenstate ($b = B|\text{Néel}\rangle$, $\Delta E = 7.8921$, $\kappa_2 = 40.46$) `(tol, cutoff)` map and tolerance calibration (`3.434e-3` at the full residual floor `tol = ‖b‖κ√cutoff = 5.561e-3` and `3.133e-4` at unit-norm `tol = κ√cutoff` vs. `1.165e-5` at `tol = ‖b‖√cutoff/κ` for unsaturated `maxdim = 64, cutoff = 1e-10`), contrasts it against the near-eigenstate degenerate limit (`no-solve truncate(B|ψ_0⟩, χ=16) = 1.435e-4`), measures multi-sweep convergence on step 1 from $|\text{Néel}\rangle$ (`3.297e-1` at 1 sweep to `1.165e-5` at 5 sweeps) versus step 2 from the evolved state $\psi_2 = x_{\mathrm{ref}}/\|x_{\mathrm{ref}}\|_2$ ($\chi_0 = 46$, $E - E_0 = 2.79$, $|\langle\psi_0|\psi_2\rangle| = 0.31$: `1.560e-5` at every count 1–12 sweeps), logs silent `info.converged == 0` counts (`220/220` at `krylovdim = 1`, `219/220` at `krylovdim = 2`, `146/220` at `krylovdim = 10`, `0/220` at `krylovdim = 30, maxiter = 3`) alongside direct residual `3.704e-4` and `maxtruncerr` `5.337e-8`, benchmarks CG (`2581` matvecs) vs. GMRES (`2691` matvecs) at $N=12$, and runs the $N=4, 6$ stage-sweep benchmarks (reported with the case module). Transcript: `checks/output/alg/02-dmrg-linsolve.txt`.
 
 ## 10. Summary
 
 - `ITensorMPS.linsolve` runs two-site sweeps (`ReducedLinearProblem` + `alternating_update`) with local KrylovKit GMRES by default, never inspects `info.converged`, and returns only the final `MPS`.
 - On class L+, exact canonical block updates minimise $\|x - x_*\|_A$, broken only by SVD retraction and inexact solves; on class L~, no global variational functional exists.
-- At $N=12$, one class-L+ sweep suffices and `cutoff`/`maxdim` dominate local `tol` across eight orders of magnitude (with the truncation-induced residual floor $\sim \kappa_2\sqrt{\texttt{cutoff}}$).
-- Passing `ishermitian = true, isposdef = true` dispatches KrylovKit to `CG{Float64}`, matching GMRES accuracy while cutting matvecs by 5%–15% and memory to 4 vectors whenever the shift stays strictly inside the HPD window $s<E_0+1/c$.
+- Sweep count is governed by whether $x_0$ already carries the bond profile, not by proximity to an eigenstate: from a product state (step 1, $N=12, b = B|\text{Néel}\rangle, \chi_0 = 1$), 3–5 two-site sweeps are required (`3.30e-1` at 1 sweep to `1.17e-5` at 5 sweeps), whereas on step 2 (still far from an eigenstate, with $\chi_0 = 46$) one sweep reaches the `cutoff = 1e-10` floor (`1.56e-5`) immediately.
+- Safe inner tolerances follow $\texttt{tol}_{\mathrm{abs}} \lesssim \|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (Eq. (4)), whereas using the truncation residual floor $\|b\|_2\kappa_2\sqrt{\texttt{cutoff}}$ (or even unit-norm $\kappa_2\sqrt{\texttt{cutoff}}$) as a stopping tolerance degrades state error by $295\times$ (respectively $27\times$).
+- Passing `ishermitian = true, isposdef = true` dispatches KrylovKit to `CG{Float64}`, matching GMRES accuracy while cutting matvecs by 4%–15% and memory to 4 vectors whenever the shift stays strictly inside the HPD window $s<E_0+1/c$.
 - A hybrid schedule of two-site expansion followed by one-site polishing is safe only after the two-site phase has stopped changing the bond profile.
 
 ## Source anchors

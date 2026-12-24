@@ -37,7 +37,7 @@ dmrg(H, ψ0; nsweeps, maxdim, cutoff, eigsolve_tol = 1e-14,
 
 where `H` is an MPO of bond dimension $w$, $\psi_0$ is an MPS of bond dimension $\chi$, and $d=2$ is the local spin dimension. Structurally, this is Algorithm tn-01.1 (tn-01, §3.1) on the two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_i)$ followed by truncated SVD retraction (`replacebond!`), with Step 3 changed from the linear solve $(P_i^*\hat A P_i)\theta = P_i^*|b\rangle$ of alg-02 to minimising the Rayleigh quotient $R(\psi) = \langle\psi|\hat H|\psi\rangle / \langle\psi|\psi\rangle$.
 
-By nla-04 (§4–§5), each local step in canonical gauge ($P_i^* P_i = I$) is a Rayleigh–Ritz projection: the local Ritz values interlace $\sigma(\hat H)$ (nla-04, Eq. (6)), and the Ritz vectors are the $R$-optimal approximations in $V_{i,i+1}$ (minimising the Rayleigh quotient over that block). Assuming stationarity is reached across all bonds without bond-truncation drift, a fixed point is a stationary point of $R(\psi)$ on the MPS manifold where the projected residual vanishes on every two-site block:
+By nla-04 (§4–§5), each local step in canonical gauge ($P_i^* P_i = I$) is a Rayleigh–Ritz projection: the local Ritz values interlace $\sigma(\hat H)$ (nla-04, Eq. (7)), and the Ritz vectors are the $R$-optimal approximations in $V_{i,i+1}$ (minimising the Rayleigh quotient over that block). Assuming stationarity is reached across all bonds without bond-truncation drift, a fixed point is a stationary point of $R(\psi)$ on the MPS manifold where the projected residual vanishes on every two-site block:
 
 $$
 \bigl\langle (\hat H - E\hat I)\psi\,\big|\,P_i\,\delta\theta\bigr\rangle = 0
@@ -64,12 +64,12 @@ Three Lanczos vectors in a single cycle match ten vectors in two cycles (twenty 
 
 ## 3. What does decide convergence: the spectral gap
 
-Whereas two-site DMRG amortises Krylov work across sweeps, a single global Lanczos run (used as our exact reference solver at $N=16, 20$ in §6) converges strictly at the rate set by the spectral gap. Specialising Hermitian Lanczos (nla-05, Eq. (2)) and gap-ratio theory (nla-04, §4) to ground-state extraction gives the worst-case Kaniel–Paige–Saad bound after $k$ steps from starting vector $v$:
+Whereas two-site DMRG amortises Krylov work across sweeps, a single global Lanczos run (used as our exact reference solver at $N=16, 20$ in §6) converges strictly at the rate set by the spectral gap. Specialising Hermitian Lanczos (nla-05, Eq. (2)) and gap-ratio theory (nla-04, §4) to ground-state extraction gives the worst-case Kaniel–Paige–Saad bound after $k$ steps (polynomial degree $k - 1$) from starting vector $v$:
 
 $$
-\lambda_1^{(k)} - \lambda_1 \;\le\; (\lambda_{\max} - \lambda_{\min})\,\tan^2\!\theta(v, u_1)\left(\frac{\sqrt{\gamma} + 1}{\sqrt{\gamma} - 1}\right)^{-2k},
+\lambda_1^{(k)} - \lambda_1 \;\le\; 4(\lambda_{\max} - \lambda_1)\,\tan^2\!\theta(v, u_1)\left(\frac{\sqrt{\gamma} + 1}{\sqrt{\gamma} - 1}\right)^{-2(k-1)},
 \qquad
-\gamma = \frac{\lambda_{\max} - \lambda_{\min}}{\lambda_2 - \lambda_1},
+\gamma = \frac{\lambda_{\max} - \lambda_1}{\lambda_2 - \lambda_1},
 \tag{2}
 $$
 

@@ -40,12 +40,12 @@ e^{-\Delta\tau\hat H} b \;\approx\; V_k\,e^{-\Delta\tau T_k}\,V_k^* b \quad (\te
 \tag{2}
 $$
 
-which is the $f(z) = e^{-\Delta\tau z}$ specialisation of nla-05, §3: a polynomial approximation of degree $k-1$ selected implicitly by Gauss–Christoffel quadrature on $\sigma(\hat H)$. For a Hermitian operator with spectral width $\Delta E = \lambda_{\max} - \lambda_{\min}$, Hochbruck & Lubich (1997) proved superlinear convergence once $k$ exceeds half the imaginary-time spectral radius:
+which is the $f(z) = e^{-\Delta\tau z}$ specialisation of nla-05, §3: a polynomial approximation of degree $k-1$ selected implicitly by Gauss–Christoffel quadrature on $\sigma(\hat H)$. For a Hermitian operator with spectrum in $[\lambda_{\min}, \lambda_{\max}]$ and spectral width $\Delta E = \lambda_{\max} - \lambda_{\min}$, shifting $\hat H_0 = \hat H - \lambda_{\min}\hat I$ ($\sigma(\hat H_0) \subset [0, \Delta E]$) pulls out the exact shift-covariance factor $e^{-\Delta\tau\lambda_{\min}}$. Applying nla-05 Eq. (7) to the degree-$(k-1)$ truncated Chebyshev–Bessel expansion of $e^{-\Delta\tau z}$ on $[0, \Delta E]$ gives superlinear convergence once $k \ge \frac{1}{2}\Delta\tau\Delta E$ (matching Hochbruck & Lubich 1997, Theorem 2, which also supplies the square-root regime $10\,e^{-\Delta\tau\lambda_{\min}} e^{-k^2/(5\rho\tau)}$ for $\sqrt{4\rho\tau} \le k \le 2\rho\tau$, $\rho = \Delta E/4$):
 
 $$
 \frac{\bigl\|e^{-\Delta\tau\hat H} b - V_k\,e^{-\Delta\tau T_k}\,V_k^* b\bigr\|_2}{\|b\|_2}
 \;\le\;
-2\,e^{-(\Delta\tau\Delta E)/4}\left(\frac{e\,\Delta\tau\Delta E}{4k}\right)^k
+2\,e^{-\Delta\tau\lambda_{\min}}\,e^{-(\Delta\tau\Delta E)/4}\left(\frac{e\,\Delta\tau\Delta E}{4k}\right)^k
 \qquad \text{for } k \ge \frac{1}{2}\,\Delta\tau\Delta E.
 \tag{3}
 $$
@@ -53,12 +53,12 @@ $$
 Three small-scale tests confirm (2)–(3) (`checks/alg/03-krylov-tdvp.jl` §§5–6):
 
 - **Two-level model ($2\times 2$, $\tau = 1.0$, $H_2 = [\begin{smallmatrix} 0 & 0.5 \\ 0.5 & 1 \end{smallmatrix}]$):** at $k=1$, `KrylovKit.exponentiate` returns `info.converged = 0` with relative error `1.6301e-1`; at $k=2$, the Krylov subspace spans $\mathbb C^2$ and the error drops to `0.0000e0` (`converged = 1`).
-- **4-site Heisenberg chain ($16\times 16$, $\Delta E = 2.366$, $\tau = 0.5$, $\frac{1}{2}\tau\Delta E = 0.59$):** measured errors decay faster than (3) across every $k$:
+- **4-site Heisenberg chain ($16\times 16$, $\Delta E = 2.366$, $\lambda_{\min} = -1.616$, $\tau = 0.5$, $\frac{1}{2}\tau\Delta E = 0.59$):** measured errors $\|e^{-\tau\hat H}b - w_k\|_2 / \|b\|_2$ decay faster than the shift-covariant bound (3) across every $k$:
 
 | $k$ | 2 | 3 | 5 | 8 |
 |---|---:|---:|---:|---:|
-| measured relative error | `2.02e-2` | `1.31e-3` | `4.53e-7` | `1.50e-15` |
-| Hochbruck–Lubich bound (3) | `2.40e-1` | `2.86e-2` | `1.60e-4` | `1.55e-8` |
+| measured $\|e^{-\tau\hat H}b - w_k\|_2/\|b\|_2$ | `2.43e-2` | `1.57e-3` | `5.45e-7` | `1.81e-15` |
+| shift-covariant bound (3) | `5.39e-1` | `6.42e-2` | `3.59e-4` | `3.47e-8` |
 
 - **6-site dense Heisenberg ($64\times 64$, $\Delta\tau = 0.125$):**
 
@@ -115,7 +115,7 @@ In imaginary time, the backward step $e^{+\Delta\tau H_{\mathrm{eff}}}$ behaves 
 
 This produces a tight constraint on imaginary-time TDVP:
 
-1. **Disabling `reverse_step` over-integrates by $(N-1)\Delta\tau$.** Omitting the $-(N-1)$ bond subtractions in $\hat P_T$ (4) integrates roughly $N\Delta\tau$ of forward time per sweep instead of $\Delta\tau$. Because unshifted $\hat H$ has $E_0 = -2.494 < 0$ at $N=6$, the missing backward factors leave an uncancelled norm growth $e^{+(N-1)\Delta\tau|E_0|} \approx e^{5\cdot 2\cdot 2.494} \approx 6.8\times 10^{10}$ at $\tau = 2.0$, matching the measured `1.15e10` blowup.
+1. **Disabling `reverse_step` over-integrates by $(N-1)\Delta\tau$ (total $\approx N\Delta\tau$ per sweep).** Omitting the $-(N-1)$ backward bond/site subtractions in $\hat P_T$ (4) integrates roughly $N\Delta\tau$ of forward time per sweep instead of $\Delta\tau$ (an excess of $(N-1)\Delta\tau$). Because unshifted $\hat H$ has $E_0 = -2.494 < 0$ at $N=6$, the missing backward factors leave an uncancelled norm growth $e^{+(N-1)\Delta\tau|E_0|} \approx e^{5\cdot 2\cdot 2.494} \approx 6.8\times 10^{10}$ at $\tau = 2.0$, matching the measured `1.15e10` blowup.
 2. **Enabling `reverse_step` amplifies forward SVD truncation errors in 2-site TDVP.** Under active truncation (`cutoff > 0` or saturated `maxdim`), `replacebond!` commits a residual $\delta\psi_{\mathrm{trunc}}$ *between* the forward step $e^{-\Delta\tau H_{\mathrm{eff}}^{(2)}}$ and the backward step $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ (Algorithm alg-03.1). Because $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ amplifies high-energy eigenmodes exponentially,
    $$
    \bigl\|e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}\,\delta\psi_{\mathrm{trunc}}\bigr\|_2 \;\le\; e^{+\Delta\tau\lambda_{\max}}\,\|\delta\psi_{\mathrm{trunc}}\|_2.
@@ -141,7 +141,7 @@ At $\chi = 8$ (exact space), step-size refinement $\Delta\tau \in \{0.5, 0.25, 0
 | 6 | 0.5 | `4.95e-4` | `4.60e-15` | `2.86e-6` | `4.81e-4` ($\chi=4$) |
 | 6 | 1.0 | `3.47e-3` | `1.05e-14` | `6.87e-15` | **`9.31e-4`** ($\chi=5$) |
 
-At $N=6$, 1-site QR cannot expand $\chi$ beyond $4$, so its projection error grows smoothly (`1.14e-5 -> 3.47e-3`). Meanwhile, under active truncation (`cutoff = 1e-6`) in 2-site TDVP, doubling $\Delta\tau$ from $0.5$ to $1.0$ nearly doubles the error (`4.81e-4 -> 9.31e-4`) even though $\chi$ grew from $4$ to $5$, directly reflecting the $e^{+\Delta\tau H_{\mathrm{eff}}^{(1)}}$ amplification (5) of forward SVD truncation residuals.
+At $N=6$, 1-site QR cannot expand $\chi$ beyond $4$, so its projection error grows smoothly (`1.14e-5 -> 3.47e-3`). Meanwhile, under active truncation (`cutoff = 1e-6`) in 2-site TDVP, the single-step errors are non-monotone across $(\Delta\tau, \chi)$ (`2.06e-3` at $\chi=3$, `4.81e-4` at $\chi=4$, rising to `9.31e-4` at $\Delta\tau = 1.0$ even though $\chi$ grows to $5$), whereas at `cutoff = 1e-10` they drop to `6.87e-15` once $\chi$ is unconstrained—illustrating how finite-`cutoff` residuals interact with the backward step (5) rather than decaying monotonically with $\chi$.
 
 ## 5. Which backend, and which `normcutoff`?
 
@@ -168,7 +168,7 @@ $$
 \tag{7}
 $$
 
-Relative to implicit rational propagators (nla-05, §3.1), TDVP needs no linear solves and avoids the auxiliary-leg overhead of high-order collocation (tn-01, §5.1). However, in addition to the polynomial Krylov cost $k = O(\sqrt{\Delta\tau\Delta E})$ (nla-05, §3.1) and the backward-step truncation amplifier $e^{+\Delta\tau\lambda_{\max}}$ (5), two-site TDVP suffers a distinct tangent-space projector-splitting stiffness: even when $|\psi(\tau)\rangle$ has already relaxed into a smooth low-energy state, splitting $\hat H$ across non-commuting curved-manifold projectors breaks down abruptly once $\Delta\tau\,\Lambda \gg 1$, where $\Lambda$ is the spectral width of $\hat H_s$. TDVP therefore excels at moderate steps ($\Delta\tau\,\Lambda \lesssim O(10)$), while stiff steps favour rational propagators whose stability does not depend on $\Delta\tau\,\Lambda$.
+Relative to implicit rational propagators (nla-05, §3.1), TDVP needs no linear solves and avoids the auxiliary-leg overhead of high-order collocation (tn-01, §5.1). However, in addition to the polynomial Krylov cost—$k = O(\sqrt{\Delta\tau\Delta E})$ in the square-root onset regime before superlinear decay at $k \ge \frac{1}{2}\Delta\tau\Delta E$ (Eq. (3); nla-05, §3.1)—and the backward-step truncation amplifier $e^{+\Delta\tau\lambda_{\max}}$ (5), two-site TDVP suffers a distinct tangent-space projector-splitting stiffness: even when $|\psi(\tau)\rangle$ has already relaxed into a smooth low-energy state, splitting $\hat H$ across non-commuting curved-manifold projectors breaks down abruptly once $\Delta\tau\,\Lambda \gg 1$, where $\Lambda$ is the spectral width of $\hat H_s$. TDVP therefore excels at moderate steps ($\Delta\tau\,\Lambda \lesssim O(10)$), while stiff steps favour $A$-stable (or $L$-stable) rational propagators whose stability does not depend on $\Delta\tau\,\Lambda$.
 
 ## 7. What `ITensorMPS.tdvp` does by default
 
@@ -191,7 +191,7 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 
 - TDVP integrates $\frac{d}{d\tau}|\psi\rangle = -\hat P_T \hat H_s |\psi\rangle$ via local Lanczos exponentials governed by the Hochbruck–Lubich superlinear bound (3).
 - 1-site TDVP (`nsite=1`) uses QR on $\mathcal M_{\boldsymbol\chi}$ (fixed $\chi$, zero SVD truncation) with a 0-site backward bond evolution; 2-site TDVP (`nsite=2`) uses SVD retraction from $V_{i,i+1}$ (adaptive $\chi$) with a 1-site backward site evolution.
-- Disabling `reverse_step` in imaginary time omits bond subtractions, over-integrates by $\sim N\Delta\tau$, and blows up as $e^{+(N-1)\Delta\tau|E_0|}$ (`1.15e10` at $\tau=2, N=6$).
+- Disabling `reverse_step` in imaginary time omits the $(N-1)$ backward bond/site subtractions, over-integrating by $(N-1)\Delta\tau$ (total $\approx N\Delta\tau$) and blowing up as $e^{+(N-1)\Delta\tau|E_0|}$ (`1.15e10` at $\tau=2, N=6$).
 - Enabling `reverse_step` applies $e^{+\Delta\tau H_{\mathrm{eff}}}$, which exponentially amplifies any forward SVD truncation residual by up to $e^{+\Delta\tau\lambda_{\max}}$.
 - `applyexp`'s `normcutoff = 1e-7` is the Lanczos invariant-subspace breakdown threshold (`ApplyExpInfo`).
 

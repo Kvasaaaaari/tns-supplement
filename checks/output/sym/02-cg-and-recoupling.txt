@@ -22,8 +22,10 @@ plain ladder M=0 (j=50, J=30)                  max_err=7.74e+01  ||col||=225.932
 j=50, J=30, M=0, m1=m2=0: exact Rational{BigInt} -1.149856561366e-01
 j=50, J=30, M=0, m1=m2=0: plain Float64 ladder -4.908608e+01 (err 4.90e+01)
 j=50, J=30, M=0, m1=m2=0: reorth Float64 ladder m0_err=4.163e-17  col_max_err=1.665e-16
-j=50, J=30, M=0, m1=m2=0: Schulten-Gordon inward err 2.776e-17
+j=50, J=30, M=0: Schulten-Gordon inward        m0_err=2.776e-17  col_max_err=5.551e-17
 j=50, J=30, M=0, m1=m2=0: naive Float64 Racah err 1.463e-08 (catastrophic cancellation)
+odd-j SG full col (j= 3, J= 2)                 m0_err=0.000e+00  col_max_err=0.000e+00  f(0)=+4.364358e-01
+odd-j SG full col (j=51, J=30)                 m0_err=5.551e-17  col_max_err=6.939e-17  f(0)=+1.137543e-01
 
 ## 2. Closed forms: 1/2 (x) 1/2 = Lambda^2 (+) Sym^2, singlet formula, and mult(V_J)
 
@@ -46,3 +48,5 @@ unweighted sum Tr(S_q^dag T_q) vs omitted-adjoint Tr(S T) -1.7175000000 (diff 1.
 ||U - (1/2)[[-1, sqrt3], [sqrt3, 1]]||         4.003e-16
 ||U^T U - I||, ||U - U^T||                     8.728e-16, 0.000e+00
 ||H_a - U diag(-3/4, 1/4) U^T||                4.228e-16
+||F^{1/2,1/2,1/2}_{1/2} tree - Racah 6j Eq.(14)|| 1.923e-16
+||F^{1,1,1}_1 tree - Racah 6j Eq.(14)|| (3x3)  4.191e-16 (||F^T F - I||=7.803e-16)

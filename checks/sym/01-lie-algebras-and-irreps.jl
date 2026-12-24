@@ -128,6 +128,35 @@ end
 row("max across all 11 irreps (j = 0..5)",
     @sprintf("comm=%.3e  cas=%.3e  cent=%.3e", max_irrep_comm, max_casimir_err, max_central_err))
 
+# Dual representation V_j* ~= V_j and Frobenius-Schur indicator (-1)^(2j)
+max_fs_intertwine = 0.0
+max_fs_sym = 0.0
+for two_j in (0, 1, 2, 3, 4)
+    j = two_j / 2
+    d = two_j + 1
+    Sx, Sy, Sz = spin_irrep(j)
+    ms = [j - (k - 1) for k in 1:d]
+    eps_j = zeros(ComplexF64, d, d)
+    for r in 1:d, c in 1:d
+        if abs(ms[r] + ms[c]) < 1e-12
+            p = round(Int, j - ms[r])
+            eps_j[r, c] = iseven(p) ? 1.0 : -1.0
+        end
+    end
+    fs_sgn = iseven(two_j) ? 1.0 : -1.0
+    # Intertwining: eps_j * (-conj(S^a)) * eps_j^-1 == S^a
+    int_err = maximum(norm(eps_j * (-conj(Sa)) * eps_j' - Sa) for Sa in (Sx, Sy, Sz))
+    sym_err = max(norm(transpose(eps_j) - fs_sgn * eps_j), norm(eps_j * eps_j - fs_sgn * I))
+    global max_fs_intertwine = max(max_fs_intertwine, int_err)
+    global max_fs_sym = max(max_fs_sym, sym_err)
+    if two_j in (1, 2, 3)
+        row(@sprintf("dual V_%.1f*: FS=(-1)^(2j)=%+.0f", j, fs_sgn),
+            @sprintf("intertwine=%.2e  (eps^T,eps^2)=%.2e", int_err, sym_err))
+    end
+end
+row("max dual/FS err (j=0, 1/2, 1, 3/2, 2)",
+    @sprintf("intertwine=%.3e  sym/sq=%.3e", max_fs_intertwine, max_fs_sym))
+
 # ---------------------------------------------------------------- §3 Coproduct & O(2)
 sec("3. Coproduct Leibniz rule, global SU(2) invariance of H (L=4), and O(2) counterexample")
 

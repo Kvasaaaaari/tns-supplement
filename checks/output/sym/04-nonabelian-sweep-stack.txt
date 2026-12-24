@@ -53,9 +53,10 @@ knapsack (budget=6 states): sigma-order 1.4400, d*sigma^2-order 1.6100, optimal 
 [L8-centre-j=2-weights d_j sigma^2] [1.505609e-07]
 L=8 multiplet degeneracy spread 3.459e-14  total weight=1.000000000000
 [L8-ranking] by_sigma=[0, 1, 1, 0, 1, 2]  by_sqrt(d)*sigma=[0, 1, 1, 0, 1, 2]  identical=true
-[L8-chi-ratio-full] chi_U1=16  chi_SU2=6  ratio=2.67  disc=0.00e+00
-[L8-chi-ratio-disc<=1e-7] chi_U1=16  chi_SU2=6  ratio=2.67  disc=0.00e+00
-[L8-chi-ratio-disc<=1e-6] chi_U1=8  chi_SU2=4  ratio=2.00  disc=7.22e-07
+[L8-chi-ratio-full] chi_U1(docut)=16  chi_U1(intact)=16  chi_SU2=6  ratio(docut)=2.67  ratio(intact)=2.67
+[L8-chi-ratio-disc<=2e-8] chi_U1(docut)=16  chi_U1(intact)=16  chi_SU2=6  ratio(docut)=2.67  ratio(intact)=2.67
+[L8-chi-ratio-disc<=1e-7] chi_U1(docut)=11  chi_U1(intact)=16  chi_SU2=6  ratio(docut)=1.83  ratio(intact)=2.67
+[L8-chi-ratio-disc<=1e-6] chi_U1(docut)=8  chi_U1(intact)=8  chi_SU2=4  ratio(docut)=2.00  ratio(intact)=2.00
 
 ## 5. Full-rank bond cost table (n = 1..4) and global ED Catalan ratio
 

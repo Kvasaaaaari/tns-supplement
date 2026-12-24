@@ -117,11 +117,13 @@ let
     for k in (2, 3, 5, 8)
         w4_k, _ = KrylovKit.exponentiate(H4_den, -tau4, b4; krylovdim = k, maxiter = 1,
                                          tol = 1e-15, ishermitian = true, verbosity = 0)
+        # Shift-covariant Eq. (3) normalises error by ||b4||_2 and carries e^{-tau * lambda_min}
+        err_b = norm(w4_k - w4_ex) / norm(b4)
         hl_bound = k >= 0.5 * tau4 * dE4 ?
-                   2.0 * exp(-tau4 * dE4 / 4.0) * (ℯ * tau4 * dE4 / (4.0 * k))^k : Inf
-        row("N=4 Lanczos (τ=0.5, ΔE=$(round(dE4; digits=3)), k=$k)",
-            "relerr = $(fmt(norm(w4_k - w4_ex) / norm(w4_ex)))",
-            "HL_bound = $(isfinite(hl_bound) ? fmt(hl_bound) : "k < τΔE/2")")
+                   2.0 * exp(-tau4 * ev4[1]) * exp(-tau4 * dE4 / 4.0) * (ℯ * tau4 * dE4 / (4.0 * k))^k : Inf
+        row("N=4 Lanczos (τ=0.5, ΔE=$(round(dE4; digits=3)), λmin=$(round(ev4[1]; digits=3)), k=$k)",
+            "err/‖b‖ = $(fmt(err_b)) (rel=$(fmt(norm(w4_k - w4_ex) / norm(w4_ex))))",
+            "Eq3_bound = $(isfinite(hl_bound) ? fmt(hl_bound) : "k < τΔE/2")")
     end
 
     # applyexp normcutoff happy breakdown on an invariant subspace (near-eigenstate)

@@ -172,14 +172,16 @@ f(A)b \;\approx\; V_k\,f(H_k)\,V_k^{*}b ,
 \tag{6}
 $$
 
-with $f(z)=z^{-1}$ for FOM, $f(z)=e^{-\tau z}$ for the Krylov propagator of alg-03, and $f(z)=(1+cz)^{-1}$ or $g(z)=(1-cz)/(1+cz)$ for an implicit trapezoid step (class L+, nla-01, §5). Every vector in $\mathcal K_k(A,b)$ equals $p(A)b$ for some $p\in\mathcal P_{k-1}$, and induction on (1) yields $V_k p(H_k) V_k^* b = p(A)b$ whenever $\deg p < k$. When $A$ is normal ($A=U\Lambda U^*$), bounding the error reduces to polynomial approximation on the spectrum $\sigma(A)$:
+with $f(z)=z^{-1}$ for FOM, $f(z)=e^{-\tau z}$ for the Krylov propagator of alg-03, and $f(z)=(1+cz)^{-1}$ or $g(z)=(1-cz)/(1+cz)$ for an implicit trapezoid step (class L+, nla-01, §5). Every vector in $\mathcal K_k(A,b)$ equals $p(A)b$ for some $p\in\mathcal P_{k-1}$, and induction on (1) yields $V_k p(H_k) V_k^* b = p(A)b$ whenever $\deg p < k$. Because the Ritz values $\sigma(H_k)$ lie inside the convex hull of $\sigma(A)$ rather than on $\sigma(A)$ itself, bounding $\|f(A)b - V_k f(H_k)V_k^*b\|_2$ via any $p \in \mathcal P_{k-1}$ requires uniform approximation over the **convex hull** $[\lambda_{\min}, \lambda_{\max}]$ when $A$ is Hermitian (constant $2$):
 
 $$
 \|f(A)b - V_k f(H_k)V_k^{*}b\|_2
-\;\le\; 2\,\min_{p\in\mathcal{P}_{k-1}}\ \max_{\lambda\in\sigma(A)}
+\;\le\; 2\,\min_{p\in\mathcal{P}_{k-1}}\ \max_{\lambda\in[\lambda_{\min},\,\lambda_{\max}]}
 |f(\lambda)-p(\lambda)|\,\|b\|_2 .
 \tag{7}
 $$
+
+(For general normal $A$, $\sigma(H_k)$ lies inside the field of values $W(A) = \operatorname{conv}\sigma(A)$, and Crouzeix–Palencia gives the analogous bound on $W(A)$ with constant $1 + (1 + \sqrt{2})$ in place of $2$.)
 
 **Gauss–Christoffel quadrature interpretation.** For Hermitian $A$ with Lanczos tridiagonal factor $T_k=S\Theta S^{*}$ ($S^*S=I_k$, $\Theta=\operatorname{diag}(\theta_1,\dots,\theta_k)$), projecting (6) against $b$ turns matrix functional evaluation into a $k$-point Gaussian quadrature rule with Ritz nodes $\theta_j$ and weights $\omega_j=|e_1^{\mathsf T}s_j|^2$:
 
@@ -198,7 +200,7 @@ which reproduces $b^{*}p(A)b$ exactly for all polynomials $p\in\mathcal P_{2k-1}
 Comparing (5) and (7) separates polynomial Krylov methods ($p_{k-1}(A)b$) from rational / Padé propagators ($r_p(A)b$) for the imaginary-time propagator $e^{-\tau\hat H_s}$ on a stiff extensive spectrum $\sigma(\hat H_s)\subset[0,\Delta E]$ ($\Delta E\propto N$):
 
 - **Polynomial Krylov ($V_k e^{-\tau T_k}V_k^*b$, alg-03)** uses only matvecs $\hat H_s v$ with no linear solves. However, polynomial approximation of $e^{-\tau z}$ on $[0,\Delta E]$ requires $k=O(\sqrt{\tau\Delta E})$ steps before superlinear decay begins (Hochbruck & Lubich 1997; 2010), growing as $\sqrt{N}$ or forcing small substeps when $\tau\Delta E$ is large.
-- **Rational and Padé methods (Güttel 2013)** trade bare matvecs for shifted linear solves $(I+\gamma\hat H_s)^{-1}$, i.e. class-L+ or class-L~ local problems. Because rational functions damp stiff modes across unbounded $[0,\infty)$ at fixed degree, the $[1/1]$ trapezoid and $[p/p]$ Gauss–Legendre propagators remain unconditionally $A$-stable at large $\tau\Delta E$, provided MPS bond dimensions stay bounded and local $\kappa_2$ permits convergence within `krylovdim` steps.
+- **Rational and Padé methods (Güttel 2013)** trade bare matvecs for shifted linear solves $(I+\gamma\hat H_s)^{-1}$, i.e. class-L+ or class-L~ local problems. Because $A$-stable rational functions remain bounded across unbounded $[0,\infty)$ at fixed degree, the $[1/1]$ trapezoid and $[p/p]$ Gauss–Legendre propagators remain unconditionally $A$-stable at large $\tau\Delta E$ (with $|r(\infty)| = 1$; actual stiff-mode damping $|r(\infty)| = 0$ requires $L$-stable subdiagonal Padé / collocation schemes), provided MPS bond dimensions stay bounded and local $\kappa_2$ permits convergence within `krylovdim` steps.
 
 ## 4. The Hermitian positive-definite case: CG
 
@@ -211,7 +213,7 @@ When $A$ is Hermitian positive definite (HPD), FOM (3) solves $T_k y=\beta e_1$ 
 > \qquad \|e\|_A^2=e^{*}Ae .
 > \tag{9}
 > $$
-> Minimising the Chebyshev polynomial $T_k$ shifted to $[\lambda_1,\lambda_n]$ gives the worst-case bound
+> Minimising the Chebyshev polynomial $T_k$ shifted to $[\lambda_1,\lambda_n]$ gives the worst-case bound (written for $x_0 = 0$; in general replace $\|A^{-1}b\|_A$ by $\|x_0 - A^{-1}b\|_A$)
 > $$
 > \frac{\|x_k-A^{-1}b\|_A}{\|A^{-1}b\|_A}
 > \;\le\; 2\left(\frac{\sqrt{\kappa}-1}{\sqrt{\kappa}+1}\right)^{k},
@@ -270,10 +272,10 @@ At $\kappa=10^{4}$, recursive residual underflows across 69 orders of magnitude 
 
 ### 5.1 MGS-GMRES backward stability (Paige–Rozložník–Strakoš)
 
-Since Householder orthogonalisation costs more storage/work in inner loops, practical GMRES implementations (including `KrylovKit`) build $V_k$ with modified Gram–Schmidt (MGS). Even without reorthogonalisation, MGS-GMRES is backward stable despite losing orthogonality:
+Since Householder orthogonalisation costs more storage/work in inner loops, practical GMRES implementations build $V_k$ with modified Gram–Schmidt (MGS); `KrylovKit 0.10.4` defaults to `ModifiedGramSchmidt2` (MGS with one reorthogonalisation pass). Even *without* reorthogonalisation, plain single-pass MGS-GMRES is backward stable despite losing orthogonality:
 
 > [!important] Normwise backward stability of MGS-GMRES (Paige, Rozložník & Strakoš 2006)
-> Running MGS-GMRES without reorthogonalisation loses orthogonality monotonically as $\|I_k-V_k^{*}V_k\|_2$ grows proportionally to $\varepsilon_{\mathrm{mach}}/\|r_k\|_2$; nevertheless, the algorithm remains normwise backward stable in the sense of nla-03, Eq. (6): the backward error $\eta(x_k)=\|b-Ax_k\|_2/(\|A\|_2\|x_k\|_2+\|b\|_2)$ still reaches $O(\varepsilon_{\mathrm{mach}})$ right as $\|I_k-V_k^{*}V_k\|_2$ reaches $O(1)$.
+> Running single-pass MGS-GMRES without reorthogonalisation loses orthogonality as $\|I_k-V_k^{*}V_k\|_2$ grows inversely with the **backward error** $\varepsilon_{\mathrm{mach}}/\eta(x_k)$ (rather than $\varepsilon_{\mathrm{mach}}/\|r_k\|_2$); nevertheless, the algorithm remains normwise backward stable in the sense of nla-03, Eq. (6): $\eta(x_k)=\|b-Ax_k\|_2/(\|A\|_2\|x_k\|_2+\|b\|_2)$ still reaches $O(\varepsilon_{\mathrm{mach}})$ right as $\|I_k-V_k^{*}V_k\|_2$ reaches $O(1)$.
 
 Measuring single-pass MGS-GMRES (no reorthogonalisation) on a $50\times 50$ matrix with $\kappa_2=10^{14}$ and unit random $b$ (`checks/output/nla/05-krylov.txt`, §9):
 
@@ -298,7 +300,7 @@ Across the linear-system classes of nla-01, §5, solver eligibility splits into 
 
 1. **Class L+, HPD shifted system ($A=a_0\hat I+a_1\hat H$ with $s<E_0+1/c$, nla-01, Eq. (35)):** Both $A$ and its isometric two-site block projection $A_{\mathrm{loc}}=P^{*}AP$ are HPD (nla-04, Eq. (8)). `KrylovKit` CG (`ishermitian = true, isposdef = true`) is mathematically valid and applicable, though `ITensorMPS.linsolve` leaves both flags `false` by default unless `updater_kwargs` overrides them (alg-02, §2).
 2. **Class L±, Hermitian indefinite shifted system ($s\ge E_0+1/c$):** $A_{\mathrm{loc}}$ becomes Hermitian indefinite. CG breaks down (`NaN`), MINRES is absent in `KrylovKit 0.10.4`, and GMRES is the only available fallback.
-3. **Class L~, Kronecker sum with non-normal $A,B$:** The operator is non-Hermitian and non-normal with complex eigenvalues (for example the Gauss–Legendre pair $A=V$, $B=\frac h2 S$ for every $p\ge 2$ and every shift $s$); neither CG nor MINRES applies in any regime, so GMRES is mandatory.
+3. **Class L~, Kronecker sum with non-normal $A,B$:** The operator is non-Hermitian and non-normal with complex eigenvalues (for example the mixed Gauss–Legendre pair $A=V$, $B=\frac h2 S$ for every $p\ge 2$ and every shift $s$, and the modal form $A=I_p, B=\frac h2\tilde S$ on every eigenmode $\lambda \ne s$); neither CG nor MINRES applies in any regime, so GMRES is mandatory.
 
 ## 7. What `ITensorMPS.linsolve` actually calls
 

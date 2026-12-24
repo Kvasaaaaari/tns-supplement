@@ -65,7 +65,7 @@ Non-normality is inherited directly from the Gauss Runge–Kutta matrix $A=\frac
 | $2$ | $15.16$ | $7.36$ | $[-2.42,\,1.38]$ | $2.87$ |
 | $4$ | $21.12$ | $11.28$ | $[-4.02,\,1.64]$ | $4.63$ |
 
-For every $\lambda\ne s$, complex conjugate eigenvalue pairs sit in both half-planes; at $\lambda=s$, $M(s)=V$ and $\tilde M(s)=I_p$, independent of $h$. No solver built on real spectra (CG, MINRES, Chebyshev polynomials) applies here.
+Across all tested $\lambda$ (including $\lambda = s$, where $M(s) = V$ already has complex eigenvalues straddling $0$ while the preconditioned modal matrix simplifies to $\tilde M(s) = I_p$), complex conjugate eigenvalue pairs of $M(\lambda)$ sit in both half-planes. No solver built on real spectra (CG, MINRES, Chebyshev polynomials) applies here.
 
 **Basis-dependent indefiniteness vs. $B^{1/2}$ coercivity.** To separate intrinsic collocation stability from coordinate artefacts, let $B=\operatorname{diag}(b_1,\dots,b_p)$ hold the Gauss quadrature weights $b_j=w_j/2$ (case-a-01, Eq. (4)), and write the nodal operator on $\boldsymbol\psi=(V\otimes\hat I)\mathbf c$ as $K_{\mathrm{node}} = K(V^{-1}\otimes\hat I) = I_p\otimes\hat I + \frac{h}{2}Q\otimes(\hat H-s\hat I)$. Scaling the nodal stage leg by $B^{1/2}$ produces
 
@@ -113,7 +113,7 @@ $$
 W\tilde S + (W\tilde S)^{\mathsf T} = \operatorname{diag}(4, 0, \dots, 0) = 4\,e_1 e_1^{\mathsf T} \succeq 0,
 $$
 
-verified to $1.38\times 10^{-15}$ ($p=4$) and $6.31\times 10^{-16}$ ($p=8$). This is the exact Legendre-modal image of the nodal algebraic-stability identity $BA + A^{\mathsf T}B = bb^{\mathsf T}$ behind (3): it proves all eigenvalues of $I_p + \frac{z}{2}\tilde S$ lie in $\operatorname{Re}\mu > 0$ for every $z \ge 0$. Crucially, however, $W$-metric coercivity does not imply Euclidean positive definiteness. In the unweighted Euclidean inner product used by `KrylovKit` GMRES and unweighted MPS SVD, $\lambda_{\min}(\operatorname{Sym}\tilde S) = -0.1331 < 0$ for $p \ge 4$, so $\operatorname{Sym}K_{\mathrm{leg}}$ crosses zero at large $h$. Rescaling to orthonormal Legendre polynomials $\hat P_\mu(x) = \sqrt{(2\mu+1)/2}\,P_\mu(x)$ applies $\tilde S_{\mathrm{ortho}} = W^{1/2}\tilde S W^{-1/2}$, which satisfies $\tilde S_{\mathrm{ortho}} + \tilde S_{\mathrm{ortho}}^{\mathsf T} = 2\,e_1 e_1^{\mathsf T}$ directly in the Euclidean inner product; because $Q_W = (2B)^{1/2} V W^{-1/2}$ is orthogonal ($Q_W^{\mathsf T} Q_W = I_p$), $K_{\mathrm{ortho}} = I_p\otimes\hat I + \frac{h}{2}\tilde S_{\mathrm{ortho}}\otimes\hat H_s$ is orthogonally similar to $\hat K$ of (3) and attains identical Euclidean $\kappa_2$ and coercivity $\operatorname{Sym}K_{\mathrm{ortho}} \succeq I$. On the dense $N=4$ Heisenberg chain (`H_s = H - E_0 I`, `checks/output/cases/case-a-implicit-ite/02-stage-systems.txt`, §1):
+verified to $1.38\times 10^{-15}$ ($p=4$) and $6.31\times 10^{-16}$ ($p=8$). This is the exact Legendre-modal image of the nodal algebraic-stability identity $BA + A^{\mathsf T}B = bb^{\mathsf T}$ behind (3): it proves all eigenvalues of $I_p + \frac{z}{2}\tilde S$ lie in $\operatorname{Re}\mu > 0$ for every $z \ge 0$. Crucially, however, $W$-metric coercivity does not imply Euclidean positive definiteness. In the unweighted Euclidean inner product used by `KrylovKit` GMRES and unweighted MPS SVD, $\operatorname{Sym}\tilde S$ is already indefinite at $p = 2$ ($\lambda_{\min}(\operatorname{Sym}\tilde S) = (3 - \sqrt{13})/6 \approx -0.1009 < 0$, and $-0.1331$ at $p = 4$), so $\operatorname{Sym}K_{\mathrm{leg}}$ crosses zero at large $h$. Rescaling to orthonormal Legendre polynomials $\hat P_\mu(x) = \sqrt{(2\mu+1)/2}\,P_\mu(x)$ applies $\tilde S_{\mathrm{ortho}} = W^{1/2}\tilde S W^{-1/2}$, which satisfies $\tilde S_{\mathrm{ortho}} + \tilde S_{\mathrm{ortho}}^{\mathsf T} = 2\,e_1 e_1^{\mathsf T}$ directly in the Euclidean inner product; because $Q_W = (2B)^{1/2} V W^{-1/2}$ is orthogonal ($Q_W^{\mathsf T} Q_W = I_p$), $K_{\mathrm{ortho}} = I_p\otimes\hat I + \frac{h}{2}\tilde S_{\mathrm{ortho}}\otimes\hat H_s$ is orthogonally similar to $\hat K$ of (3) and attains identical Euclidean $\kappa_2$ and coercivity $\operatorname{Sym}K_{\mathrm{ortho}} \succeq I$. On the dense $N=4$ Heisenberg chain (`H_s = H - E_0 I`, `checks/output/cases/case-a-implicit-ite/02-stage-systems.txt`, §1):
 
 | $p$, $h$ | $\kappa_2(K)$ (mixed) | $\kappa_2(K_{\mathrm{leg}})$ (modal) | $\kappa_2(\hat K) = \kappa_2(K_{\mathrm{ortho}})$ | $\kappa_2(I+\frac{h}{2}\hat H_s)$ | $\min\lambda(\operatorname{Sym}K)$ vs. $\operatorname{Sym}K_{\mathrm{leg}}$ vs. $\operatorname{Sym}K_{\mathrm{ortho}}$ |
 |---|---:|---:|---:|---:|---|
@@ -199,15 +199,15 @@ A third architectural route avoids the $(r_{\mathrm{mode}}\chi_{\mathrm{state}})
 
 Because the exact tridiagonal matrix $\tilde S = V^{-1}S$ of §1.1 has zero diagonal entries $\tilde S_{\mu\mu} = 0$ for all $\mu \ge 2$, a scalar $1\times 1$ stage-by-stage splitting leaves diagonal blocks $I + \frac{h}{2}\tilde S_{\mu\mu}\hat H_s = I$ completely unpreconditioned against $O(h\Lambda)$ off-diagonal couplings. Partitioning the $p=4$ mode block $M(z) = I_4 + \frac{z}{2}\tilde S$ on $N=4$ shifted Heisenberg ($\Delta E = 2.366$) into $1\times 1$ stage blocks versus $2\times 2$ paired blocks (`checks/output/cases/case-a-implicit-ite/02-stage-systems.txt`, §5) quantifies both regimes:
 
-| $h$ | $z_{\max} = h\Delta E$ | $1\times 1$ $\rho(\mathrm{BJ})$ | $1\times 1$ $\rho(\mathrm{BGS})$ | $2\times 2$ $\rho(\mathrm{BJ})$ | $2\times 2$ $\rho(\mathrm{BGS})$ |
+| $h$ | $z_{\max} = h\Delta E$ | $1\times 1$ $\rho(\mathrm{BJ})$ | $1\times 1$ $\rho(\mathrm{BGS})$ | $2\times 2$ $\rho(\mathrm{BJ})$ (max over spec) | $2\times 2$ $\rho(\mathrm{BGS})$ (max over spec) |
 |---:|---:|---:|---:|---:|---:|
 | $0.5$ | $1.18$ | $0.315$ | $0.0992$ | $0.147$ | $0.0215$ |
 | $1.0$ | $2.37$ | $0.566$ | $0.320$ | $0.272$ | $0.0739$ |
 | $2.0$ | $4.73$ | $0.999$ | $0.999$ | $0.455$ | $0.207$ |
 | $5.0$ | $11.83$ | **$2.16$** | **$4.66$** | $0.659$ | $0.434$ |
-| $20.0$ | $47.32$ | **$7.67$** | **$58.82$** | $0.506$ | $0.256$ |
+| $20.0$ | $47.32$ | **$7.67$** | **$58.82$** | $0.667$ | $0.444$ |
 
-Two obstructions rule out naive Multi-MPS decoupling on stiff logarithmic panels. First, $1\times 1$ stage-by-stage Block-Jacobi and Block-Gauss–Seidel diverge unconditionally as soon as $h\Delta E \gtrsim 4.7$ ($\rho(\mathrm{BGS}) = 58.82$ at $h=20$). Second, although $2\times 2$ paired blocks remain contractive ($\rho(\mathrm{BGS}) \le 0.434$), every outer iteration must still form explicit off-diagonal couplings $-\frac{h}{2}\tilde S_{23}\hat H_s|c_3\rangle$ via `apply(H, ...)` and compressed MPS addition—re-entering the same $O(c\Delta E)$ cancellation trap that falsified `:schur` in §2.1.
+Two obstructions rule out naive Multi-MPS decoupling on stiff logarithmic panels. First, $1\times 1$ stage-by-stage Block-Jacobi and Block-Gauss–Seidel diverge unconditionally as soon as $h\Delta E \gtrsim 4.7$ ($\rho(\mathrm{BGS}) = 58.82$ at $h=20$). Second, although $2\times 2$ paired blocks remain contractive across all $z \ge 0$ ($\sup_{z\ge 0}\rho(\mathrm{BJ}) \approx 0.670$, $\sup_{z\ge 0}\rho(\mathrm{BGS}) \approx 0.449$, attained at intermediate modes rather than at $z_{\max}$ because the $2\times 2$ radii are non-monotone in $z$), every outer iteration must still form explicit off-diagonal couplings $-\frac{h}{2}\tilde S_{23}\hat H_s|c_3\rangle$ via `apply(H, ...)` and compressed MPS addition—re-entering the same $O(c\Delta E)$ cancellation trap that falsified `:schur` in §2.1.
 
 ## 3. Which Krylov solver, and why not the normal equations?
 
@@ -217,7 +217,7 @@ The structural differences between the HPD trapezoid operator and the non-normal
 |---|---|---|
 | Hermitian | yes | no |
 | positive definite | yes iff $s<E_0+2/\Delta\tau$ | no: indefinite in mixed/`K_leg` at large $h$, coercive after (3) |
-| spectrum | real, in $[1,\,1+\frac{\Delta\tau}{2}\Delta E]$ | complex, straddling $0$ for $\lambda\ne s$ |
+| spectrum | real, in $[1,\,1+\frac{\Delta\tau}{2}\Delta E]$ | complex in the open right half-plane $\operatorname{Re}\mu > 0$ for $s \le E_0$ (whereas unpreconditioned mixed $K$ of Eq. (1) straddles $0$) |
 | natural Krylov solver | CG (MINRES if indefinite) | GMRES only |
 | production call (`maxiter=1`) | GMRES, `nsweeps=1, krylovdim=10, gmres_tol=1e-12` (`src/trapezoid.jl:257-269`) | GMRES, `nsweeps=4, krylovdim=20, gmres_tol=1e-12` (`src/spectral.jl:585-615,700-720`) |
 
@@ -371,7 +371,7 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029 (shared $p=2\dots 
 | `GMRES(K_leg)` vs. `GMRES(KᵀK)` at $k=20$, $h=50$ | $2.11\times 10^{-3}$ vs. $5.08\times 10^{-1}$ ($\kappa=85.90$ vs. $7378.6$) (§3) |
 | scalar $z=100$ ($p=6$, $e^{-100}=3.72\times 10^{-44}$): `:quad`/`:hw` vs. `:modal` vs. `Radau IIA` | $+0.432$ vs. $-0.228$ vs. $-2.94\times 10^{-2}$ (`hw_diff` $= 5.34\times 10^{-16}$ at $h=1$) (§4) |
 | $N=4$ endpoint gain $\|\delta\psi_b\|/\|\delta\mathbf c\|$ at $p=6, h=50$ | $118.30$ (`:quad`) vs. $0.00/2.00$ (`:hw` $c_0/c_1$) vs. $1.00$ (`:modal`/`Radau`) (§4) |
-| Multi-MPS $p=4$ Block-Gauss–Seidel spectral radius ($h=20, z_{\max}=47.32$) | $1\times 1$ $\rho = 58.82$ (divergent) vs. $2\times 2$ $\rho = 0.256$ (§5) |
+| Multi-MPS $p=4$ Block-Gauss–Seidel spectral radius ($h=20, z_{\max}=47.32$) | $1\times 1$ $\rho = 58.82$ (divergent) vs. $2\times 2$ $\rho = 0.444$ max over spectrum ($\sup_{z\ge 0} = 0.449$) (§5) |
 
 ## 6. Summary
 

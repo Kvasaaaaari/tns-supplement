@@ -46,8 +46,8 @@ Each row is a way the stack can mislead the user without raising an error or war
 | # | symptom | diagnostic | root cause | fix | where |
 |---|---|---|---|---|---|
 | 1 | Wrong state, no warning | Hook `updater` to log `info.converged` | `linsolve_updater` and `tdvp` discard `info` | Inspect `info.converged`; raise `krylovdim` or tighten `maxiter` | alg-02 §2, §6.1; alg-03 §1 |
-| 2 | High-energy modes blow up or flip sign | Check $s$ vs. $E_0 + 2/\Delta\tau$ | Rayleigh quotient or stale $s \ge E_0 + 2/\Delta\tau$ leaves HPD window | Fix $s \le E_0$ (or $\min(E[\psi], E_0)$) inside safe window | case-a-01 §3 |
-| 3 | Wasted matvecs with zero gain | Sweep `gmres_tol` vs. `cutoff` | `tol = 1e-12` sits $10^7\times$ below $\sqrt{\texttt{cutoff}} = 10^{-5}$ | Calibrate `gmres_tol` $\sim \kappa_2\sqrt{\texttt{cutoff}}$ (e.g. `1e-6`–`1e-8`) | alg-02 §5; tn-01 §5 |
+| 2 | Low-lying modes blow up or flip sign (or ground-state dominance silently fails for $s < E_0$) | Check $s$ against $[E_0,\; E_0 + 2/\Delta\tau)$ | $s \ge E_0 + 2/\Delta\tau$ leaves the HPD window (pole at $\lambda = s - 2/\Delta\tau$ hits low-lying modes); $s < E_0$ stays HPD but can violate ground-state dominance | Keep $s \in [E_0,\; E_0 + 2/\Delta\tau)$ (ideally $s = E_0$ via distributed pre-shift) | case-a-01 §3 |
+| 3 | Wasted matvecs with zero gain, or solver error exceeding truncation floor | Sweep `gmres_tol` against $\|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ | `tol = 1e-12` sits far below the safe floor, while $\kappa_2\sqrt{\texttt{cutoff}}$ is too loose | Calibrate `gmres_tol` $\lesssim \|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (e.g. `1e-6`–`1e-8`) | alg-02 §5; tn-01 §5 |
 | 4 | Converged local solves, stalled energy | Rebuild environments from centre | Stale `ProjMPO` / `ProjMPS` cache after local tensor change | Invalidate $L_i, R_{i+1}$ on every modified side | tn-01 §7 |
 | 5 | Inflated $\kappa_{\mathrm{loc}}$ ($85\times$ measured) | Measure $\|L^*L-I\|$, $\|RR^*-I\|$ | Non-orthonormal gauge turns Galerkin into raw matrix $P^*\hat A P$ | Maintain canonical form via `orthogonalize!` | tn-01 §2, §4 |
 | 6 | Stage-bond `maxdim` lockup; peak error hump | Check $\chi_{\mathrm{stage}} / \texttt{maxdim}$ and `c\|s\|` | Star coupling + `:euler` init + `:quadrature` $h\Delta E$ amplification injects UV rank | Use `init_guess=:auto` + `endpoint=:hw_auto` (or `:modal` / `Radau IIA`) | case-a-02 §1.2, §4.4 |
@@ -68,7 +68,7 @@ The five accuracy knobs below are ordered top-down by binding priority: `maxdim`
 |---|---|---|---|---|
 | `maxdim` | hard rank cap on `replacebond!` SVD | `200` | $32$–$52$ ($N\le 20$); $160$–$200$ ($L=100$) | yes, when saturated |
 | `cutoff` | relative discarded squared weight $\sum_{j>\chi}\sigma_j^2/\sum_j\sigma_j^2$ | `1e-10` | `1e-10` to `1e-12` ($\sqrt{\cdot}=10^{-5}$ to $10^{-6}$) | yes, when `maxdim` free |
-| `gmres_tol` | local absolute Krylov residual tolerance | `1e-12` | $\kappa_2\sqrt{\texttt{cutoff}}$ (`1e-6`–`1e-8`) | no (unless `krylovdim` tiny) |
+| `gmres_tol` | local absolute Krylov residual tolerance | `1e-12` | $\lesssim \|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (`1e-6`–`1e-8`) | binds if looser than alg-02 Eq. (4) or if `krylovdim` tiny |
 | `eigsolve_tol` | local absolute Lanczos tolerance inside `dmrg` | `1e-14` | `1e-10`–`1e-12` | no |
 | `normcutoff` | `applyexp` Lanczos invariant-subspace breakdown $\beta_j$ | `1e-7` | `1e-7` (or `1e-12` if tightening) | only near eigenstates |
 
@@ -93,9 +93,9 @@ Sizing `nsweeps` and `krylovdim` properly targets $\varepsilon_{\mathrm{loc}} \l
 | time discretisation / stiff tail | $[1/1]$ vs. $[p/p]$ Padé $R_s(z)$ or TDVP splitting | $O(\Delta\tau^2)$ vs. $O(h^{2p})$ | `5.34e-4` ($\Delta\tau=0.1$) $\to$ `1.15e-1` ($\Delta\tau=1.0$) for `[1/1]` | case-a-01; case-a-03 §6 |
 | pre-solve RHS truncation | `trapezoid_rhs` MPO apply + compressed sum | $\sqrt{\texttt{cutoff}}$ | $\sim 10^{-5}$ at `cutoff = 1e-10` (absent on stage RHS) | case-a-02 §4.2; tn-01 §5 |
 | post-solve endpoint amplification | `:quadrature` `apply(H, c0)` vs. `:hw` / `:modal` / `Radau` | $O(h\Delta E)\sqrt{\texttt{cutoff}}$ vs. $O(1)\sqrt{\texttt{cutoff}}$ | `2.83e-1` (`:quad`) vs. `3.47e-2` (`:hw`), `3.72e-2` (`Radau`), `6.41e-2` (`:modal`) ($N=6, \texttt{maxdim}=6, h=4$) | case-a-02 §4.1, §4.4 |
-| sweep SVD truncation | `replacebond!` at `cutoff` / `maxdim` | $\sqrt{N-1}\sqrt{\texttt{cutoff}}$ or $\chi$ tail | `1.44e-4` ($\chi=16, N=12$); `1.78e-3` (`cutoff=1e-6`) | tn-01 §5; alg-02 §5 |
+| sweep SVD truncation | `replacebond!` at `cutoff` / `maxdim` | $\sqrt{N-1}\sqrt{\texttt{cutoff}}$ or $\chi$ tail | `3.03e-4` ($\chi=16, N=12$); `2.11e-3` (`cutoff=1e-6`) | tn-01 §5; alg-02 §5 |
 | local linear / eigen / exp solve | `tol`, `krylovdim`, `maxiter` | absolute `tol` (if converged) | $<1\%$ of total when `krylovdim` suffices; `1.33e-4` if stalled at `k=1` | alg-02 §5–§6; alg-01 §2 |
-| TDVP reverse-step amplification | `reverse_step=false` or `true` with `cutoff` | $e^{+(N-1)\Delta\tau|E_0|}$ or $e^{+\Delta\tau\lambda_{\max}}\sqrt{\texttt{cutoff}}$ | `1.15e10` (`false`); `4.81e-4` $\to$ `9.31e-4` (`cutoff=1e-6`) | alg-03 §3–§4 |
+| TDVP reverse-step amplification | `reverse_step=false` or `true` with `cutoff` | $e^{+(N-1)\Delta\tau|E_0|}$ or $e^{+\Delta\tau\lambda_{\max}}\sqrt{\texttt{cutoff}}$ | `1.15e10` (`false`); non-monotone `2.06e-3` / `4.81e-4` / `9.31e-4` at `cutoff=1e-6`, $N=6$ (vs. `6.87e-15` at `1e-10`) | alg-03 §3–§4 |
 
 Two effects govern how (1) behaves in practice: the largest additive term masks smaller ones, while the third term multiplies sweep truncation by $h\Delta E$ (`:quadrature`) or $e^{+\Delta\tau\lambda_{\max}}$ (TDVP). At small $\Delta\tau = 0.1$, $[p/p]$ stage and TDVP time-discretisation errors sit far below $\sqrt{\texttt{cutoff}} = 10^{-5}$, so SVD truncation (`cutoff` / `maxdim`) sets their accuracy (`7.9e-6`–`1.6e-5`), whereas trapezoid already hits its $O(\Delta\tau^2)$ ceiling (`5.3e-4`). At large $\Delta\tau = 1.0$, trapezoid $O(\Delta\tau^2)$ and $R_1(z)$ errors dominate (`1.15e-1` even at a `5e-13` linear residual), while the $p=4$ `:quadrature` stage step holds $5.0\times 10^{-5}$ accuracy until `maxdim` saturates (where `:modal` suppresses $h\Delta E$ amplification).
 
@@ -164,9 +164,9 @@ Every recommendation below is strictly conditional on the measured results of tn
 
 | setting | current | recommended (conditional) | empirical basis |
 |---|---|---|---|
-| trapezoid Krylov solver | GMRES | **CG** (`ishermitian=true, isposdef=true`) *strictly when* $s < E_0 + 2/\Delta\tau$ | Matches GMRES accuracy while cutting matvecs 5%–15% and storing 4 vectors (alg-02 §6.2; case-a-03 §6) |
-| trapezoid shift $s$ | Rayleigh quotient / scalar shift | Distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (or fixed $s \le E_0$) | Guarantees safe HPD window $s < E_0 + 2/\Delta\tau$ and eliminates $O(c|E_0|)$ `densitymatrix` trace inflation (case-a-01 §3.1; sym-03 §5.2) |
-| stage `gmres_tol` | `1e-12` default | `1e-6`–`1e-8` calibrated via $\kappa_2\sqrt{\texttt{cutoff}}$ (with optional `nsweeps_1site` polish) | Unchanged accuracy above `cutoff = 1e-10`; `2+2` 1-site polish matches full 2-site accuracy when unsaturated (alg-02 §5, §8; case-a-02 §4.4) |
+| trapezoid Krylov solver | GMRES | **CG** (`ishermitian=true, isposdef=true`) *strictly when* $s < E_0 + 2/\Delta\tau$ | Matches GMRES accuracy while cutting matvecs 4%–15% and storing 4 vectors (alg-02 §6.2; case-a-03 §6) |
+| trapezoid shift $s$ | Rayleigh quotient / scalar shift | Distributed pre-shifted MPO $\hat H_s = \hat H - \sum_n \frac{E_0}{L}\hat I_n$ (keeping $s \in [E_0,\; E_0 + 2/\Delta\tau)$) | Guarantees both HPD ($s < E_0 + 2/\Delta\tau$) and ground-state dominance ($s \ge E_0$), and eliminates $O(c|E_0|)$ `densitymatrix` trace inflation (case-a-01 §3.1; sym-03 §5.2) |
+| stage `gmres_tol` | `1e-12` default | `1e-6`–`1e-8` calibrated via $\|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (with optional `nsweeps_1site` polish) | Keeps solver state error below the `cutoff = 1e-10` floor without wasted matvecs; `2+2` 1-site polish matches full 2-site accuracy when unsaturated (alg-02 §5, §8; case-a-02 §4.4) |
 | stage `init_guess` & `endpoint` | `:auto` / `:quadrature` | Keep `:auto` init; use `:hw_auto` at $p=6$ (or `Radau IIA` at $p=4$ / heuristic-free pure `:modal`) | `:hw` cuts `maxdim`-saturated error $8.2\times$ at $N=6$ and `GL p=6 hw_auto` achieves `6.93e-4` peak error at $L=100$ (case-a-02 §4.1, §4.4) |
 | convergence diagnostics | `info.converged` dropped; none | Log `info.converged`, `maxtruncerr`, direct residual $\|\hat H\psi - E\psi\|_2$ | Exposes silent `krylovdim` exhaustion and avoids $\sqrt{\varepsilon}$ variance trap (alg-02 §6.1; alg-01 §4) |
 | one-site / two-site TDVP | `reverse_step = true` | Keep `true`; cap $\Delta\tau$ under active `cutoff` and $\Delta\tau\Lambda \lesssim O(10)$ | `false` blows up ($1.15\times 10^{10}$); `true` amplifies SVD error by $e^{+\Delta\tau\lambda_{\max}}$ and hits tangent-splitting stiffness at $\Delta\tau\Lambda \gg 1$ (alg-03 §3–§4, §6) |
@@ -214,10 +214,10 @@ Production runs therefore disable block-sparse threading by default (`BLAS.set_n
 ## 9. What works well, and what is open?
 
 **Strengths:**
-- HPD trapezoid sweeps converge in 1 sweep at $c\Delta E \approx 41.5$ (alg-02, §4).
+- HPD trapezoid sweeps converge in 3–5 sweeps from an unentangled Néel product state at $c\Delta E = 39.5$ ($\kappa_2 = 40.46$), and in 1 sweep from step 2 onward once $x_0$ already carries the evolved bond profile—even while still far from an eigenstate (alg-02, §4).
 - `dmrg` reaches `3.2e-11` accuracy against $N=20$ $S^z=0$ Lanczos using a 3-vector local Krylov basis (alg-01, §6).
 - `spectral_step` pairs Legendre $\tilde S = V^{-1}S$ preconditioning with zero-charge `QN()` stage pruning (tn-01 and case-a-02).
-- Total error falls monotonically with `maxdim` in the truncated regime (`7.65e-2 -> 9.81e-7`, alg-02 §5).
+- Total error falls monotonically with `maxdim` in the truncated regime (`1.61e-1 -> 8.64e-8` on non-eigenstate $b = B|\text{Néel}\rangle$, alg-02 §5).
 
 **Open questions & architectural outlook:**
 - `ITensorMPS` provides no built-in a posteriori global error estimator across sweeps.
@@ -235,7 +235,7 @@ Environment: Julia 1.13.2, ITensors 0.9.32, ITensorMPS 0.4.2, KrylovKit 0.10.4, 
 
 ## 11. Conclusion
 
-In production MPS imaginary-time evolution, accuracy and solver stability follow a strict causal chain: the spectral class of the step operator selects the admissible Krylov method (CG inside $s < E_0 + 2/\Delta\tau$ for HPD trapezoid, GMRES for non-normal stage solves, Lanczos for TDVP), the shift determines whether trapezoid stays HPD and ground-state dominant, and `maxdim` / `cutoff`—amplified by $h\Delta E$ in `:quadrature` endpoints or $e^{+\Delta\tau\lambda_{\max}}$ in 2-site TDVP, and decoupled via `:hw` / `:hw_auto` or `Radau IIA`—cap final accuracy above any inner Krylov tolerance below $\kappa_2\sqrt{\texttt{cutoff}}$. Every numerical claim and failure mode across nla-01–nla-05, tn-01–tn-02, sym-03, alg-01–alg-03, and case-a-01–case-a-03 is backed by reproducible scripts in `checks/`.
+In production MPS imaginary-time evolution, accuracy and solver stability follow a strict causal chain: the spectral class of the step operator selects the admissible Krylov method (CG inside $s < E_0 + 2/\Delta\tau$ for HPD trapezoid, GMRES for non-normal stage solves, Lanczos for TDVP), the shift determines whether trapezoid stays HPD and ground-state dominant ($E_0 \le s < E_0 + 2/\Delta\tau$), and `maxdim` / `cutoff`—amplified by $h\Delta E$ in `:quadrature` endpoints or $e^{+\Delta\tau\lambda_{\max}}$ in 2-site TDVP, and decoupled via `:hw` / `:hw_auto` or `Radau IIA`—cap final accuracy once inner Krylov tolerances satisfy $\texttt{tol}_{\mathrm{abs}} \lesssim \|b\|_2\sqrt{\texttt{cutoff}}/(\kappa_2\gamma_{\mathrm{end}})$ (alg-02, Eq. (4)). Every numerical claim and failure mode across nla-01–nla-05, tn-01–tn-02, sym-03, alg-01–alg-03, and case-a-01–case-a-03 is backed by reproducible scripts in `checks/`.
 
 ## Source anchors
 

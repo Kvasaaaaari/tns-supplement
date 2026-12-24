@@ -39,7 +39,7 @@ $$
 which is automatically submultiplicative ($\|AB\|_p\le\|A\|_p\|B\|_p$). Two matrix norms dominate numerical linear algebra: the spectral 2-norm $\|A\|_2=\sigma_1(A)$ and the Frobenius norm $\|A\|_F=\big(\sum_{i,j}|A_{ij}|^2\big)^{1/2}=\big(\sum_i\sigma_i^2\big)^{1/2}$. Because a unitary factor preserves the Euclidean vector norm ($\|Qx\|_2=\|x\|_2$ for $Q^{*}Q=I$), both norms are unaffected by orthogonal/unitary changes of basis (nla-01 and nla-02):
 
 > [!important] Unitary invariance
-> For any $A\in\mathbb C^{m\times n}$ and any matrices $U,V$ with orthonormal columns of matching dimensions,
+> For any $A\in\mathbb C^{m\times n}$, any $U\in\mathbb C^{p\times m}$ with orthonormal columns ($U^* U = I_m$), and any $V\in\mathbb C^{n\times q}$ with orthonormal rows ($V V^* = I_n$, equivalently $V^*$ has orthonormal columns),
 > $$
 > \|UAV\|_2=\|A\|_2=\sigma_1(A),
 > \qquad
@@ -200,16 +200,16 @@ $$
 \tag{9}
 $$
 
-which iterative refinement cannot overcome: even when the residual is evaluated in extended precision, refinement removes only algorithmic backward error and stops at the problem's $\kappa\varepsilon_{\mathrm{mach}}$ floor.
+which iterative refinement cannot overcome for the *unrounded* problem: even when the residual is evaluated in extended precision, refinement drives the error against the exact solution of the *stored* Float64 system $(A_{\mathrm{fl}}, b_{\mathrm{fl}})$ down to working precision ($\sim 10^{-17}$), while leaving the **input data error** from rounding $(A, b)$ into Float64 capped at $O(\kappa\varepsilon_{\mathrm{mach}})$.
 
-**Computed, refinement with an exact (BigFloat) residual.** Starting from a solution perturbed by $10^{-2}$ and refining $x\leftarrow x+LU^{-1}(b-Ax)$ on a symmetric positive definite (SPD) $30\times30$ matrix ($\kappa_2=10^6$) and on Hilbert $n=10$, with the residual evaluated in 256-bit `BigFloat` arithmetic:
+**Computed, refinement with an exact (BigFloat) residual.** Starting from a solution perturbed by $10^{-2}$ and refining $x\leftarrow x+LU^{-1}(b-Ax)$ on a symmetric positive definite (SPD) $30\times30$ matrix ($\kappa_2=10^6$) and on Hilbert $n=10$ (compared against the unrounded exact solution $x_{\mathrm{exact}} = \mathbf 1$, while $b = \mathrm{fl}(A_{\mathrm{fl}}\mathbf 1)$ carries Float64 data rounding), with the residual evaluated in 256-bit `BigFloat` arithmetic:
 
 | problem | initial error | after 2 steps | after 4 steps | $\kappa_2\varepsilon_{\mathrm{mach}}$ |
 |---|---|---|---|---|
 | SPD, $\kappa=10^{6}$ | $1.14\times10^{-2}$ | $1.59\times10^{-11}$ | $1.59\times10^{-11}$ | $2.2\times10^{-10}$ |
 | Hilbert $n=10$, $\kappa=1.6\times10^{13}$ | $8.38\times10^{-3}$ | $2.80\times10^{-4}$ | $2.80\times10^{-4}$ | $3.6\times10^{-3}$ |
 
-Both cases stall once the true residual reaches $\sim10^{-17}$, leaving the error capped by $\kappa$. On Hilbert $n=10$, the final residual is $1.4\times10^{-16}$ while the forward error stays at $2.80\times10^{-4}$: thirteen orders of magnitude of residual reduction buy zero additional solution accuracy, which directly limits what a small residual in the source project's solver logs can certify.
+Both cases eliminate algorithmic backward error to residual $\sim10^{-17}$ (matching the exact solution of the stored Float64 system to machine precision), yet the forward error against the unrounded problem stalls at the Float64 input-data error ($2.80\times10^{-4}$ on Hilbert $n=10$): thirteen orders of magnitude of residual reduction cannot undo $O(\kappa\varepsilon_{\mathrm{mach}})$ input perturbation, which directly limits what a small residual in a linear-solver log can certify.
 
 ### 4.1 Tolerance semantics: absolute `tol`, relative `rtol`, and weight `cutoff`
 

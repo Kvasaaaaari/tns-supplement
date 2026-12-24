@@ -301,22 +301,41 @@ order_weight = [x[1] for x in sort(mult_list; by = x -> x[3], rev = true)]
 @printf("[L8-ranking] by_sigma=%s  by_sqrt(d)*sigma=%s  identical=%s\n",
         string(order_sigma), string(order_weight), string(order_sigma == order_weight))
 
-# Compression ratio chi_U1 / chi_SU2 at full rank and under discarded-weight cutoffs (S2)
-sorted_w = sort(mult_list; by = x -> x[3]) # ascending multiplet weight d_j sigma^2
-for (lbl, thr) in [("full", 0.0), ("disc<=1e-7", 1e-7), ("disc<=1e-6", 1e-6)]
-    dropped = 0.0
-    kept_u1 = 0
+# Compression ratio chi_U1 / chi_SU2 at full rank and under discarded-weight cutoffs
+# Compare whole-multiplet SU(2) cutoff (sum d_j sigma^2 <= thr) against U(1) per-state
+# docut cutoff (individual states dropped once their per-state weight sigma^2 falls below
+# the threshold; tied states in the same multiplet drop together under block-sparse docut).
+sorted_w = sort(mult_list; by = x -> x[3])   # ascending multiplet weight d_j sigma^2
+sorted_s = sort(mult_list; by = x -> x[2]^2) # ascending per-state weight sigma^2
+for (lbl, thr) in [("full", 0.0), ("disc<=2e-8", 2e-8), ("disc<=1e-7", 1e-7), ("disc<=1e-6", 1e-6)]
+    # SU(2): drop whole multiplets while cumulative multiplet weight <= thr
+    dropped_su2 = 0.0
     kept_su2 = 0
+    kept_u1_intact = 0
     for (jval, _, w) in sorted_w
-        if dropped + w <= thr
-            dropped += w
+        if dropped_su2 + w <= thr
+            dropped_su2 += w
         else
-            kept_u1 += 2 * jval + 1
             kept_su2 += 1
+            kept_u1_intact += 2 * jval + 1
         end
     end
-    @printf("[L8-chi-ratio-%s] chi_U1=%d  chi_SU2=%d  ratio=%.2f  disc=%.2e\n",
-            lbl, kept_u1, kept_su2, kept_u1 / kept_su2, dropped)
+    # U(1) block-sparse docut model: find docut from per-state cumulative weights, then drop all states with sigma^2 <= docut
+    all_p = sort(vcat([fill(s^2, 2 * jval + 1) for (jval, s, _) in mult_list]...))
+    cum_p = 0.0
+    docut = -1.0
+    for p in all_p
+        if cum_p + p <= thr
+            cum_p += p
+            docut = p
+        else
+            break
+        end
+    end
+    kept_u1_docut = count(p -> p > docut * (1.0 + 1e-12), all_p)
+    @printf("[L8-chi-ratio-%s] chi_U1(docut)=%d  chi_U1(intact)=%d  chi_SU2=%d  ratio(docut)=%.2f  ratio(intact)=%.2f\n",
+            lbl, kept_u1_docut, kept_u1_intact, kept_su2,
+            kept_u1_docut / kept_su2, kept_u1_intact / kept_su2)
 end
 
 # ---------------------------------------------------------------- §5 Full-rank cost table & Catalan counts

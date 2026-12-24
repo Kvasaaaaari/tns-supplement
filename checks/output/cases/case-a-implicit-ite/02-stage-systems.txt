@@ -70,12 +70,13 @@ N=4, p=6, h=50.0 (hΔE=118.3)                   noiseless err: quad=2.194720e+00
 
 ## 5. Multi-MPS decoupled stage sweeps: Block-Jacobi / Block-Gauss-Seidel spectral radii (p=4, N=4)
 
-h = 0.5 (z_max = hΔE = 1.18)                   1x1 blk: ρ(BJ)=3.149910e-01, ρ(BGS)=9.921933e-02  2x2 blk: ρ(BJ)=1.466889e-01, ρ(BGS)=2.151763e-02
-h = 1.0 (z_max = hΔE = 2.37)                   1x1 blk: ρ(BJ)=5.659581e-01, ρ(BGS)=3.203085e-01  2x2 blk: ρ(BJ)=2.718783e-01, ρ(BGS)=7.391782e-02
-h = 2.0 (z_max = hΔE = 4.73)                   1x1 blk: ρ(BJ)=9.993698e-01, ρ(BGS)=9.987400e-01  2x2 blk: ρ(BJ)=4.549648e-01, ρ(BGS)=2.069930e-01
-h = 5.0 (z_max = hΔE = 11.83)                  1x1 blk: ρ(BJ)=2.157937e+00, ρ(BGS)=4.656692e+00  2x2 blk: ρ(BJ)=6.589280e-01, ρ(BGS)=4.341861e-01
-h = 20.0 (z_max = hΔE = 47.32)                 1x1 blk: ρ(BJ)=7.669712e+00, ρ(BGS)=5.882448e+01  2x2 blk: ρ(BJ)=5.062987e-01, ρ(BGS)=2.563384e-01
+h = 0.5 (z_max = hΔE = 1.18)                   1x1 blk: ρ(BJ)=3.149910e-01, ρ(BGS)=9.921933e-02  2x2 blk (max over spec): ρ(BJ)=1.466889e-01, ρ(BGS)=2.151763e-02
+h = 1.0 (z_max = hΔE = 2.37)                   1x1 blk: ρ(BJ)=5.659581e-01, ρ(BGS)=3.203085e-01  2x2 blk (max over spec): ρ(BJ)=2.718783e-01, ρ(BGS)=7.391782e-02
+h = 2.0 (z_max = hΔE = 4.73)                   1x1 blk: ρ(BJ)=9.993698e-01, ρ(BGS)=9.987400e-01  2x2 blk (max over spec): ρ(BJ)=4.549648e-01, ρ(BGS)=2.069930e-01
+h = 5.0 (z_max = hΔE = 11.83)                  1x1 blk: ρ(BJ)=2.157937e+00, ρ(BGS)=4.656692e+00  2x2 blk (max over spec): ρ(BJ)=6.589280e-01, ρ(BGS)=4.341861e-01
+h = 20.0 (z_max = hΔE = 47.32)                 1x1 blk: ρ(BJ)=7.669712e+00, ρ(BGS)=5.882448e+01  2x2 blk (max over spec): ρ(BJ)=6.666420e-01, ρ(BGS)=4.444116e-01
+sup over z in [0, 100] (2x2 blk)               sup ρ(BJ)=6.698220e-01    sup ρ(BGS)=4.486616e-01
 
 ---
 
-end of A2-stage-systems.jl
+end of cases/case-a-implicit-ite/02-stage-systems.jl

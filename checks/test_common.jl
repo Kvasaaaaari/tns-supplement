@@ -34,9 +34,15 @@ end
     t = AbsResidualTol(1e-12)
     c = RelDiscardedWeightCutoff(1e-10)
     @test isapprox(amplitude_error_scale(c), 1e-5; rtol = 1e-14)
-    bal = balanced_gmres_tol(c, 5.0)
+    bal = balanced_gmres_tol(c, 5.0; b_norm = 2.0)
+    flr = truncation_residual_floor(c, 5.0; b_norm = 2.0)
     @test bal isa AbsResidualTol
-    @test isapprox(bal.value, 5e-5; rtol = 1e-14)
+    @test flr isa AbsResidualTol
+    @test isapprox(bal.value, 2.0 * 1e-5 / 5.0; rtol = 1e-14)
+    @test isapprox(flr.value, 2.0 * 5.0 * 1e-5; rtol = 1e-14)
+    @test bal.value < flr.value
+    @test_throws DomainError balanced_gmres_tol(c, 0.5)
+    @test_throws DomainError truncation_residual_floor(c, 0.5)
     @test_throws MethodError (t < c)
     @test_throws MethodError (c < t)
     @test_throws DomainError AbsResidualTol(-1e-12)
@@ -45,7 +51,10 @@ end
     # Dimensionally consistent stage tolerance: scales linearly with ||b|| and shrinks with kappa & h*DeltaE
     tq = balanced_stage_tol(c, 17.68, 23.66; b_norm = 1.0, endpoint = :quadrature)
     tm = balanced_stage_tol(c, 17.68, 23.66; b_norm = 1.0, endpoint = :modal)
+    thw = balanced_stage_tol(c, 17.68, 23.66; b_norm = 1.0, endpoint = :hw)
+    trad = balanced_stage_tol(c, 17.68, 23.66; b_norm = 1.0, endpoint = :radau)
     @test tq.value < tm.value
+    @test thw.value == tm.value && trad.value == tm.value
     @test isapprox(tm.value / tq.value, 23.66; rtol = 1e-12)
     # Rescaling K -> alpha*K, b -> alpha*b leaves kappa invariant and scales absolute residual tol by alpha
     tq_scaled = balanced_stage_tol(c, 17.68, 23.66; b_norm = 7.5, endpoint = :quadrature)
