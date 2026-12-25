@@ -60,14 +60,14 @@ Both forms carry the same information; the reduced one is convenient when $m\gg 
 Its geometric content is the nested sequence of column spaces:
 
 $$
-\operatorname{span}\{q_1,\dots,q_j\}
+\mathrm{span}\{q_1,\dots,q_j\}
 =
-\operatorname{span}\{a_1,\dots,a_j\},
+\mathrm{span}\{a_1,\dots,a_j\},
 \qquad j=1,\dots,n.
 \tag{3}
 $$
 
-Here $a_j$ and $q_j$ are the columns of $A$ and $Q$. Equation (3) says that the first $j$ columns of $Q$ are an orthonormal basis of the space spanned by the first $j$ columns of $A$. It immediately explains the triangular shape: for $i>j$, $a_j$ lies in $\operatorname{span}\{q_1,\dots,q_j\}$, so $q_i^*a_j=0$. Since $Q^*Q=I_m$, the factor $R$ is recovered from $A$ by
+Here $a_j$ and $q_j$ are the columns of $A$ and $Q$. Equation (3) says that the first $j$ columns of $Q$ are an orthonormal basis of the space spanned by the first $j$ columns of $A$. It immediately explains the triangular shape: for $i>j$, $a_j$ lies in $\mathrm{span}\{q_1,\dots,q_j\}$, so $q_i^*a_j=0$. Since $Q^*Q=I_m$, the factor $R$ is recovered from $A$ by
 
 $$
 R=Q^*A,
@@ -76,7 +76,7 @@ r_{ij}=q_i^*a_j\ \ (i\le j).
 \tag{4}
 $$
 
-Every $A$ with $m\ge n$ has a full QR factorization; with full column rank the reduced factorization with $r_{jj}>0$ is unique (Trefethen–Bau Theorems 7.1, 7.2). Rank deficiency only makes some $r_{jj}$ zero; (3) survives when the inclusion $\operatorname{span}\{a_1,\dots,a_j\}\subseteq\operatorname{span}\{q_1,\dots,q_j\}$ is read for degenerate columns. Fixing the diagonal signs differently simply multiplies column $j$ of $Q$ and row $j$ of $R$ by the same unit-modulus scalar $e^{i\theta_j}$.
+Every $A$ with $m\ge n$ has a full QR factorization; with full column rank the reduced factorization with $r_{jj}>0$ is unique (Trefethen–Bau Theorems 7.1, 7.2). Rank deficiency only makes some $r_{jj}$ zero; (3) survives when the inclusion $\mathrm{span}\{a_1,\dots,a_j\}\subseteq\mathrm{span}\{q_1,\dots,q_j\}$ is read for degenerate columns. Fixing the diagonal signs differently simply multiplies column $j$ of $Q$ and row $j$ of $R$ by the same unit-modulus scalar $e^{i\theta_j}$.
 
 ---
 
@@ -104,7 +104,7 @@ r_{ij}=0\ \ (i>j).
 \tag{6}
 $$
 
-This is classical Gram–Schmidt (CGS): about $2mn^2$ flops, mathematically correct, not backward stable. In CGS every inner product $r_{ij}=q_i^*a_j$ is taken against the unmodified input column $a_j$; when $a_j$ nearly lies in $\operatorname{span}\{a_1,\dots,a_{j-1}\}$, the residual vector $v_j$ is a small difference of large cancelling terms, and roundoff in the computed $q_i$ gives $v_j$ a large relative error and destroys orthogonality.
+This is classical Gram–Schmidt (CGS): about $2mn^2$ flops, mathematically correct, not backward stable. In CGS every inner product $r_{ij}=q_i^*a_j$ is taken against the unmodified input column $a_j$; when $a_j$ nearly lies in $\mathrm{span}\{a_1,\dots,a_{j-1}\}$, the residual vector $v_j$ is a small difference of large cancelling terms, and roundoff in the computed $q_i$ gives $v_j$ a large relative error and destroys orthogonality.
 
 **Modified Gram–Schmidt** (MGS) computes each coefficient against the running residual $v$ and subtracts one component at a time,
 
@@ -119,7 +119,7 @@ $$
 
 The operations agree in exact arithmetic, but in floating point $v$ is orthogonalised against each *computed* $q_i$ sequentially. Orthogonality still degrades with conditioning, though far less severely than in CGS: $\|\hat Q^*\hat Q-I_n\|_2$ grows as $O(\kappa_2(A)\varepsilon_{\mathrm{mach}})$ for MGS versus $O(\kappa_2(A)^2\varepsilon_{\mathrm{mach}})$ for CGS (Trefethen–Bau, Figure 9.1). Householder QR eliminates this $\kappa_2(A)$ dependence by applying unitary triangularisation from the left instead of projecting columns onto previously computed basis vectors.
 
-**Projector form and the bridge to Arnoldi.** Let $Q_{j-1}=[q_1,\dots,q_{j-1}]\in\mathbb C^{m\times(j-1)}$ collect the orthonormal columns computed so far. The orthogonal projector onto $\operatorname{span}\{q_1,\dots,q_{j-1}\}^\perp$ has two algebraically identical representations:
+**Projector form and the bridge to Arnoldi.** Let $Q_{j-1}=[q_1,\dots,q_{j-1}]\in\mathbb C^{m\times(j-1)}$ collect the orthonormal columns computed so far. The orthogonal projector onto $\mathrm{span}\{q_1,\dots,q_{j-1}\}^\perp$ has two algebraically identical representations:
 
 $$
 P_j
@@ -181,12 +181,12 @@ Fx=\begin{bmatrix}\|x\|\\0\\\vdots\\0\end{bmatrix}
 \tag{12}
 $$
 
-For numerical stability we choose $Fx=-s\|x\|e_1$ with $s=\operatorname{sign}(x_1)$: the sign picks whichever of the two reflectors moves $x$ farther, fixing the diagonal sign while yielding a valid factorization of $A$. Set
+For numerical stability we choose $Fx=-s\|x\|e_1$ with $s=\mathrm{sign}(x_1)$: the sign picks whichever of the two reflectors moves $x$ farther, fixing the diagonal sign while yielding a valid factorization of $A$. Set
 
 $$
 \alpha=\|x\|_2,
 \qquad
-s=\operatorname{sign}(x_1)
+s=\mathrm{sign}(x_1)
 \quad (s=1\ \text{if }x_1=0),
 \qquad
 v=x+s\alpha e_1.
@@ -226,7 +226,7 @@ This is the whole step: choose $v=x+s\|x\|e_1$ and the reflection sends $x$ to $
 
 ### 3.3 Why the sign is chosen this way
 
-The two sign choices give two different hyperplanes, shown in Figure 2. With $s=\operatorname{sign}(x_1)$,
+The two sign choices give two different hyperplanes, shown in Figure 2. With $s=\mathrm{sign}(x_1)$,
 
 $$
 \|x+s\alpha e_1\|_2^2=2\alpha\bigl(\alpha+|x_1|\bigr)
@@ -343,7 +343,7 @@ F_2
 \tag{23}
 $$
 
-Embedding $F_2$ as $Q_2=\operatorname{diag}(1,F_2)$ and multiplying gives $R=Q_2F_1A$ and $Q=Q_1Q_2=F_1\operatorname{diag}(1,F_2)$:
+Embedding $F_2$ as $Q_2=\mathrm{diag}(1,F_2)$ and multiplying gives $R=Q_2F_1A$ and $Q=Q_1Q_2=F_1\mathrm{diag}(1,F_2)$:
 
 $$
 R=
@@ -450,7 +450,7 @@ Solve accuracy is therefore set by the conditioning of $A$, which nla-03 analyse
 
 ### 4.1 Least squares versus the normal equations
 
-For an overdetermined system $Ax\approx b$ with $A\in\mathbb C^{m\times n}$ ($m\ge n$, full column rank), forming the textbook normal equations $A^*Ax=A^*b$ squares the spectral condition number ($\kappa_2(A^*A)=\kappa_2(A)^2$) and loses up to half the working digits. Working directly on $A$ via reduced QR ($A=\hat Q\hat R$) avoids forming $A^*A$ by splitting the Euclidean residual orthogonally: since $\hat Q\hat Q^*$ projects onto $\operatorname{col}(A)$ and $I_m-\hat Q\hat Q^*$ onto $\operatorname{col}(A)^\perp$, decomposing $b=\hat Q\hat Q^*b+(I_m-\hat Q\hat Q^*)b$ gives
+For an overdetermined system $Ax\approx b$ with $A\in\mathbb C^{m\times n}$ ($m\ge n$, full column rank), forming the textbook normal equations $A^*Ax=A^*b$ squares the spectral condition number ($\kappa_2(A^*A)=\kappa_2(A)^2$) and loses up to half the working digits. Working directly on $A$ via reduced QR ($A=\hat Q\hat R$) avoids forming $A^*A$ by splitting the Euclidean residual orthogonally: since $\hat Q\hat Q^*$ projects onto $\mathrm{col}(A)$ and $I_m-\hat Q\hat Q^*$ onto $\mathrm{col}(A)^\perp$, decomposing $b=\hat Q\hat Q^*b+(I_m-\hat Q\hat Q^*)b$ gives
 
 $$
 \|Ax-b\|_2^2
@@ -463,7 +463,7 @@ $$
 \tag{31}
 $$
 
-Because the second term is independent of $x$, the unique least-squares minimiser solves the upper-triangular system $\hat Rx=\hat Q^*b$, projecting $b$ orthogonally onto $\operatorname{col}(A)$. Multiplying on the left by $\hat R^*=A^*\hat Q$ recovers the normal equations $A^*Ax=A^*b$, which agree algebraically while squaring the sensitivity numerically:
+Because the second term is independent of $x$, the unique least-squares minimiser solves the upper-triangular system $\hat Rx=\hat Q^*b$, projecting $b$ orthogonally onto $\mathrm{col}(A)$. Multiplying on the left by $\hat R^*=A^*\hat Q$ recovers the normal equations $A^*Ax=A^*b$, which agree algebraically while squaring the sensitivity numerically:
 
 > [!important] Normal-equations conditioning penalty
 > For full-column-rank $A\in\mathbb C^{m\times n}$,
@@ -556,9 +556,9 @@ nla-01 carries no standalone Julia script in `checks/`; its quantitative stateme
 
 ## 7. Summary
 
-- Full and reduced QR ($A=QR=\hat Q\hat R$) encode the nested column spaces $\operatorname{span}\{q_1,\dots,q_j\}=\operatorname{span}\{a_1,\dots,a_j\}$; with full column rank and $r_{jj}>0$ the reduced factorization is unique.
+- Full and reduced QR ($A=QR=\hat Q\hat R$) encode the nested column spaces $\mathrm{span}\{q_1,\dots,q_j\}=\mathrm{span}\{a_1,\dots,a_j\}$; with full column rank and $r_{jj}>0$ the reduced factorization is unique.
 - CGS and MGS implement the same orthogonal projector $P_j=I_m-Q_{j-1}Q_{j-1}^*=\prod_{i=1}^{j-1}(I_m-q_iq_i^*)$ in exact arithmetic, but behave differently in floating point; MGS loses orthogonality at rate $O(\kappa_2(A)\varepsilon_{\mathrm{mach}})$ and reappears directly as the Arnoldi orthogonalisation step $w_j=P_{j+1}(Aq_j)$ in nla-05.
-- Householder reflectors $F=I-2vv^*/(v^*v)$ with the long-way sign choice $v=x+\operatorname{sign}(x_1)\|x\|_2e_1$ satisfy $\|v\|_2\ge\sqrt2\|x\|_2$, making QR unconditionally backward stable ($\|\delta A\|_2/\|A\|_2=O(\varepsilon_{\mathrm{mach}})$) without pivoting at cost $2mn^2-\frac{2}{3}n^3$ ($4n^3/3$ square), with $Q$ applied implicitly in $O(mn)$ flops.
+- Householder reflectors $F=I-2vv^*/(v^*v)$ with the long-way sign choice $v=x+\mathrm{sign}(x_1)\|x\|_2e_1$ satisfy $\|v\|_2\ge\sqrt2\|x\|_2$, making QR unconditionally backward stable ($\|\delta A\|_2/\|A\|_2=O(\varepsilon_{\mathrm{mach}})$) without pivoting at cost $2mn^2-\frac{2}{3}n^3$ ($4n^3/3$ square), with $Q$ applied implicitly in $O(mn)$ flops.
 - Backward stability guarantees a small product residual $A-\hat Q\hat R$, not small individual factor errors $\hat Q-Q$ or $\hat R-R$.
 - Reduced QR solves full-rank least squares via $\hat Rx=\hat Q^*b$ with sensitivity $\kappa_2(A)$, avoiding the $\kappa_2(A)^2$ conditioning penalty of the normal equations $A^*Ax=A^*b$.
 - Five local-problem classes organise the review (E, L+, L±, L~, X). The shifted operator $I+c(H-sI)$ is HPD only for $s<E_0+1/c$ (with $\kappa_2=1+c\Delta E$ at $s=E_0$), while auxiliary-leg Kronecker sums with non-normal $A,B$ have complex spectra; the Householder principle survives locally via QR-based `orthogonalize!`.

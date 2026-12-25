@@ -33,7 +33,7 @@ requires: ["nla-01", "nla-03", "nla-04"]
 When $A$ is too large to assemble or factor densely and is accessible only through matrix–vector products $v\mapsto Av$, simple power iteration discards every prior iterate and stalls at small spectral gaps. Retaining the entire span of past products defines the order-$k$ Krylov subspace for $A\in\mathbb C^{n\times n}$ and $b\in\mathbb C^n\setminus\{0\}$:
 
 $$
-\mathcal{K}_k(A,b)=\operatorname{span}\{b,Ab,\dots,A^{k-1}b\}
+\mathcal{K}_k(A,b)=\mathrm{span}\{b,Ab,\dots,A^{k-1}b\}
 =\big\{\,p(A)b : p\in\mathcal{P}_{k-1}\,\big\},
 $$
 
@@ -64,7 +64,7 @@ with $H_k=V_k^{*}AV_k\in\mathbb C^{k\times k}$ its leading $k\times k$ square bl
 >
 > One matrix–vector product and $j$ inner products per step give $O(k^2 n)$ orthogonalisation work and $O(kn)$ storage after $k$ steps; column $j$ of $\bar H_k$ is what pass $j$ writes. Two failure modes matter: a zero $h_{j+1,j}$ (*happy breakdown* — $\mathcal K_j(A,b)$ is $A$-invariant and contains the exact solution), and loss of orthogonality among $v_1,\dots,v_k$ when $A$ is ill-conditioned or far from normal, repaired in dense drivers by reorthogonalising each new vector twice.
 
-**The Hermitian specialisation: Lanczos.** When $A=A^{*}$, $H_k=V_k^{*}AV_k$ is both upper Hessenberg and Hermitian, hence Hermitian tridiagonal $T_k=\operatorname{tridiag}(\beta_{j-1},\alpha_j,\beta_j)$ ($h_{ij}=0$ for $i<j-1$):
+**The Hermitian specialisation: Lanczos.** When $A=A^{*}$, $H_k=V_k^{*}AV_k$ is both upper Hessenberg and Hermitian, hence Hermitian tridiagonal $T_k=\mathrm{tridiag}(\beta_{j-1},\alpha_j,\beta_j)$ ($h_{ij}=0$ for $i<j-1$):
 
 $$
 \beta_j v_{j+1} = Av_j - \alpha_j v_j - \beta_{j-1}v_{j-1},
@@ -181,9 +181,9 @@ $$
 \tag{7}
 $$
 
-(For general normal $A$, $\sigma(H_k)$ lies inside the field of values $W(A) = \operatorname{conv}\sigma(A)$, and Crouzeix–Palencia gives the analogous bound on $W(A)$ with constant $1 + (1 + \sqrt{2})$ in place of $2$.)
+(For general normal $A$, $\sigma(H_k)$ lies inside the field of values $W(A) = \mathrm{conv}\sigma(A)$, and Crouzeix–Palencia gives the analogous bound on $W(A)$ with constant $1 + (1 + \sqrt{2})$ in place of $2$.)
 
-**Gauss–Christoffel quadrature interpretation.** For Hermitian $A$ with Lanczos tridiagonal factor $T_k=S\Theta S^{*}$ ($S^*S=I_k$, $\Theta=\operatorname{diag}(\theta_1,\dots,\theta_k)$), projecting (6) against $b$ turns matrix functional evaluation into a $k$-point Gaussian quadrature rule with Ritz nodes $\theta_j$ and weights $\omega_j=|e_1^{\mathsf T}s_j|^2$:
+**Gauss–Christoffel quadrature interpretation.** For Hermitian $A$ with Lanczos tridiagonal factor $T_k=S\Theta S^{*}$ ($S^*S=I_k$, $\Theta=\mathrm{diag}(\theta_1,\dots,\theta_k)$), projecting (6) against $b$ turns matrix functional evaluation into a $k$-point Gaussian quadrature rule with Ritz nodes $\theta_j$ and weights $\omega_j=|e_1^{\mathsf T}s_j|^2$:
 
 $$
 b^{*}V_k f(T_k)V_k^{*}b = \|b\|_2^2 \sum_{j=1}^k |e_1^{\mathsf T}s_j|^2\,f(\theta_j),
@@ -191,7 +191,7 @@ b^{*}V_k f(T_k)V_k^{*}b = \|b\|_2^2 \sum_{j=1}^k |e_1^{\mathsf T}s_j|^2\,f(\thet
 $$
 
 which reproduces $b^{*}p(A)b$ exactly for all polynomials $p\in\mathcal P_{2k-1}$. Measured in `checks/output/nla/05-krylov.txt` (§5, §8) for $f(z)=e^{-z}$:
-- **2-level ($H_2=\operatorname{diag}(0,4)$, $b_2=(1,1)^{\mathsf T}/\sqrt2$):** (8) gives $0.1353$ at $k=1$ (exact $0.5092$, $73\%$ error) and zero error at $k=2$.
+- **2-level ($H_2=\mathrm{diag}(0,4)$, $b_2=(1,1)^{\mathsf T}/\sqrt2$):** (8) gives $0.1353$ at $k=1$ (exact $0.5092$, $73\%$ error) and zero error at $k=2$.
 - **4-level rotated ($\sigma(H_q)=\{0,1,5,10\}$):** relative quadrature error drops across $k=1,2,3,4$ as $9.47\times 10^{-1} \to 2.97\times 10^{-1} \to 2.24\times 10^{-2} \to 1.29\times 10^{-15}$ (matching vector error $7.37\times 10^{-16}$ at $k=4$).
 - **30-level ($\sigma=\{1,\dots,30\}$):** relative vector error of (6) falls as $4.29\times 10^{-1}$ ($k=5$), $2.63\times 10^{-2}$ ($k=10$), $1.76\times 10^{-7}$ ($k=20$), and $3.74\times 10^{-11}$ ($k=25$).
 
@@ -294,7 +294,7 @@ At $k=55$, orthogonality has collapsed ($\|V_k^{*}V_k-I_k\|_2=1.00$) and the rec
 An adaptive shift such as the Rayleigh quotient can reach $s \ge E_0 + 1/c$ and make the shifted operator (nla-01, Eq. (33)) Hermitian indefinite (nla-01, Eq. (35)). Theory assigns Hermitian indefinite systems to MINRES, which is absent from `KrylovKit 0.10.4`:
 
 - `KrylovKit.linsolve` selects `CG` only when `ishermitian && isposdef`; otherwise it falls back to `GMRES`, carrying the explicit source comment `# TODO: implement MINRES for symmetric but not posdef; for now use GRMES`.
-- Calling CG on an indefinite problem breaks down: for $A=\operatorname{diag}(1,-1)$, $b=(1,1)^{\mathsf T}$, the first search direction has $p^{*}Ap=0$ and CG returns `NaN` (with KrylovKit warning `norm of residual = NaN`), whereas `GMRES` solves both this $2\times 2$ test and an indefinite $3\times 3$ test `diag(1,-2,3)` to machine zero (`5.44e-16` / `0.0`, §6).
+- Calling CG on an indefinite problem breaks down: for $A=\mathrm{diag}(1,-1)$, $b=(1,1)^{\mathsf T}$, the first search direction has $p^{*}Ap=0$ and CG returns `NaN` (with KrylovKit warning `norm of residual = NaN`), whereas `GMRES` solves both this $2\times 2$ test and an indefinite $3\times 3$ test `diag(1,-2,3)` to machine zero (`5.44e-16` / `0.0`, §6).
 
 Across the linear-system classes of nla-01, §5, solver eligibility splits into three cases:
 
@@ -323,13 +323,13 @@ Two interface properties govern diagnostics in alg-02:
 
 ## 8. Non-normal convergence: field of values and pseudospectra
 
-On a normal matrix, (5) reduces to polynomial approximation on $\sigma(A)$. For non-normal $A$ that reduction fails completely: eigenvalues do not capture either Jordan chains or ill-conditioned eigenvector bases (`checks/nla/05-krylov.jl`, §2), where $J_8(1)=I_8+\operatorname{diag}_1(1)$ is the $8\times 8$ Jordan block at $1$:
+On a normal matrix, (5) reduces to polynomial approximation on $\sigma(A)$. For non-normal $A$ that reduction fails completely: eigenvalues do not capture either Jordan chains or ill-conditioned eigenvector bases (`checks/nla/05-krylov.jl`, §2), where $J_8(1)=I_8+\mathrm{diag}_1(1)$ is the $8\times 8$ Jordan block at $1$:
 
 | matrix | spectrum $\sigma(A)$ | GMRES residuals at $k=1,\dots,8$ |
 |--------|----------|----------------------------|
 | Jordan block $J_8(1)$ | $\{1\}$ | $0.174, 0.124, 0.101, 0.088, 0.078, 0.071, 0.066, 1.17\times 10^{-32}$ |
-| Hermitian $\operatorname{diag}(1,\dots,8)$ | $\{1,\dots,8\}$ | $1.28, 0.717, 0.406, 0.213, 0.097, 0.035, 8.82\times 10^{-3}, 3.91\times 10^{-34}$ |
-| $X\operatorname{diag}(1,\dots,8)X^{-1}$, $\kappa_2(X)=5.35\times 10^{5}$ | $\{1,\dots,8\}$ | $2.72, 2.61, 2.50, 2.29, 2.27, 1.15, 0.811, 4.01\times 10^{-28}$ |
+| Hermitian $\mathrm{diag}(1,\dots,8)$ | $\{1,\dots,8\}$ | $1.28, 0.717, 0.406, 0.213, 0.097, 0.035, 8.82\times 10^{-3}, 3.91\times 10^{-34}$ |
+| $X\mathrm{diag}(1,\dots,8)X^{-1}$, $\kappa_2(X)=5.35\times 10^{5}$ | $\{1,\dots,8\}$ | $2.72, 2.61, 2.50, 2.29, 2.27, 1.15, 0.811, 4.01\times 10^{-28}$ |
 
 Two tools replace $\sigma(A)$ in non-normal GMRES analysis (neither yielding a simple $\kappa$-rate without domain geometry):
 
@@ -374,7 +374,7 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029. Reproduce first:
 | CG Chebyshev bound vs. realized ($\kappa=10^2, 10^4$) | $95$ iters ($2.17\times 10^{-10}$), $534$ iters ($1.19\times 10^{-9}$) (§3) |
 | CG recursive vs. true residual drift ($\kappa=10^4, 10^{10}$) | $4.98\times 10^{-33}$ vs. $1.15\times 10^{-15}$ at iter $800$ (§4) |
 | MGS-GMRES without reorth ($\kappa=10^{14}$, $n=50$) | $\lVert V'V-I\rVert=1.00$, rec $4.12\times 10^{-6}$ vs. true $3.48\times 10^{-4}$, $\eta=4.59\times 10^{-17}$ (§9) |
-| `KrylovKit.linsolve` on $\operatorname{diag}(1,-1)$ | `isposdef=true` $\to$ `NaN`; `ishermitian=true` $\to$ $0.0$ (§6) |
+| `KrylovKit.linsolve` on $\mathrm{diag}(1,-1)$ | `isposdef=true` $\to$ `NaN`; `ishermitian=true` $\to$ $0.0$ (§6) |
 
 ## 10. Summary
 

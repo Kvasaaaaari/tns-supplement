@@ -230,7 +230,7 @@ Comparing a solver tolerance of $10^{-12}$ directly against `cutoff = 1e-10` wit
 A residual norm can be computed in two ways. The direct one computes the difference $r=b-A\hat x$ and takes $\|r\|_2$. The energy form expands
 
 $$
-\|r\|_2^2=\hat x^{*}A^{*}A\hat x-2\operatorname{Re}(\hat x^{*}A^{*}b)+b^{*}b ,
+\|r\|_2^2=\hat x^{*}A^{*}A\hat x-2\mathrm{Re}(\hat x^{*}A^{*}b)+b^{*}b ,
 \tag{10}
 $$
 
@@ -271,7 +271,7 @@ In both experiments the `Float64` energy form returns `0.0` even when the true r
 
 Before extending conditioning to non-normal operators, note three limits of $\kappa(A)$:
 
-1. **$\kappa$ is not intrinsic to the operator equation.** It depends on the norm and on non-unitary row/column scaling: $\kappa_2(\operatorname{diag}(1,10^{-8}))=10^{8}$ for a system that is a rescaled identity. Measured for $A=\begin{bmatrix}1&2\\3&4\end{bmatrix}$: $\kappa_2(A)=14.93$, $\kappa_2(DA)=26.21$, $\kappa_2(AD)=50.98$ with $D=\operatorname{diag}(1,0.1)$. Equilibration can remove artificial scaling, and only the condition number in the physical norm matches the error bound.
+1. **$\kappa$ is not intrinsic to the operator equation.** It depends on the norm and on non-unitary row/column scaling: $\kappa_2(\mathrm{diag}(1,10^{-8}))=10^{8}$ for a system that is a rescaled identity. Measured for $A=\begin{bmatrix}1&2\\3&4\end{bmatrix}$: $\kappa_2(A)=14.93$, $\kappa_2(DA)=26.21$, $\kappa_2(AD)=50.98$ with $D=\mathrm{diag}(1,0.1)$. Equilibration can remove artificial scaling, and only the condition number in the physical norm matches the error bound.
 2. **$\kappa$ is a worst case over right-hand sides.** The bound (5) is a worst case over $b$: realized forward error can be orders of magnitude smaller when $b$ has weak projection onto the smallest left singular vectors (typical of a smooth initial state, atypical of random noise).
 3. **$\kappa$ does not determine Krylov convergence on non-normal matrices.** For HPD solves CG convergence scales with $\sqrt{\kappa}$ (nla-05, §4), whereas for general non-normal systems (such as the class-L~ Kronecker sums of nla-01, §5) eigenvalue sensitivity and iterative behaviour depend on eigenvector geometry and pseudospectra, defined next.
 
@@ -291,22 +291,22 @@ For a non-normal square matrix $A\in\mathbb C^{n\times n}$, the spectrum $\sigma
 
 Why the two definitions coincide is a one-line singular-value fact: $z$ is an eigenvalue of $A+E$ for some $\|E\|_2\le\varepsilon$ if and only if $zI-A$ can be made singular by a perturbation of spectral norm $\le\varepsilon$, which (§2 and nla-02) holds if and only if $\sigma_{\min}(zI-A)=1/\|(zI-A)^{-1}\|_2\le\varepsilon$.
 
-When $A$ is normal ($A=U\Lambda U^{*}$ with $U$ unitary, which covers all Hermitian matrices in nla-04), unitary invariance (2) gives $\|(zI-A)^{-1}\|_2=\|(zI-\Lambda)^{-1}\|_2=1/\operatorname{dist}(z,\sigma(A))$, so
+When $A$ is normal ($A=U\Lambda U^{*}$ with $U$ unitary, which covers all Hermitian matrices in nla-04), unitary invariance (2) gives $\|(zI-A)^{-1}\|_2=\|(zI-\Lambda)^{-1}\|_2=1/\mathrm{dist}(z,\sigma(A))$, so
 
 $$
 \Lambda_\varepsilon(A)=\sigma(A)+\Delta_\varepsilon
-=\Bigl\{\,z\in\mathbb C:\operatorname{dist}(z,\sigma(A))\le\varepsilon\,\Bigr\}
+=\Bigl\{\,z\in\mathbb C:\mathrm{dist}(z,\sigma(A))\le\varepsilon\,\Bigr\}
 \qquad(A \text{ normal}).
 \tag{13}
 $$
 
-For normal matrices, $\Lambda_\varepsilon(A)$ is exactly the closed $\varepsilon$-neighbourhood of the spectrum: an $\|E\|_2\le\varepsilon$ perturbation moves eigenvalues by at most $\varepsilon$ (the Hermitian case of Weyl's bound). For non-normal matrices, however, the resolvent norm can be arbitrarily larger than $1/\operatorname{dist}(z,\sigma(A))$, so $\Lambda_\varepsilon(A)$ bulges far into the complex plane and perturbations of size $\varepsilon$ produce eigenvalue shifts of size $\varepsilon^{1/m}$ or $\kappa(X)\varepsilon$.
+For normal matrices, $\Lambda_\varepsilon(A)$ is exactly the closed $\varepsilon$-neighbourhood of the spectrum: an $\|E\|_2\le\varepsilon$ perturbation moves eigenvalues by at most $\varepsilon$ (the Hermitian case of Weyl's bound). For non-normal matrices, however, the resolvent norm can be arbitrarily larger than $1/\mathrm{dist}(z,\sigma(A))$, so $\Lambda_\varepsilon(A)$ bulges far into the complex plane and perturbations of size $\varepsilon$ produce eigenvalue shifts of size $\varepsilon^{1/m}$ or $\kappa(X)\varepsilon$.
 
 **Computed (`checks/output/nla/03-conditioning.txt`, §9).** Probing at $z=1+0.2i$ (distance $0.2$ from eigenvalue $1$, so normal resolvent norm $1/0.2=5$) under perturbation scale $\varepsilon=10^{-4}$ (both a structured lower-left corner perturbation $E=\varepsilon e_n e_1^{\mathsf T}$ and the maximum over 20 random perturbations with $\|E\|_2=\varepsilon$):
 
 | matrix | spectrum $\sigma(A)$ | $\lVert(zI-A)^{-1}\rVert_2$ at $1+0.2i$ | corner $\Delta\lambda$ ($\varepsilon=10^{-4}$) | max random $\Delta\lambda$ |
 |---|---|---|---|---|
-| normal $D_8=\operatorname{diag}(1,\dots,8)$ | $\{1,\dots,8\}$ | $5.00$ | $0.0$ | $5.60\times10^{-5}\le\varepsilon$ |
+| normal $D_8=\mathrm{diag}(1,\dots,8)$ | $\{1,\dots,8\}$ | $5.00$ | $0.0$ | $5.60\times10^{-5}\le\varepsilon$ |
 | $2\times2$ shear $B_2=\begin{bmatrix}1&10\\0&1\end{bmatrix}$ | $\{1\}$ | $250.1$ | $3.16\times10^{-2}$ | $2.86\times10^{-2}$ |
 | Jordan block $J_8(1)$ | $\{1\}$ | $4.07\times10^{5}$ | $3.16\times10^{-1}$ | $2.86\times10^{-1}$ |
 

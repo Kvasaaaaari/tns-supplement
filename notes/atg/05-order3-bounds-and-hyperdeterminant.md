@@ -35,7 +35,7 @@ For $2\times 2\times 2$ tensors $T = (a_{ijk})_{i,j,k \in \{0,1\}} \in K^{2\time
 
 $$
 \begin{aligned}
-\operatorname{Det}(T) :={}&
+\mathrm{Det}(T) :={}&
 a_{000}^2 a_{111}^2 + a_{001}^2 a_{110}^2 + a_{010}^2 a_{101}^2 + a_{100}^2 a_{011}^2 \\
 &- 2\bigl(a_{000}a_{001}a_{110}a_{111} + a_{000}a_{010}a_{101}a_{111} + a_{000}a_{100}a_{011}a_{111} \\
 &\qquad + a_{001}a_{010}a_{101}a_{110} + a_{001}a_{100}a_{011}a_{110} + a_{010}a_{100}a_{011}a_{101}\bigr) \\
@@ -44,32 +44,32 @@ a_{000}^2 a_{111}^2 + a_{001}^2 a_{110}^2 + a_{010}^2 a_{101}^2 + a_{100}^2 a_{0
 \tag{1}
 $$
 
-Under local invertible transformations $(g_1 \otimes g_2 \otimes g_3) \in \mathrm{GL}_2(K)^{\times 3}$, $\operatorname{Det}$ transforms as a relative invariant of weight $(2, 2, 2)$:
+Under local invertible transformations $(g_1 \otimes g_2 \otimes g_3) \in \mathrm{GL}_2(K)^{\times 3}$, $\mathrm{Det}$ transforms as a relative invariant of weight $(2, 2, 2)$:
 
 $$
-\operatorname{Det}\bigl((g_1 \otimes g_2 \otimes g_3)T\bigr) = (\det g_1)^2 (\det g_2)^2 (\det g_3)^2\,\operatorname{Det}(T).
+\mathrm{Det}\bigl((g_1 \otimes g_2 \otimes g_3)T\bigr) = (\det g_1)^2 (\det g_2)^2 (\det g_3)^2\,\mathrm{Det}(T).
 \tag{2}
 $$
 
 Evaluating (1) on the two standard $3$-qubit benchmarks immediately separates their orbits:
-- $\operatorname{Det}(\mathrm{GHZ}) = 1$ (since $a_{000} = a_{111} = 1$, all other entries $0$), and $\operatorname{Det}(a\,e_{000} + b\,e_{111}) = a^2 b^2$;
-- $\operatorname{Det}(W) = 0$ (since $a_{100} = a_{010} = a_{001} = 1$, all other entries $0$, so every monomial in (1) vanishes identically).
+- $\mathrm{Det}(\mathrm{GHZ}) = 1$ (since $a_{000} = a_{111} = 1$, all other entries $0$), and $\mathrm{Det}(a\,e_{000} + b\,e_{111}) = a^2 b^2$;
+- $\mathrm{Det}(W) = 0$ (since $a_{100} = a_{010} = a_{001} = 1$, all other entries $0$, so every monomial in (1) vanishes identically).
 
-> [!note] Remark 5.1 — Cayley's hyperdeterminant, the quantum $3$-tangle $\tau = 4|\operatorname{Det}|$, and $\mathrm{SL}_2^{\times 3}$ invariant theory
+> [!note] Remark 5.1 — Cayley's hyperdeterminant, the quantum $3$-tangle $\tau = 4|\mathrm{Det}|$, and $\mathrm{SL}_2^{\times 3}$ invariant theory
 > Over $\mathbb C$, the group $\mathrm{GL}_2(\mathbb C)^{\times 3}$ partitions nonzero $2\times 2\times 2$ tensors into exactly **six orbits** (the celebrated $3$-qubit SLOCC classification of Dür–Vidal–Cirac): separable product states ($e_{000}$), three biseparable EPR classes ($E_{AB}, E_{BC}, E_{CA}$), the rank-$3$ $W$-state orbit, and the Zariski-open rank-$2$ $\mathrm{GHZ}$ orbit.
-> - **Polynomial discriminant:** Viewing $T$ as a $2\times 2$ matrix pencil $M(x_0, x_1) = x_0 T_{::0} + x_1 T_{::1}$, its determinant $q(x_0, x_1) = \det(x_0 T_{::0} + x_1 T_{::1})$ is a binary quadratic form whose ordinary discriminant $\operatorname{disc}(q) = b^2 - 4ac$ equals $\operatorname{Det}(T)$! Thus $\operatorname{Det}(T) = 0$ precisely when the pencil has a repeated root (a non-diagonalizable Jordan block, as in $W$, or a rank drop).
-> - **Quantum $3$-tangle:** For a normalized $3$-qubit state $|\psi\rangle$, Coffman–Kundu–Wootters's **residual tangle** is $\tau(\psi) = 4|\operatorname{Det}(\psi)|$ (reaching $\tau(\mathrm{GHZ}/\sqrt{2}) = 1$ and $\tau(W/\sqrt{3}) = 0$). It quantifies genuine tripartite $\mathrm{GHZ}$-type entanglement that cannot be captured by pairwise concurrences, yet vanishes identically on the genuinely tripartite-entangled $W$ state.
+> - **Polynomial discriminant:** Viewing $T$ as a $2\times 2$ matrix pencil $M(x_0, x_1) = x_0 T_{::0} + x_1 T_{::1}$, its determinant $q(x_0, x_1) = \det(x_0 T_{::0} + x_1 T_{::1})$ is a binary quadratic form whose ordinary discriminant $\mathrm{disc}(q) = b^2 - 4ac$ equals $\mathrm{Det}(T)$! Thus $\mathrm{Det}(T) = 0$ precisely when the pencil has a repeated root (a non-diagonalizable Jordan block, as in $W$, or a rank drop).
+> - **Quantum $3$-tangle:** For a normalized $3$-qubit state $|\psi\rangle$, Coffman–Kundu–Wootters's **residual tangle** is $\tau(\psi) = 4|\mathrm{Det}(\psi)|$ (reaching $\tau(\mathrm{GHZ}/\sqrt{2}) = 1$ and $\tau(W/\sqrt{3}) = 0$). It quantifies genuine tripartite $\mathrm{GHZ}$-type entanglement that cannot be captured by pairwise concurrences, yet vanishes identically on the genuinely tripartite-entangled $W$ state.
 
-Can $|\operatorname{Det}(T)|_v^{1/4}$ serve as the order-$3$ replacement for Proposition 3.1's nonzero minor $|\mu|_v$? Proposition 5.1 gives the exact answer: **yes on the diagonalizable rank-$2$ locus, and it collapses completely on the $W$-orbit.**
+Can $|\mathrm{Det}(T)|_v^{1/4}$ serve as the order-$3$ replacement for Proposition 3.1's nonzero minor $|\mu|_v$? Proposition 5.1 gives the exact answer: **yes on the diagonalizable rank-$2$ locus, and it collapses completely on the $W$-orbit.**
 
 **Proposition 5.1 (Hyperdeterminant Transport Bound, Diagonal AM–GM Theorem, and Singular-Locus Breakdown).** *Let $K$ be a totally imaginary number field with normalized local degree weights $n_v = [K_v : \mathbb Q_{v_0}]/[K : \mathbb Q]$ ($\sum_{v \mid \infty} n_v = 1$, matching [03-adelic-comparison-and-filtrations.md](03-adelic-comparison-and-filtrations.md), Eq. (1)), $Q = \{A, B, C\} \subset \mathbb R^2$ a triangle with half-perimeter $W(Q) > 0$, and $\lambda > 0$.*
 
-1. **(Unconditional universal transport lower bound.)** *For any place $v \in M_K$, any $T \in K_v^{2\times 2\times 2}$ with $\operatorname{Det}(T) \neq 0$, and any $g_1, g_2, g_3 \in \mathrm{GL}_2(K_v)$ satisfying $(g_1 \otimes g_2 \otimes g_3)T = \mathrm{GHZ}$,*
+1. **(Unconditional universal transport lower bound.)** *For any place $v \in M_K$, any $T \in K_v^{2\times 2\times 2}$ with $\mathrm{Det}(T) \neq 0$, and any $g_1, g_2, g_3 \in \mathrm{GL}_2(K_v)$ satisfying $(g_1 \otimes g_2 \otimes g_3)T = \mathrm{GHZ}$,*
    $$
-   \prod_{s=1}^3 \|g_s\|_v \ge |\operatorname{Det}(T)|_v^{-1/4}.
+   \prod_{s=1}^3 \|g_s\|_v \ge |\mathrm{Det}(T)|_v^{-1/4}.
    \tag{3}
    $$
-2. **(Exact order-$3$ Proposition 3.1 analogue on diagonalized rank-$2$ tensors, conditional on Theorem A.1(2).)** *For $D = a\,e_{000} + b\,e_{111}$ ($a, b \in K^\times$, so $\operatorname{Det}(D) = a^2 b^2 \in K^\times$) and $\alpha := \frac{\lambda}{2W(Q)+\lambda} \in (0, 1)$, the direct-sum and scaling axioms of Theorem A.1(2) uniquely determine*
+2. **(Exact order-$3$ Proposition 3.1 analogue on diagonalized rank-$2$ tensors, conditional on Theorem A.1(2).)** *For $D = a\,e_{000} + b\,e_{111}$ ($a, b \in K^\times$, so $\mathrm{Det}(D) = a^2 b^2 \in K^\times$) and $\alpha := \frac{\lambda}{2W(Q)+\lambda} \in (0, 1)$, the direct-sum and scaling axioms of Theorem A.1(2) uniquely determine*
    $$
    P_\infty(D) = \left(W(Q) + \frac{\lambda}{2}\right)\log\bigl(|a|_\infty^{2\alpha} + |b|_\infty^{2\alpha}\bigr), \qquad
    P_p(D) = W(Q)\log\bigl(|a|_p^{\lambda/W(Q)} + |b|_p^{\lambda/W(Q)}\bigr).
@@ -77,26 +77,26 @@ Can $|\operatorname{Det}(T)|_v^{1/4}$ serve as the order-$3$ replacement for Pro
    $$
    *Applying AM–GM to each two-term sum yields, at every place $v \in M_K$,*
    $$
-   P_\infty(D) \ge \left(W(Q) + \frac{\lambda}{2}\right)\log 2 + \frac{\lambda}{4}\log|\operatorname{Det}(D)|_\infty, \qquad
-   P_p(D) \ge W(Q)\log 2 + \frac{\lambda}{4}\log|\operatorname{Det}(D)|_p.
+   P_\infty(D) \ge \left(W(Q) + \frac{\lambda}{2}\right)\log 2 + \frac{\lambda}{4}\log|\mathrm{Det}(D)|_\infty, \qquad
+   P_p(D) \ge W(Q)\log 2 + \frac{\lambda}{4}\log|\mathrm{Det}(D)|_p.
    \tag{5}
    $$
-   *Summing (5) with weights $n_v$ and invoking the scalar product formula $\sum_{v \in M_K} n_v \log|\operatorname{Det}(D)|_v = 0$ reproduces Paper 03's global product inequality unconditionally on $D$:*
+   *Summing (5) with weights $n_v$ and invoking the scalar product formula $\sum_{v \in M_K} n_v \log|\mathrm{Det}(D)|_v = 0$ reproduces Paper 03's global product inequality unconditionally on $D$:*
    $$
    \sum_{v \in M_K} n_v\bigl(P_v(D) - W(Q)\log 2\bigr) \ge \frac{\lambda}{2}\log 2 > 0.
    \tag{6}
    $$
-3. **(Unconditional breakdown on the singular locus $\operatorname{Det}(T) = 0$.)** *On the entire $W$-state orbit $\mathrm{GL}_2(K)^{\times 3}\cdot W$, $\operatorname{Det}(T) = 0$, so $\log|\operatorname{Det}(T)|_v = -\infty$ at every place and neither (3) nor (5) yields a finite lower bound.*
+3. **(Unconditional breakdown on the singular locus $\mathrm{Det}(T) = 0$.)** *On the entire $W$-state orbit $\mathrm{GL}_2(K)^{\times 3}\cdot W$, $\mathrm{Det}(T) = 0$, so $\log|\mathrm{Det}(T)|_v = -\infty$ at every place and neither (3) nor (5) yields a finite lower bound.*
 
 *Proof.*
-- *(1)* At both Archimedean ($|\det g|_v = \sigma_1(g)\sigma_2(g) \le \sigma_1(g)^2 = \|g\|_v^2$) and non-Archimedean ($|\det g|_v = |g_{00}g_{11} - g_{01}g_{10}|_v \le \max_{i,j}|g_{ij}|_v^2 = \|g\|_v^2$) places, $|\det g_s|_v \le \|g_s\|_v^2$. Applying (2) to $(g_1\otimes g_2\otimes g_3)T = \mathrm{GHZ}$ gives $1 = |\operatorname{Det}(\mathrm{GHZ})|_v = |\operatorname{Det}(T)|_v \prod_{s=1}^3 |\det g_s|_v^2 \le |\operatorname{Det}(T)|_v \prod_{s=1}^3 \|g_s\|_v^4$. Taking fourth roots gives (3).
-- *(2)* Since $D = a\,e_{000} \oplus b\,e_{111}$ is a direct sum of two rank-$1$ tensors, Theorem A.1(2)'s scaling rule $P_v(c\,e_{000}) = \lambda\log|c|_v$ and direct-sum rule $\operatorname{soft}_{W(Q)+\lambda/2}$ ($v \mid \infty$) or $\operatorname{soft}_{W(Q)}$ ($v \nmid \infty$) immediately yield (4). By AM–GM, $u + w \ge 2\sqrt{uw}$; at $v \mid \infty$, $(W(Q)+\frac{\lambda}{2})\log(|a|_\infty^{2\alpha}+|b|_\infty^{2\alpha}) \ge (W(Q)+\frac{\lambda}{2})\log 2 + (W(Q)+\frac{\lambda}{2})\alpha\log|ab|_\infty = (W(Q)+\frac{\lambda}{2})\log 2 + \frac{\lambda}{4}\log|a^2 b^2|_\infty$, since $(W(Q)+\frac{\lambda}{2})\alpha = \frac{\lambda}{2}$ and $\operatorname{Det}(D) = a^2 b^2$. At $v \nmid \infty$, $W(Q)\log(|a|_p^{\lambda/W(Q)} + |b|_p^{\lambda/W(Q)}) \ge W(Q)\log 2 + \frac{\lambda}{2}\log|ab|_p = W(Q)\log 2 + \frac{\lambda}{4}\log|\operatorname{Det}(D)|_p$. Summing over $M_K$ with $\sum_{v \mid \infty} n_v = 1$ and $\sum_v n_v\log|\operatorname{Det}(D)|_v = 0$ yields (6).
-- *(3)* Direct evaluation of (1) gives $\operatorname{Det}(W) = 0$, hence $\operatorname{Det}((g_1\otimes g_2\otimes g_3)W) = 0$ by (2). $\square$
+- *(1)* At both Archimedean ($|\det g|_v = \sigma_1(g)\sigma_2(g) \le \sigma_1(g)^2 = \|g\|_v^2$) and non-Archimedean ($|\det g|_v = |g_{00}g_{11} - g_{01}g_{10}|_v \le \max_{i,j}|g_{ij}|_v^2 = \|g\|_v^2$) places, $|\det g_s|_v \le \|g_s\|_v^2$. Applying (2) to $(g_1\otimes g_2\otimes g_3)T = \mathrm{GHZ}$ gives $1 = |\mathrm{Det}(\mathrm{GHZ})|_v = |\mathrm{Det}(T)|_v \prod_{s=1}^3 |\det g_s|_v^2 \le |\mathrm{Det}(T)|_v \prod_{s=1}^3 \|g_s\|_v^4$. Taking fourth roots gives (3).
+- *(2)* Since $D = a\,e_{000} \oplus b\,e_{111}$ is a direct sum of two rank-$1$ tensors, Theorem A.1(2)'s scaling rule $P_v(c\,e_{000}) = \lambda\log|c|_v$ and direct-sum rule $\mathrm{soft}_{W(Q)+\lambda/2}$ ($v \mid \infty$) or $\mathrm{soft}_{W(Q)}$ ($v \nmid \infty$) immediately yield (4). By AM–GM, $u + w \ge 2\sqrt{uw}$; at $v \mid \infty$, $(W(Q)+\frac{\lambda}{2})\log(|a|_\infty^{2\alpha}+|b|_\infty^{2\alpha}) \ge (W(Q)+\frac{\lambda}{2})\log 2 + (W(Q)+\frac{\lambda}{2})\alpha\log|ab|_\infty = (W(Q)+\frac{\lambda}{2})\log 2 + \frac{\lambda}{4}\log|a^2 b^2|_\infty$, since $(W(Q)+\frac{\lambda}{2})\alpha = \frac{\lambda}{2}$ and $\mathrm{Det}(D) = a^2 b^2$. At $v \nmid \infty$, $W(Q)\log(|a|_p^{\lambda/W(Q)} + |b|_p^{\lambda/W(Q)}) \ge W(Q)\log 2 + \frac{\lambda}{2}\log|ab|_p = W(Q)\log 2 + \frac{\lambda}{4}\log|\mathrm{Det}(D)|_p$. Summing over $M_K$ with $\sum_{v \mid \infty} n_v = 1$ and $\sum_v n_v\log|\mathrm{Det}(D)|_v = 0$ yields (6).
+- *(3)* Direct evaluation of (1) gives $\mathrm{Det}(W) = 0$, hence $\mathrm{Det}((g_1\otimes g_2\otimes g_3)W) = 0$ by (2). $\square$
 
 Numerical check from [scripts/hyperdet_sandwich.py](scripts/hyperdet_sandwich.py) at equilateral $L = 1$ ($W(Q) = 3/2$), $\lambda = 1$ ($\alpha = 1/4$):
-- $D = e_{000} + 5\,e_{111}$ ($\operatorname{Det} = 25$): $P_\infty(D) = 2.3487 \ge 2.1910$ (hyperdet AM–GM bound);
-- $D = e_{000} + 125\,e_{111}$ ($\operatorname{Det} = 15625$): $P_\infty(D) = 4.9996 \ge 3.8005$;
-- $D = 2\,e_{000} + 27\,e_{111}$ ($\operatorname{Det} = 2916$): $P_\infty(D) = 3.7773 \ge 3.3808$.
+- $D = e_{000} + 5\,e_{111}$ ($\mathrm{Det} = 25$): $P_\infty(D) = 2.3487 \ge 2.1910$ (hyperdet AM–GM bound);
+- $D = e_{000} + 125\,e_{111}$ ($\mathrm{Det} = 15625$): $P_\infty(D) = 4.9996 \ge 3.8005$;
+- $D = 2\,e_{000} + 27\,e_{111}$ ($\mathrm{Det} = 2916$): $P_\infty(D) = 3.7773 \ge 3.3808$.
 
 ---
 
@@ -137,25 +137,25 @@ $$
 Direct evaluation of (2) yields $\det A_1 = p^{-m}$, $\det A_2 = \det A_3 = -p^m$, $\det B_1 = p^m$, $\det B_2 = \det B_3 = -p^m$, hence exact Cayley hyperdeterminants
 
 $$
-\operatorname{Det}(T_{p,m}) = p^{2m}, \qquad \operatorname{Det}(S_{p,m}) = p^{6m},
+\mathrm{Det}(T_{p,m}) = p^{2m}, \qquad \mathrm{Det}(S_{p,m}) = p^{6m},
 \tag{10}
 $$
 
-and exact $p$-adic operator-norm products $\prod_{s=1}^3 \|A_s^{-1}\|_p = 1 \cdot p^m \cdot p^m = p^{2m}$ and $\prod_{s=1}^3 \|B_s^{-1}\|_p = p^m \cdot p^m \cdot p^m = p^{3m}$ (strictly exceeding Proposition 5.1's universal lower bounds $|\operatorname{Det}(T_{p,m})|_p^{-1/4} = p^{m/2}$ and $|\operatorname{Det}(S_{p,m})|_p^{-1/4} = p^{3m/2}$).
+and exact $p$-adic operator-norm products $\prod_{s=1}^3 \|A_s^{-1}\|_p = 1 \cdot p^m \cdot p^m = p^{2m}$ and $\prod_{s=1}^3 \|B_s^{-1}\|_p = p^m \cdot p^m \cdot p^m = p^{3m}$ (strictly exceeding Proposition 5.1's universal lower bounds $|\mathrm{Det}(T_{p,m})|_p^{-1/4} = p^{m/2}$ and $|\mathrm{Det}(S_{p,m})|_p^{-1/4} = p^{3m/2}$).
 
 > [!note] Remark 5.2 — $p$-adic integral orbits $\mathrm{GL}_2(\mathbb Z_p)^{\times 3}$ vs. rational orbits $\mathrm{GL}_2(\mathbb Q)^{\times 3}$
 > At every prime $\ell \neq p$, the integer $p^m$ is a **unit** in $\mathbb Z_\ell$ ($|p^m|_\ell = 1$), so every matrix $A_s, A_s^{-1}, B_s, B_s^{-1}$ in (8)–(9) belongs to $\mathrm{GL}_2(\mathbb Z_\ell)$ with ultrametric operator norm $\|A_s\|_\ell = \|A_s^{-1}\|_\ell = \|B_s\|_\ell = \|B_s^{-1}\|_\ell = 1$!
-> Consequently, $T_{p,m}$ and $S_{p,m}$ are **$\ell$-adically indistinguishable from $\mathrm{GHZ}$** at every prime $\ell \neq p$: contraction monotonicity in both directions forces $P_\ell(T_{p,m}) = P_\ell(S_{p,m}) = P_\ell(\mathrm{GHZ}) = W(Q)\log 2$, and since $F_\ell(T_{p,m}) = F_\ell(S_{p,m}) = 1$, their local comparison loss $\operatorname{gap}_\ell$ vanishes identically for all $\ell \neq p$.
+> Consequently, $T_{p,m}$ and $S_{p,m}$ are **$\ell$-adically indistinguishable from $\mathrm{GHZ}$** at every prime $\ell \neq p$: contraction monotonicity in both directions forces $P_\ell(T_{p,m}) = P_\ell(S_{p,m}) = P_\ell(\mathrm{GHZ}) = W(Q)\log 2$, and since $F_\ell(T_{p,m}) = F_\ell(S_{p,m}) = 1$, their local comparison loss $\mathrm{gap}_\ell$ vanishes identically for all $\ell \neq p$.
 > At the single bad prime $v = p$, however, $A_1, A_2^{-1}, A_3^{-1}$ contain denominators $p^{-m}$, so $T_{p,m}$ and $\mathrm{GHZ}$ lie in *different* $\mathrm{GL}_2(\mathbb Z_p)^{\times 3}$ integral orbits even though they share the same $\mathrm{GL}_2(\mathbb Q)^{\times 3}$ rational orbit. This isolates the entire adelic budget (Eq. (12) of [03-adelic-comparison-and-filtrations.md](03-adelic-comparison-and-filtrations.md)) onto the two places $\{p, \infty\}$.
 
 **Proposition 5.2 (Conditional Axiomatic Sandwich for $(T_{p,m}, S_{p,m})$ under Paper 03 Theorem A.1).** *Place $T_{p,m}$ and $S_{p,m}$ on a Euclidean triangle $Q = \{A, B, C\}$ with half-perimeter $W(Q)$ and longest edge $d_{\max} := \max(d_{AB}, d_{BC}, d_{CA})$, and fix $\lambda > 0$. For every functional pair $(H, P_v)$ in the support of Paper 03 Theorem A.1 (working over a totally imaginary field $K$ in which $p$ is inert or averaging over $v \mid p$ and $v \mid \infty$):*
 
-1. **(Global price and vanishing off-$p$ losses.)** *Unconditionally, both tensors satisfy $A_s, B_s \in \mathrm{GL}_2(\mathbb Z_\ell)$ at every prime $\ell \neq p$ (with exact $\operatorname{Det}$ in (10) and heights in (12)). Conditionally on Paper 03 Theorem A.1(1)–(2), local linear invertibility over $\mathbb Q$ and unimodularity at $\ell \neq p$ force*
+1. **(Global price and vanishing off-$p$ losses.)** *Unconditionally, both tensors satisfy $A_s, B_s \in \mathrm{GL}_2(\mathbb Z_\ell)$ at every prime $\ell \neq p$ (with exact $\mathrm{Det}$ in (10) and heights in (12)). Conditionally on Paper 03 Theorem A.1(1)–(2), local linear invertibility over $\mathbb Q$ and unimodularity at $\ell \neq p$ force*
    $$
-   H(T_{p,m}) = H(S_{p,m}) = W(Q)\log 2, \qquad \operatorname{gap}_\ell(T_{p,m}) = \operatorname{gap}_\ell(S_{p,m}) = 0 \quad (\forall\,\ell \neq p).
+   H(T_{p,m}) = H(S_{p,m}) = W(Q)\log 2, \qquad \mathrm{gap}_\ell(T_{p,m}) = \mathrm{gap}_\ell(S_{p,m}) = 0 \quad (\forall\,\ell \neq p).
    \tag{11}
    $$
-   *Hence the global height budget inequality reduces to two terms: $\operatorname{gap}_p + \operatorname{gap}_\infty \le \lambda h_F$, where (unconditionally)*
+   *Hence the global height budget inequality reduces to two terms: $\mathrm{gap}_p + \mathrm{gap}_\infty \le \lambda h_F$, where (unconditionally)*
    $$
    h_F(T_{p,m}) = \frac{1}{2}\log\bigl(3 + 3p^{2m} + p^{4m}\bigr) = 2m\log p + O(p^{-2m}), \qquad
    h_F(S_{p,m}) = \frac{1}{2}\log\bigl(1 + 3p^{2m} + 3p^{4m}\bigr) = 2m\log p + \frac{1}{2}\log 3 + O(p^{-2m}).
@@ -170,34 +170,34 @@ and exact $p$-adic operator-norm products $\prod_{s=1}^3 \|A_s^{-1}\|_p = 1 \cdo
    *and as $m \to \infty$, continuity of $\exp P_v$ forces the exact limits*
    $$
    \lim_{m\to\infty}\bigl(P_\infty(T_{p,m}) - 2\lambda m\log p\bigr) = 0, \quad
-   \lim_{m\to\infty} \operatorname{gap}_\infty(T_{p,m}) = W(Q)\log 2, \quad
+   \lim_{m\to\infty} \mathrm{gap}_\infty(T_{p,m}) = W(Q)\log 2, \quad
    \lim_{m\to\infty} P_p(T_{p,m}) = P_p(W) \in \bigl[d_{\max}\log 2,\; H(W)\bigr].
    \tag{14}
    $$
 3. **(Exact mirror swap for $S_{p,m}$.)** *As $m \to \infty$, continuity of $\exp P_v$ (Theorem A.1(2)) forces $S_{p,m}$ to exchange the Archimedean and $p$-adic behaviors of $T_{p,m}$:*
    $$
    \lim_{m\to\infty} P_p(S_{p,m}) = 0, \quad
-   \lim_{m\to\infty} \operatorname{gap}_p(S_{p,m}) = W(Q)\log 2, \quad
+   \lim_{m\to\infty} \mathrm{gap}_p(S_{p,m}) = W(Q)\log 2, \quad
    \lim_{m\to\infty}\bigl(P_\infty(S_{p,m}) - 2\lambda m\log p\bigr) = P_\infty(W) \in \left[\left(d_{\max} + \frac{\lambda}{2}\right)\log 2,\; H(W) + \frac{\lambda}{2}\log 3\right].
    \tag{15}
    $$
 
 *Proof.*
-- *(1)* Local linear invertibility over $\mathbb Q$ forces $H(T_{p,m}) = H(S_{p,m}) = H(\mathrm{GHZ}) = W(Q)\log 2$. Unimodularity at $\ell \neq p$ (Remark 5.2) gives $P_\ell = W(Q)\log 2$ and $F_\ell = 1$, hence $\operatorname{gap}_\ell = 0$. Since both tensors are primitive over $\mathbb Z$ ($F_p = 1$), $h_F = \log\|T\|_F$ yields (12).
-- *(2)* At $v \mid \infty$, applying the norm-$1$ linear functional $(0, 1)^{\otimes 3}$ extracts the scalar corner entry $p^{2m}$, so contraction monotonicity and scaling give $P_\infty(T_{p,m}) \ge P_\infty(p^{2m}) = 2\lambda m\log p$; the upper bound is Theorem A.1(3). Rescaling by $p^{-2m}$ gives $p^{-2m} T_{p,m} = e_{111} + p^{-m}\bar W + p^{-2m} W \to e_{111}$ in $\mathbb C^{2\times 2\times 2}$, so continuity of $\exp P_\infty$ yields $P_\infty(T_{p,m}) - 2\lambda m\log p = P_\infty(p^{-2m}T_{p,m}) \to P_\infty(e_{111}) = 0$, hence $\operatorname{gap}_\infty(T_{p,m}) = W(Q)\log 2 + \lambda(h_F(T_{p,m}) - 2m\log p) - P_\infty(p^{-2m}T_{p,m}) \to W(Q)\log 2$.
+- *(1)* Local linear invertibility over $\mathbb Q$ forces $H(T_{p,m}) = H(S_{p,m}) = H(\mathrm{GHZ}) = W(Q)\log 2$. Unimodularity at $\ell \neq p$ (Remark 5.2) gives $P_\ell = W(Q)\log 2$ and $F_\ell = 1$, hence $\mathrm{gap}_\ell = 0$. Since both tensors are primitive over $\mathbb Z$ ($F_p = 1$), $h_F = \log\|T\|_F$ yields (12).
+- *(2)* At $v \mid \infty$, applying the norm-$1$ linear functional $(0, 1)^{\otimes 3}$ extracts the scalar corner entry $p^{2m}$, so contraction monotonicity and scaling give $P_\infty(T_{p,m}) \ge P_\infty(p^{2m}) = 2\lambda m\log p$; the upper bound is Theorem A.1(3). Rescaling by $p^{-2m}$ gives $p^{-2m} T_{p,m} = e_{111} + p^{-m}\bar W + p^{-2m} W \to e_{111}$ in $\mathbb C^{2\times 2\times 2}$, so continuity of $\exp P_\infty$ yields $P_\infty(T_{p,m}) - 2\lambda m\log p = P_\infty(p^{-2m}T_{p,m}) \to P_\infty(e_{111}) = 0$, hence $\mathrm{gap}_\infty(T_{p,m}) = W(Q)\log 2 + \lambda(h_F(T_{p,m}) - 2m\log p) - P_\infty(p^{-2m}T_{p,m}) \to W(Q)\log 2$.
   At $v \mid p$, contracting the leg opposite $d_{\max}$ (say $C$, without loss of generality by symmetry of $T_{p,m}$) with the norm-$1$ covector $(1, 0)$ produces the $2\times 2$ matrix slice
   $$
   (T_{p,m})_{::0} = \begin{pmatrix} 0 & 1 \\ 1 & p^m \end{pmatrix} \in \mathrm{GL}_2(\mathbb Z_p) \qquad (\det = -1).
   \tag{16}
   $$
   Because $(T_{p,m})_{::0}$ is unimodular over $\mathbb Z_p$, it is $\mathrm{GL}_2(\mathbb Z_p)^{\times 2}$-equivalent to $I_2$, so Proposition 3.1 gives $P_p((T_{p,m})_{::0}) = d_{\max}\log 2$, proving the $m$-independent uniform lower bound $P_p(T_{p,m}) \ge d_{\max}\log 2$! Since $F_p(T_{p,m}) = 1$, Theorem A.1(3) gives $P_p(T_{p,m}) \le W(Q)\log 2$. As $m \to \infty$, $T_{p,m} \to W$ in $\mathbb Q_p^{2\times 2\times 2}$, so continuity of $\exp P_p$ yields $P_p(T_{p,m}) \to P_p(W) \le H(W) + \lambda\log F_p(W) = H(W)$.
-- *(3)* In $\mathbb Q_p^{2\times 2\times 2}$, $S_{p,m} = e_{111} + p^m\bar W + p^{2m}W \to e_{111}$, so $P_p(S_{p,m}) \to P_p(e_{111}) = 0$ and $\operatorname{gap}_p(S_{p,m}) \to W(Q)\log 2$. At $v \mid \infty$, $p^{-2m}S_{p,m} = W + p^{-m}\bar W + p^{-2m}e_{111} \to W$, so $P_\infty(S_{p,m}) - 2\lambda m\log p \to P_\infty(W)$. Applying the norm-$1$ covector $(1, 0)$ to the leg opposite $d_{\max}$ of $W$ produces the swap matrix $\bigl(\begin{smallmatrix}0 & 1\\ 1 & 0\end{smallmatrix}\bigr)$, which is unitarily equivalent to $I_2$, forcing $P_\infty(W) \ge P_\infty(I_2) = (d_{\max} + \frac{\lambda}{2})\log 2$; the upper bound is $H(W) + \lambda\log F_\infty(W) = H(W) + \frac{\lambda}{2}\log 3$. $\square$
+- *(3)* In $\mathbb Q_p^{2\times 2\times 2}$, $S_{p,m} = e_{111} + p^m\bar W + p^{2m}W \to e_{111}$, so $P_p(S_{p,m}) \to P_p(e_{111}) = 0$ and $\mathrm{gap}_p(S_{p,m}) \to W(Q)\log 2$. At $v \mid \infty$, $p^{-2m}S_{p,m} = W + p^{-m}\bar W + p^{-2m}e_{111} \to W$, so $P_\infty(S_{p,m}) - 2\lambda m\log p \to P_\infty(W)$. Applying the norm-$1$ covector $(1, 0)$ to the leg opposite $d_{\max}$ of $W$ produces the swap matrix $\bigl(\begin{smallmatrix}0 & 1\\ 1 & 0\end{smallmatrix}\bigr)$, which is unitarily equivalent to $I_2$, forcing $P_\infty(W) \ge P_\infty(I_2) = (d_{\max} + \frac{\lambda}{2})\log 2$; the upper bound is $H(W) + \lambda\log F_\infty(W) = H(W) + \frac{\lambda}{2}\log 3$. $\square$
 
 ### 2.1 Verified numerical sandwich & height-budget scaling (`hyperdet_sandwich.py`)
 
 Evaluating Proposition 5.2 on the equilateral triangle of side $L = 1$ ($W(Q) = 3/2$, $d_{\max} = 1$, $W(Q)\log 2 \approx 1.03972$) at $\lambda = 1$:
 
-| Family | $(p, m)$ | $v_p(\operatorname{Det})$ | $h_F$ | $P_\infty$ sandwich (corner LB / Thm. A.1 UB) | $P_p$ sandwich (slice LB / UB) | $\prod_s \lVert A_s^{-1}\rVert_p$ |
+| Family | $(p, m)$ | $v_p(\mathrm{Det})$ | $h_F$ | $P_\infty$ sandwich (corner LB / Thm. A.1 UB) | $P_p$ sandwich (slice LB / UB) | $\prod_s \lVert A_s^{-1}\rVert_p$ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | $T_{p,m}$ | $(2, 1)$ | $2$ | $1.7170$ | $[1.3863,\; 2.7567]$ | $[0.6931,\; 1.0397]$ | $4$ |
 | $T_{p,m}$ | $(2, 3)$ | $6$ | $4.1821$ | $[4.1589,\; 5.2219]$ | $[0.6931,\; 1.0397]$ | $64$ |
@@ -206,9 +206,9 @@ Evaluating Proposition 5.2 on the equilateral triangle of side $L = 1$ ($W(Q) = 
 | $T_{p,m}$ | $(5, 2)$ | $4$ | $6.4401$ | $[6.4378,\; 7.4799]$ | $[0.6931,\; 1.0397]$ | $625$ |
 | $T_{p,m}$ | $(5, 4)$ | $8$ | $12.8755$ | $[12.8755,\; 13.9152]$ | $[0.6931,\; 1.0397]$ | $390625$ |
 
-And for the mirror family $S_{p,m}$ at $L = 1, \lambda = 1$ (where $\lim_{m\to\infty}\operatorname{gap}_p(S_{p,m}) = 1.0397$ and $\lim_{m\to\infty}(P_\infty(S_{p,m}) - 2m\log p) = P_\infty(W) \in [1.0397,\; 1.5890]$):
+And for the mirror family $S_{p,m}$ at $L = 1, \lambda = 1$ (where $\lim_{m\to\infty}\mathrm{gap}_p(S_{p,m}) = 1.0397$ and $\lim_{m\to\infty}(P_\infty(S_{p,m}) - 2m\log p) = P_\infty(W) \in [1.0397,\; 1.5890]$):
 
-| Family | $(p, m)$ | $v_p(\operatorname{Det})$ | $h_F(S_{p,m})$ | $h_F / \bigl(v_p(\operatorname{Det})\log p\bigr)$ | Asymptotic $P_\infty(S_{p,m}) - 2\lambda m\log p$ |
+| Family | $(p, m)$ | $v_p(\mathrm{Det})$ | $h_F(S_{p,m})$ | $h_F / \bigl(v_p(\mathrm{Det})\log p\bigr)$ | Asymptotic $P_\infty(S_{p,m}) - 2\lambda m\log p$ |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | $S_{p,m}$ | $(2, 1)$ | $6$ | $2.0554$ | $0.494$ | $\to P_\infty(W) \in [1.0397,\; 1.5890]$ |
 | $S_{p,m}$ | $(2, 4)$ | $24$ | $6.0964$ | $0.366 \to 1/3$ | $\to P_\infty(W) \in [1.0397,\; 1.5890]$ |
@@ -217,7 +217,7 @@ And for the mirror family $S_{p,m}$ at $L = 1, \lambda = 1$ (where $\lim_{m\to\i
 
 Two structural lessons emerge immediately from these tables:
 1. **Why naive operator-norm transport fails at $v = p$:** Pulling $\mathrm{GHZ} = (A_1^{-1}\otimes A_2^{-1}\otimes A_3^{-1}) T_{p,m}$ back via Theorem A.1(4) gives $P_p(T_{p,m}) \ge W(Q)\log 2 - 2\lambda m\log p \to -\infty$, completely missing the true $m$-independent plateau $P_p(T_{p,m}) \in [0.6931,\; 1.0397]$ detected by the unimodular slice (16).
-2. **Height budget vs. hyperdeterminant slope:** For $T_{p,m}$, $h_F \sim 2m\log p = v_p(\operatorname{Det})\log p$, while for $S_{p,m}$, $h_F \sim 2m\log p = \frac{1}{3}v_p(\operatorname{Det})\log p$. Yet in **both** families the total comparison deficit $\operatorname{gap}_p + \operatorname{gap}_\infty$ remains $O(1)$ (capped by $2W(Q)\log 2$), rather than growing linearly with $m$. The reason is geometric: degenerating $\mathrm{GHZ}$ into $W$ (or $e_{111}$) can erase at most $W(Q)\log 2$ of global geometric structure per place, whereas the growing height $2\lambda m\log p$ is absorbed almost entirely by the leading scalar entry $p^{2m}$ in $P_\infty$.
+2. **Height budget vs. hyperdeterminant slope:** For $T_{p,m}$, $h_F \sim 2m\log p = v_p(\mathrm{Det})\log p$, while for $S_{p,m}$, $h_F \sim 2m\log p = \frac{1}{3}v_p(\mathrm{Det})\log p$. Yet in **both** families the total comparison deficit $\mathrm{gap}_p + \mathrm{gap}_\infty$ remains $O(1)$ (capped by $2W(Q)\log 2$), rather than growing linearly with $m$. The reason is geometric: degenerating $\mathrm{GHZ}$ into $W$ (or $e_{111}$) can erase at most $W(Q)\log 2$ of global geometric structure per place, whereas the growing height $2\lambda m\log p$ is absorbed almost entirely by the leading scalar entry $p^{2m}$ in $P_\infty$.
 
 ---
 
@@ -242,11 +242,11 @@ H_{\mathrm{CVZ}}(T) := W(Q)\log F^{\hat\theta}(T).
 \tag{18}
 $$
 
-**Proposition 5.3 (Unconditional Compliance of $H_{\mathrm{CVZ}}$ on $3$-Site Complex Tensors).** *On every Euclidean triangle $Q = \{A, B, C\}$, the functional $H_{\mathrm{CVZ}}(T) = W(Q)\log F^{\hat\theta}(T)$ satisfies every global geometric axiom of Paper 03 Theorem A.1(1)—scalar invariance, $1$-homogeneity under positive dilation of $Q$, $\otimes$-additivity, restriction monotonicity, exact values on all shared-label tensors $D_I(q)$, and the direct-sum rule $H_{\mathrm{CVZ}}(T_1 \oplus T_2) = \operatorname{soft}_{W(Q)}(H_{\mathrm{CVZ}}(T_1), H_{\mathrm{CVZ}}(T_2))$—together with the exact leg-movement Lipschitz bound: moving a $q$-dimensional leg by distance $\delta$ changes $H_{\mathrm{CVZ}}(T)$ by at most $\delta\log q$.*
+**Proposition 5.3 (Unconditional Compliance of $H_{\mathrm{CVZ}}$ on $3$-Site Complex Tensors).** *On every Euclidean triangle $Q = \{A, B, C\}$, the functional $H_{\mathrm{CVZ}}(T) = W(Q)\log F^{\hat\theta}(T)$ satisfies every global geometric axiom of Paper 03 Theorem A.1(1)—scalar invariance, $1$-homogeneity under positive dilation of $Q$, $\otimes$-additivity, restriction monotonicity, exact values on all shared-label tensors $D_I(q)$, and the direct-sum rule $H_{\mathrm{CVZ}}(T_1 \oplus T_2) = \mathrm{soft}_{W(Q)}(H_{\mathrm{CVZ}}(T_1), H_{\mathrm{CVZ}}(T_2))$—together with the exact leg-movement Lipschitz bound: moving a $q$-dimensional leg by distance $\delta$ changes $H_{\mathrm{CVZ}}(T)$ by at most $\delta\log q$.*
 
 *Proof.* Because $F^{\hat\theta}$ is a point of Strassen's asymptotic spectrum over $\mathbb C$, it is scale-invariant, restriction-monotone, $\otimes$-multiplicative, and $\oplus$-additive. Taking $W(Q)\log(\cdot)$ gives $\otimes$-additivity, restriction monotonicity, $1$-homogeneity (since $W(tQ) = tW(Q)$ leaves $\hat\theta$ fixed), and
 $$
-H_{\mathrm{CVZ}}(T_1 \oplus T_2) = W(Q)\log\bigl(F^{\hat\theta}(T_1) + F^{\hat\theta}(T_2)\bigr) = \operatorname{soft}_{W(Q)}\!\bigl(H_{\mathrm{CVZ}}(T_1), H_{\mathrm{CVZ}}(T_2)\bigr).
+H_{\mathrm{CVZ}}(T_1 \oplus T_2) = W(Q)\log\bigl(F^{\hat\theta}(T_1) + F^{\hat\theta}(T_2)\bigr) = \mathrm{soft}_{W(Q)}\!\bigl(H_{\mathrm{CVZ}}(T_1), H_{\mathrm{CVZ}}(T_2)\bigr).
 \tag{19}
 $$
 On pairwise EPR tensors, $W(Q)\log F^{\hat\theta}(E_{uv}(q)) = (\theta_u + \theta_v)\log q = d_{uv}\log q$, and on $\mathrm{GHZ}_q$, $W(Q)\log F^{\hat\theta}(\mathrm{GHZ}_q) = W(Q)\log q$. Finally, for any pure $3$-party state $|\psi\rangle_{ABC}$ with $\dim V_A = q$, let $H_s := H(\rho_s(\psi))$. Moving leg $A$ by distance $\delta$ keeps $d_{BC}$ fixed (with $\theta_s \ge 0$ preserved everywhere by the Euclidean triangle inequality, extending continuously to collinear limits) and changes $d_{AB}, d_{CA}$ by $|\Delta d_{AB}|, |\Delta d_{CA}| \le \delta$. Expanding $\Delta\sum_s \theta_s H_s$ in terms of $\Delta d_{AB}$ and $\Delta d_{CA}$ gives
@@ -307,22 +307,22 @@ $$
 $$
 - **What passes (unconditionally):** Scalar scaling, $\otimes$-additivity, exact normalization on $\mathrm{GHZ}_q$ and $E_{uv}(q)$, **and unconditional single-site contraction monotonicity** $\|L_k\|_\infty \le 1$—because every single-site contraction leaves every flattening singular value $\sigma_j(T_{(s)})$ non-increasing!
 - **Two exact failures:**
-  1. *Strict violation of $\operatorname{soft}_{W(Q)+\lambda/2}$ on direct sums:* Setting $X_{i,s} := \sum_j \sigma_j((T_i)_{(s)})^{2\alpha}$, we have
+  1. *Strict violation of $\mathrm{soft}_{W(Q)+\lambda/2}$ on direct sums:* Setting $X_{i,s} := \sum_j \sigma_j((T_i)_{(s)})^{2\alpha}$, we have
      $$
      \exp\!\left(\frac{\widetilde P_{\mathrm{marg},\alpha}(T_1 \oplus T_2)}{W(Q)+\lambda/2}\right)
      = \prod_{s=1}^3 (X_{1,s} + X_{2,s})^{\hat\theta_s}
      \ge \prod_{s=1}^3 X_{1,s}^{\hat\theta_s} + \prod_{s=1}^3 X_{2,s}^{\hat\theta_s}
-     = \exp\!\left(\frac{\operatorname{soft}_{W(Q)+\lambda/2}(\widetilde P(T_1), \widetilde P(T_2))}{W(Q)+\lambda/2}\right),
+     = \exp\!\left(\frac{\mathrm{soft}_{W(Q)+\lambda/2}(\widetilde P(T_1), \widetilde P(T_2))}{W(Q)+\lambda/2}\right),
      \tag{25}
      $$
-     by concavity of the weighted geometric mean, with **strict inequality** whenever $(X_{1,1}, X_{1,2}, X_{1,3})$ and $(X_{2,1}, X_{2,2}, X_{2,3})$ are not proportional! On the equilateral triangle ($L = 1, \lambda = 1, \alpha = 1/4$), $\widetilde P_{\mathrm{marg},\alpha}$ is accidentally exact on symmetric $\mathrm{GHZ} \oplus W$ (discrepancy $0$), yet strictly exceeds $\operatorname{soft}_{W+\lambda/2}$ on $E_{AB}(2) \oplus E_{BC}(2)$ by $+0.044544$ and on $\mathrm{GHZ} \oplus W_{(1,1,2)}$ by $+0.000098$.
+     by concavity of the weighted geometric mean, with **strict inequality** whenever $(X_{1,1}, X_{1,2}, X_{1,3})$ and $(X_{2,1}, X_{2,2}, X_{2,3})$ are not proportional! On the equilateral triangle ($L = 1, \lambda = 1, \alpha = 1/4$), $\widetilde P_{\mathrm{marg},\alpha}$ is accidentally exact on symmetric $\mathrm{GHZ} \oplus W$ (discrepancy $0$), yet strictly exceeds $\mathrm{soft}_{W+\lambda/2}$ on $E_{AB}(2) \oplus E_{BC}(2)$ by $+0.044544$ and on $\mathrm{GHZ} \oplus W_{(1,1,2)}$ by $+0.000098$.
   2. *Violation of Theorem A.1(3) against $H_{\mathrm{CVZ}}$ on $W$:* Because $S_\alpha(2/3, 1/3) > S_1(2/3, 1/3) = h_2(1/3)$ for every $\alpha \in (0, 1)$, on the equilateral triangle $\widetilde P_{\mathrm{marg},\alpha}(W)$ strictly exceeds $H_{\mathrm{CVZ}}(W) + \lambda\log F_\infty(W)$ by $W(Q)(S_\alpha(2/3,1/3) - h_2(1/3)) = +0.063001$ (at $L = \lambda = 1$).
 
 #### Candidate B: Polytope-optimized Rényi-$\alpha$
-Defining $\widetilde P_{\mathrm{poly},\alpha}(T) := \lambda\log F_\infty(T) + W(Q)\sup_{p \in \Delta(T)} \sum_{s=1}^3 \hat\theta_s S_\alpha(p_s)$ fails already on $2\times 2$ matrices: for $M_\varepsilon = \operatorname{diag}(1, \varepsilon)$ ($\varepsilon > 0$), $\mathrm{GL}_2^{\times 2}$-invariance of $\Delta(M_\varepsilon)$ fixes the supremum at $\log 2$, so $\widetilde P_{\mathrm{poly},\alpha}(M_\varepsilon) \to d\log 2 > 0 = \widetilde P_{\mathrm{poly},\alpha}(M_0)$ as $\varepsilon \to 0^+$ (at $d=\lambda=1, \varepsilon=10^{-6}$: $0.693147$ vs. Proposition 3.1's exact $0.000150$), violating continuity of $\exp P_\infty$ and contraction monotonicity.
+Defining $\widetilde P_{\mathrm{poly},\alpha}(T) := \lambda\log F_\infty(T) + W(Q)\sup_{p \in \Delta(T)} \sum_{s=1}^3 \hat\theta_s S_\alpha(p_s)$ fails already on $2\times 2$ matrices: for $M_\varepsilon = \mathrm{diag}(1, \varepsilon)$ ($\varepsilon > 0$), $\mathrm{GL}_2^{\times 2}$-invariance of $\Delta(M_\varepsilon)$ fixes the supremum at $\log 2$, so $\widetilde P_{\mathrm{poly},\alpha}(M_\varepsilon) \to d\log 2 > 0 = \widetilde P_{\mathrm{poly},\alpha}(M_0)$ as $\varepsilon \to 0^+$ (at $d=\lambda=1, \varepsilon=10^{-6}$: $0.693147$ vs. Proposition 3.1's exact $0.000150$), violating continuity of $\exp P_\infty$ and contraction monotonicity.
 
 #### Candidate C: Vrana's Schur–Weyl Rényi-$\alpha$ quantum functional
-To restore both exact $\operatorname{soft}_{W(Q)+\lambda/2}$ additivity and continuity without losing contraction monotonicity, one must regularize over Schur–Weyl isotypic projections $P_{\boldsymbol\mu} = P_{\mu^{(1)}} \otimes P_{\mu^{(2)}} \otimes P_{\mu^{(3)}}$ on $T^{\otimes n}$ (Vrana 2023, *Comm. Math. Phys.* 402):
+To restore both exact $\mathrm{soft}_{W(Q)+\lambda/2}$ additivity and continuity without losing contraction monotonicity, one must regularize over Schur–Weyl isotypic projections $P_{\boldsymbol\mu} = P_{\mu^{(1)}} \otimes P_{\mu^{(2)}} \otimes P_{\mu^{(3)}}$ on $T^{\otimes n}$ (Vrana 2023, *Comm. Math. Phys.* 402):
 
 $$
 P^{\mathrm{Vrana}}_{\infty,\lambda}(T) := \left(W(Q) + \frac{\lambda}{2}\right)\lim_{n\to\infty}\frac{1}{n}\log \sum_{\boldsymbol\mu \vdash n} \|P_{\boldsymbol\mu} T^{\otimes n}\|_F^{2\alpha} \prod_{s=1}^3 \bigl(\dim[\mu^{(s)}]\bigr)^{\hat\theta_s(1-\alpha)}, \qquad \alpha = \frac{\lambda}{2W(Q)+\lambda}.
@@ -330,20 +330,20 @@ P^{\mathrm{Vrana}}_{\infty,\lambda}(T) := \left(W(Q) + \frac{\lambda}{2}\right)\
 $$
 
 Look at how every single Paper 03 Archimedean axiom clicks into place on a triangle $Q$:
-1. **Exact temperature match on $\oplus$:** In $(T_1 \oplus T_2)^{\otimes n} = \bigoplus_{k=0}^n \binom{n}{k} T_1^{\otimes k}\otimes T_2^{\otimes (n-k)}$, the squared norm picks up $\binom{n}{k}^\alpha$ while the symmetric-group dimension $\prod_s \dim[\mu^{(s)}]^{\hat\theta_s(1-\alpha)}$ picks up $\binom{n}{k}^{1-\alpha}$; their product is **exactly** $\binom{n}{k}^1$, so $\exp\bigl(P^{\mathrm{Vrana}}_{\infty,\lambda}/(W+\lambda/2)\bigr)$ is additive under $\oplus$, yielding $P^{\mathrm{Vrana}}_{\infty,\lambda}(T_1 \oplus T_2) = \operatorname{soft}_{W(Q)+\lambda/2}(P^{\mathrm{Vrana}}_{\infty,\lambda}(T_1), P^{\mathrm{Vrana}}_{\infty,\lambda}(T_2))$.
+1. **Exact temperature match on $\oplus$:** In $(T_1 \oplus T_2)^{\otimes n} = \bigoplus_{k=0}^n \binom{n}{k} T_1^{\otimes k}\otimes T_2^{\otimes (n-k)}$, the squared norm picks up $\binom{n}{k}^\alpha$ while the symmetric-group dimension $\prod_s \dim[\mu^{(s)}]^{\hat\theta_s(1-\alpha)}$ picks up $\binom{n}{k}^{1-\alpha}$; their product is **exactly** $\binom{n}{k}^1$, so $\exp\bigl(P^{\mathrm{Vrana}}_{\infty,\lambda}/(W+\lambda/2)\bigr)$ is additive under $\oplus$, yielding $P^{\mathrm{Vrana}}_{\infty,\lambda}(T_1 \oplus T_2) = \mathrm{soft}_{W(Q)+\lambda/2}(P^{\mathrm{Vrana}}_{\infty,\lambda}(T_1), P^{\mathrm{Vrana}}_{\infty,\lambda}(T_2))$.
 2. **Unconditional contraction monotonicity:** Every local map $L_s^{\otimes n}$ commutes with $S_n$ (hence with $P_{\mu^{(s)}}$) and has $\|L_s^{\otimes n}\|_\infty \le 1$, decreasing $\|P_{\boldsymbol\mu} T^{\otimes n}\|_F$ term by term.
 3. **Keyl–Werner large-deviation form & exact local upper bound:** Writing $I_T(\bar{\boldsymbol\mu}) := -\lim_{n\to\infty}\frac{1}{n}\log\|P_{n\bar{\boldsymbol\mu}}(T/\|T\|_F)^{\otimes n}\|_F^2 \ge 0$ (finite on $\Delta(T)$), Varadhan's lemma rewrites (26) as
    $$
    P^{\mathrm{Vrana}}_{\infty,\lambda}(T) = \lambda\log F_\infty(T) + \sup_{\bar{\boldsymbol\mu} \in \Delta(T)} \left[\sum_{s=1}^3 \theta_s H(\bar\mu^{(s)}) - \frac{\lambda}{2}\,I_T(\bar{\boldsymbol\mu})\right] \le H_{\mathrm{CVZ}}(T) + \lambda\log F_\infty(T),
    \tag{27}
    $$
-   recovering $H_{\mathrm{CVZ}}(T)$ as $\lambda \to 0^+$ and Proposition 3.1 exactly on $2$-site matrices (where $I_M(x) = D((1-x, x) \,\|\, \operatorname{spec}(\rho))$).
+   recovering $H_{\mathrm{CVZ}}(T)$ as $\lambda \to 0^+$ and Proposition 3.1 exactly on $2$-site matrices (where $I_M(x) = D((1-x, x) \,\|\, \mathrm{spec}(\rho))$).
 4. **Exact value on equilateral $W$ and strictly positive gap on non-equilateral triangles:** Given Vrana's variational representation (27), for $W = e_{100}+e_{010}+e_{001}$ Keyl–Werner concentration gives $I_W(1/3,1/3,1/3) = 0$. On an equilateral triangle, $x^* = (1/3,1/3,1/3)$ simultaneously maximizes $\sum_s \theta_s h_2(x_s)$ over $\Delta(W)$ and minimizes $I_W(x) \ge 0$, yielding exact equality
    $$
-   P^{\mathrm{Vrana}}_{\infty,\lambda}(W)\big|_{\text{equilat.}} = W(Q)\,h_2(1/3) + \frac{\lambda}{2}\log 3 = H_{\mathrm{CVZ}}(W) + \lambda\log F_\infty(W) \qquad (\operatorname{gap}_\infty^{\mathrm{Vrana}}(W) = 0).
+   P^{\mathrm{Vrana}}_{\infty,\lambda}(W)\big|_{\text{equilat.}} = W(Q)\,h_2(1/3) + \frac{\lambda}{2}\log 3 = H_{\mathrm{CVZ}}(W) + \lambda\log F_\infty(W) \qquad (\mathrm{gap}_\infty^{\mathrm{Vrana}}(W) = 0).
    \tag{28}
    $$
-   At $L = \lambda = 1$, $P^{\mathrm{Vrana}}_{\infty,1}(W) = 2\log 3 - \log 2 \approx 1.50408$, sitting squarely inside Proposition 5.2's axiomatic window $[1.03972,\; 1.58903]$! On every **non-equilateral** triangle, by contrast, marginal projection $\|P_{\boldsymbol\mu}\hat W^{\otimes n}\|_F^2 \le \|P_{\mu^{(s)}}\hat W^{\otimes n}\|_F^2 = \operatorname{Tr}(P_{\mu^{(s)}}\rho_s(W)^{\otimes n})$ and the Keyl–Werner spectrum-estimation large-deviation bound give the continuous marginal lower bound $I_W(x) \ge \max_s D\bigl((1-x_s, x_s)\,\|\,(2/3, 1/3)\bigr) > 0$ for all $x \neq (1/3,1/3,1/3)$. Choosing a small closed ball $\overline{B}_\varepsilon(x^*(W))$ around the unique maximizer $x^*(W) \neq (1/3,1/3,1/3)$ (uniqueness holds on every non-equilateral triangle, including the collinear boundary where one $\theta_s = 0$) whose closure excludes $(1/3,1/3,1/3)$, continuity of the marginal KL bound gives $I_W \ge c_1 > 0$ on $\overline{B}_\varepsilon(x^*(W))$, while uniqueness of the maximizer on the compact complement $\Delta(W)\setminus B_\varepsilon(x^*(W))$ (deleting the open ball $B_\varepsilon(x^*(W))$) forces $\sum_s \theta_s h_2(x_s) \le H_{\mathrm{CVZ}}(W) - c_2$ ($c_2 > 0$); hence $\operatorname{gap}_\infty^{\mathrm{Vrana}}(W) \ge \min(\frac{\lambda}{2}c_1, c_2) > 0$ strictly. Comparing against the facet variational estimate $\Psi(\theta,\lambda; W) := \max_{p \in \Delta_2}\bigl[\sum_s \theta_s h_2(p_s) + \frac{\lambda}{2}H(p)\bigr]$ and the elementary diagonal-contraction lower bound $\mathrm{LB}_{\mathrm{diag}}$ (applying $L_s = \operatorname{diag}(1, \sqrt{p_s/p_{\max}})$ to map $W \to p_{\max}^{-1/2}W_{\sqrt{p}}$) gives the verified table from [scripts/cvz_polytope_and_p02_sweep.py](scripts/cvz_polytope_and_p02_sweep.py):
+   At $L = \lambda = 1$, $P^{\mathrm{Vrana}}_{\infty,1}(W) = 2\log 3 - \log 2 \approx 1.50408$, sitting squarely inside Proposition 5.2's axiomatic window $[1.03972,\; 1.58903]$! On every **non-equilateral** triangle, by contrast, marginal projection $\|P_{\boldsymbol\mu}\hat W^{\otimes n}\|_F^2 \le \|P_{\mu^{(s)}}\hat W^{\otimes n}\|_F^2 = \mathrm{Tr}(P_{\mu^{(s)}}\rho_s(W)^{\otimes n})$ and the Keyl–Werner spectrum-estimation large-deviation bound give the continuous marginal lower bound $I_W(x) \ge \max_s D\bigl((1-x_s, x_s)\,\|\,(2/3, 1/3)\bigr) > 0$ for all $x \neq (1/3,1/3,1/3)$. Choosing a small closed ball $\overline{B}_\varepsilon(x^*(W))$ around the unique maximizer $x^*(W) \neq (1/3,1/3,1/3)$ (uniqueness holds on every non-equilateral triangle, including the collinear boundary where one $\theta_s = 0$) whose closure excludes $(1/3,1/3,1/3)$, continuity of the marginal KL bound gives $I_W \ge c_1 > 0$ on $\overline{B}_\varepsilon(x^*(W))$, while uniqueness of the maximizer on the compact complement $\Delta(W)\setminus B_\varepsilon(x^*(W))$ (deleting the open ball $B_\varepsilon(x^*(W))$) forces $\sum_s \theta_s h_2(x_s) \le H_{\mathrm{CVZ}}(W) - c_2$ ($c_2 > 0$); hence $\mathrm{gap}_\infty^{\mathrm{Vrana}}(W) \ge \min(\frac{\lambda}{2}c_1, c_2) > 0$ strictly. Comparing against the facet variational estimate $\Psi(\theta,\lambda; W) := \max_{p \in \Delta_2}\bigl[\sum_s \theta_s h_2(p_s) + \frac{\lambda}{2}H(p)\bigr]$ and the elementary diagonal-contraction lower bound $\mathrm{LB}_{\mathrm{diag}}$ (applying $L_s = \mathrm{diag}(1, \sqrt{p_s/p_{\max}})$ to map $W \to p_{\max}^{-1/2}W_{\sqrt{p}}$) gives the verified table from [scripts/cvz_polytope_and_p02_sweep.py](scripts/cvz_polytope_and_p02_sweep.py):
 
 | Triangle | $\lambda$ | $\mathrm{LB}_{\mathrm{diag}}$ | $\Psi(\theta,\lambda; W)$ | $\mathrm{UB}_{\mathrm{CVZ}} = H_{\mathrm{CVZ}}(W) + \frac{\lambda}{2}\log 3$ | $\mathrm{UB}_{\mathrm{CVZ}} - \Psi$ | $\widetilde P_{\mathrm{marg},\alpha}(W)$ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -357,10 +357,10 @@ Look at how every single Paper 03 Archimedean axiom clicks into place on a trian
 | Skinny $(1,5,5)$ | $1.0$ | $4.07794$ | $4.22017$ | $4.23861$ | $0.01844$ | $4.33467$ |
 | Skinny $(1,5,5)$ | $2.0$ | $4.59944$ | $4.75428$ | $4.78792$ | $0.03364$ | $4.86127$ |
 
-Notice that across all nine parameter rows above, $\widetilde P_{\mathrm{marg},\alpha}(W) > \mathrm{UB}_{\mathrm{CVZ}}$ strictly—though on strongly skewed triangles at large $\lambda$, $H_{\mathrm{CVZ}}(W) \to W(Q)\log 2$ can eventually overtake $W(Q) S_\alpha(2/3, 1/3) \to W(Q) h_2(1/3)$ and flip the sign, so the local-upper-bound counterexample holds unconditionally for every $\lambda > 0$ on the equilateral triangle (and at moderate $\lambda$ off-equilateral), whereas the direct-sum $\operatorname{soft}_{W+\lambda/2}$ violation (25) holds for every $\lambda > 0$. Meanwhile, $\Psi(W)$ stays strictly below $\mathrm{UB}_{\mathrm{CVZ}}$ on every non-equilateral triangle and locks tightly onto $\mathrm{UB}_{\mathrm{CVZ}}$ at the equilateral point. *(Sequel in [06-vrana-renyi-and-schur-weyl-convergence.md](06-vrana-renyi-and-schur-weyl-convergence.md): Proposition 6.1 proves unconditionally that $P^{\mathrm{Vrana}}_{\infty,\lambda}(W) = \Psi(\theta,\lambda; W)$ on every Euclidean triangle and every $\lambda > 0$, Proposition 6.2 shows that Vrana's unregularized single-copy lower functional satisfies $E_{\alpha,\theta} < E^{\alpha,\theta}$ strictly already on two qubits, and §2 measures exact finite-$n$ Schur–Weyl convergence on $W$, $\varepsilon_3$, and $(T_{p,m}, S_{2,1})$.)*
+Notice that across all nine parameter rows above, $\widetilde P_{\mathrm{marg},\alpha}(W) > \mathrm{UB}_{\mathrm{CVZ}}$ strictly—though on strongly skewed triangles at large $\lambda$, $H_{\mathrm{CVZ}}(W) \to W(Q)\log 2$ can eventually overtake $W(Q) S_\alpha(2/3, 1/3) \to W(Q) h_2(1/3)$ and flip the sign, so the local-upper-bound counterexample holds unconditionally for every $\lambda > 0$ on the equilateral triangle (and at moderate $\lambda$ off-equilateral), whereas the direct-sum $\mathrm{soft}_{W+\lambda/2}$ violation (25) holds for every $\lambda > 0$. Meanwhile, $\Psi(W)$ stays strictly below $\mathrm{UB}_{\mathrm{CVZ}}$ on every non-equilateral triangle and locks tightly onto $\mathrm{UB}_{\mathrm{CVZ}}$ at the equilateral point. *(Sequel in [06-vrana-renyi-and-schur-weyl-convergence.md](06-vrana-renyi-and-schur-weyl-convergence.md): Proposition 6.1 proves unconditionally that $P^{\mathrm{Vrana}}_{\infty,\lambda}(W) = \Psi(\theta,\lambda; W)$ on every Euclidean triangle and every $\lambda > 0$, Proposition 6.2 shows that Vrana's unregularized single-copy lower functional satisfies $E_{\alpha,\theta} < E^{\alpha,\theta}$ strictly already on two qubits, and §2 measures exact finite-$n$ Schur–Weyl convergence on $W$, $\varepsilon_3$, and $(T_{p,m}, S_{2,1})$.)*
 
 > [!note] Remark 5.4 — Rényi-$\alpha$ quantum functionals (Vrana 2023; Bugár–Vrana 2024) and the two walls before Paper 03
-> Equation (26) shows that **on $3$-site triangles at the Archimedean place**, Vrana's Schur–Weyl Rényi-$\alpha$ construction (CMP 2023, arXiv:2008.11108) matches the exact algebraic signature of Paper 03 Theorem A.1(2)–(3), including the non-obvious $\operatorname{soft}_{W(Q)+\lambda/2}$ direct-sum temperature! Two fundamental walls nevertheless separate this literature from Paper 03's full theorem:
+> Equation (26) shows that **on $3$-site triangles at the Archimedean place**, Vrana's Schur–Weyl Rényi-$\alpha$ construction (CMP 2023, arXiv:2008.11108) matches the exact algebraic signature of Paper 03 Theorem A.1(2)–(3), including the non-obvious $\mathrm{soft}_{W(Q)+\lambda/2}$ direct-sum temperature! Two fundamental walls nevertheless separate this literature from Paper 03's full theorem:
 > 1. **The $|S| \ge 4$ geometric wall:** Vrana (2023) weights only single-site ($1$-vs-$(k-1)$) marginals, which match Euclidean distances only for $|S| \le 3$ (§5 below). Bugár–Vrana (2024, *Ann. Henri Poincaré*, arXiv:2208.14438) extend the construction to arbitrary bipartitions via weighted operator geometric means, yielding *subadditive/submultiplicative* upper monotones rather than exact $\oplus$-additive and $\otimes$-multiplicative spectral functionals.
 > 2. **The non-Archimedean $p$-adic wall:** Equation (26) depends essentially on unitary Schur–Weyl duality over $\mathbb C$ and Keyl–Werner spectrum concentration. There is no analogous unitary-invariant Schur–Weyl projector decomposition over $\mathbb Q_p$ that simultaneously couples to the Archimedean functional via a global product inequality across all places $v \in M_K$.
 
@@ -386,10 +386,10 @@ Consider four sites at the vertices of the $3\times 4$ rectangle $A=(0,0)$, $B=(
    s_A = s_B = s_C = s_D = 1, \qquad c_{\mathrm{vert}} = 2, \qquad c_{\mathrm{horiz}} = 1, \qquad c_{\mathrm{diag}} = 0.
    \tag{31}
    $$
-   Geometrically, (31) is the exact Crofton line-intersection measure of the $3\times 4$ rectangle ($c_{\mathrm{diag}} = 0$ because no straight line in $\mathbb R^2$ separates opposite corners $\{A,C\}$ from $\{B,D\}$), and [scripts/cvz_polytope_and_p02_sweep.py](scripts/cvz_polytope_and_p02_sweep.py) verifies that (31) reproduces $W(\operatorname{conv} I)$ identically on all $11/11$ subsets $I \subseteq \{A,B,C,D\}$ of size $\ge 2$.
+   Geometrically, (31) is the exact Crofton line-intersection measure of the $3\times 4$ rectangle ($c_{\mathrm{diag}} = 0$ because no straight line in $\mathbb R^2$ separates opposite corners $\{A,C\}$ from $\{B,D\}$), and [scripts/cvz_polytope_and_p02_sweep.py](scripts/cvz_polytope_and_p02_sweep.py) verifies that (31) reproduces $W(\mathrm{conv} I)$ identically on all $11/11$ subsets $I \subseteq \{A,B,C,D\}$ of size $\ge 2$.
    Yet forming the weighted bipartite Rényi-$\alpha$ average $\widetilde P_{\mathrm{Crofton},\alpha}(T) := \lambda\log F_\infty(T) + \sum_C w_C S_\alpha(\rho_C(T))$ ($\alpha = \frac{\lambda}{14+\lambda}$) over those exact Crofton weights **still breaks Paper 03 Theorem A.1(2)** on the direct sum of the horizontal and vertical pairings $U := E_{AB}(2)\otimes E_{CD}(2)$ and $V := E_{AD}(2)\otimes E_{BC}(2)$:
 
-| $\lambda$ | $\alpha = \frac{\lambda}{14+\lambda}$ | $\widetilde P_{\mathrm{Crofton},\alpha}(U \oplus V)$ | $\operatorname{soft}_{7+\lambda/2}(\widetilde P(U), \widetilde P(V))$ | Excess (violation) |
+| $\lambda$ | $\alpha = \frac{\lambda}{14+\lambda}$ | $\widetilde P_{\mathrm{Crofton},\alpha}(U \oplus V)$ | $\mathrm{soft}_{7+\lambda/2}(\widetilde P(U), \widetilde P(V))$ | Excess (violation) |
 | :---: | :---: | :---: | :---: | :---: |
 | $0.5$ | $0.0345$ | $10.87327$ | $10.25701$ | $+0.616269$ |
 | $1.0$ | $0.0667$ | $11.37415$ | $10.77577$ | $+0.598380$ |

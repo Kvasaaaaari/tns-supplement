@@ -100,7 +100,7 @@ Strassen's duality is a Positivstellensatz for preordered semirings: its proof i
 
 > [!note] Remark 1.4 — Zariski closure, border rank, and the Positivstellensatz / duality picture
 > Two classical algebraic concepts sit behind Eqs. (5)–(9):
-> - **Why border rank can be strictly smaller than rank (non-closedness of low-rank tensors):** For matrices, the set $\{M : \operatorname{rank}(M) \le r\}$ is closed—every limit of rank-$\le r$ matrices has rank $\le r$, because all $(r+1)\times(r+1)$ minors vanish continuously. For order-$\ge 3$ tensors, $\{T : R(T) \le r\}$ is **not closed** (neither in the Euclidean topology over $\mathbb C$ nor in the algebraic **Zariski topology**, whose closed sets are zero loci of polynomials). Taking the closure adds boundary points such as the $W$-state ($R(W)=3$, $\underline R(W)=2$, Remark 1.3). Algebraically, **degeneration** $X \unlhd Y$ means there exist polynomial families $A_s(\varepsilon)$ with $(\bigotimes_s A_s(\varepsilon)) Y = \varepsilon^e X + O(\varepsilon^{e+1})$.
+> - **Why border rank can be strictly smaller than rank (non-closedness of low-rank tensors):** For matrices, the set $\{M : \mathrm{rank}(M) \le r\}$ is closed—every limit of rank-$\le r$ matrices has rank $\le r$, because all $(r+1)\times(r+1)$ minors vanish continuously. For order-$\ge 3$ tensors, $\{T : R(T) \le r\}$ is **not closed** (neither in the Euclidean topology over $\mathbb C$ nor in the algebraic **Zariski topology**, whose closed sets are zero loci of polynomials). Taking the closure adds boundary points such as the $W$-state ($R(W)=3$, $\underline R(W)=2$, Remark 1.3). Algebraically, **degeneration** $X \unlhd Y$ means there exist polynomial families $A_s(\varepsilon)$ with $(\bigotimes_s A_s(\varepsilon)) Y = \varepsilon^e X + O(\varepsilon^{e+1})$.
 > - **What "Positivstellensatz" and "compact Hausdorff" mean in Theorem 1.1:** Think of Farkas' lemma in linear programming ($Ax \le b$ is infeasible iff a dual witness $y \ge 0$ certifies the obstruction). Strassen's duality is a multiplicative-additive analogue: $X \not\lesssim Y$ iff some dual witness $\phi \in \Delta(S)$ satisfies $\phi(X) > \phi(Y)$. Because every $\phi \in \Delta(S)$ is trapped inside the bounded interval $0 \le \phi(T) \le R(T)$ for each $T$, $\Delta(S)$ embeds as a closed subset of the product $\prod_T [0, R(T)]$, which is compact Hausdorff by Tychonoff's theorem—guaranteeing that $\max_{\phi \in \Delta(S)}$ and $\min_{\phi \in \Delta(S)}$ in Eq. (9) are actually attained.
 
 ---
@@ -109,7 +109,7 @@ Strassen's duality is a Positivstellensatz for preordered semirings: its proof i
 
 ### 2.1 Bipartite flattenings and the Square Counterexample
 
-For any bipartition $S = A \sqcup B$, reshaping $T$ into a matrix $M_{A|B}(T)$ and taking its rank $\phi_{A|B}(T) := \operatorname{rank}(M_{A|B}(T))$ defines a valid spectral point in $\Delta(S)$: matrix rank is additive under $\oplus$, multiplicative under $\otimes$, and non-increasing under local linear maps. In tensor-network language, $\log_2 \phi_{A|B}(T) = S_0(A|B)$ is the bipartite Rényi-0 entanglement entropy (log Schmidt rank across the cut $A|B$).
+For any bipartition $S = A \sqcup B$, reshaping $T$ into a matrix $M_{A|B}(T)$ and taking its rank $\phi_{A|B}(T) := \mathrm{rank}(M_{A|B}(T))$ defines a valid spectral point in $\Delta(S)$: matrix rank is additive under $\oplus$, multiplicative under $\otimes$, and non-increasing under local linear maps. In tensor-network language, $\log_2 \phi_{A|B}(T) = S_0(A|B)$ is the bipartite Rényi-0 entanglement entropy (log Schmidt rank across the cut $A|B$).
 
 A natural temptation for multipartite tensors ($|S| \ge 3$) is to combine multiple bipartite cuts by taking a weighted geometric mean of flattening ranks (equivalently, a weighted arithmetic mean of Rényi-0 entropies). This fails $\oplus$-additivity.
 
@@ -137,12 +137,12 @@ with equality (for two factors) if and only if $a_1 b_2 = a_2 b_1$ (for $\ge 3$ 
 
 Strassen (1991) constructed explicit *support functionals* that act as spectral points on the restricted class of *oblique* tensors. Christandl, Vrana, and Zuiddam (STOC 2018; JAMS 2023) constructed the first universal family of explicit spectral points on all complex tensors ($\mathbb F = \mathbb C$): the **quantum functionals**.
 
-Given a probability distribution $\theta = (\theta_s)_{s \in S}$ on the single sites ($\theta_s \ge 0$, $\sum_{s \in S} \theta_s = 1$), let $\Delta(T)$ be the **entanglement polytope** (Kirwan moment polytope) formed by the vectors of local marginal spectra $(\operatorname{spec}(\rho_s))_{s \in S}$ of unit-norm states in the SLOCC orbit closure $\overline{(\prod_{s\in S}\mathrm{GL}(V_s))\cdot T}$. The CVZ quantum functional is
+Given a probability distribution $\theta = (\theta_s)_{s \in S}$ on the single sites ($\theta_s \ge 0$, $\sum_{s \in S} \theta_s = 1$), let $\Delta(T)$ be the **entanglement polytope** (Kirwan moment polytope) formed by the vectors of local marginal spectra $(\mathrm{spec}(\rho_s))_{s \in S}$ of unit-norm states in the SLOCC orbit closure $\overline{(\prod_{s\in S}\mathrm{GL}(V_s))\cdot T}$. The CVZ quantum functional is
 $$
 F^\theta(T) := \sup_{\vec\lambda \in \Delta(T)} 2^{\sum_{s \in S} \theta_s H(\rho_s)},
 \tag{12}
 $$
-where $H(\rho_s) = -\operatorname{Tr}(\rho_s \log_2 \rho_s)$ is the von Neumann / Shannon entropy of the single-site reduced density matrix $\rho_s$.
+where $H(\rho_s) = -\mathrm{Tr}(\rho_s \log_2 \rho_s)$ is the von Neumann / Shannon entropy of the single-site reduced density matrix $\rho_s$.
 
 Why does optimizing von Neumann entropy over the orbit closure repair $\oplus$-additivity? On a direct sum $T_1 \oplus T_2$ (which is block-diagonal at every site, with $|S| \ge 2$), scaling the two blocks by $\sqrt{p}$ and $\sqrt{1-p}$ inside the SLOCC orbit closure yields block-diagonal marginals $\rho_s = p\,\rho_{1,s} \oplus (1-p)\,\rho_{2,s}$ whose entropy splits as $H(\rho_s) = h_2(p) + p\,H(\rho_{1,s}) + (1-p)\,H(\rho_{2,s})$. Since $\sum_s \theta_s = 1$, optimizing over $p \in [0,1]$ invokes the Gibbs variational / Legendre duality identity:
 $$
@@ -153,7 +153,7 @@ achieved at $p = A/(A+B)$, immediately establishing the **lower bound** $F^\thet
 
 > [!note] Remark 1.5 — Entanglement polytopes (Kirwan moment polytopes) and the Gibbs variational principle
 > For readers outside quantum information or geometric invariant theory (GIT):
-> - **Reduced density matrix $\rho_s$:** Given a normalized multipartite state $|\psi\rangle \in \bigotimes_{s \in S} V_s$, tracing out all sites except $s$ produces the Hermitian positive-semidefinite matrix $\rho_s := \operatorname{Tr}_{S\setminus\{s\}}(|\psi\rangle\langle\psi|)$ with $\operatorname{Tr}(\rho_s) = 1$. Its eigenvalues $\lambda^{(s)} = (\lambda_1^{(s)} \ge \lambda_2^{(s)} \ge \dots)$ are the squared Schmidt values across the bipartition $s \mid (S\setminus\{s\})$, and $H(\rho_s) = -\sum_i \lambda_i^{(s)}\log_2 \lambda_i^{(s)}$ measures how entangled site $s$ is with the rest of the system.
+> - **Reduced density matrix $\rho_s$:** Given a normalized multipartite state $|\psi\rangle \in \bigotimes_{s \in S} V_s$, tracing out all sites except $s$ produces the Hermitian positive-semidefinite matrix $\rho_s := \mathrm{Tr}_{S\setminus\{s\}}(|\psi\rangle\langle\psi|)$ with $\mathrm{Tr}(\rho_s) = 1$. Its eigenvalues $\lambda^{(s)} = (\lambda_1^{(s)} \ge \lambda_2^{(s)} \ge \dots)$ are the squared Schmidt values across the bipartition $s \mid (S\setminus\{s\})$, and $H(\rho_s) = -\sum_i \lambda_i^{(s)}\log_2 \lambda_i^{(s)}$ measures how entangled site $s$ is with the rest of the system.
 > - **Entanglement polytope $\Delta(T)$:** Apply every invertible SLOCC transformation $\bigotimes_s g_s \in \prod_s \mathrm{GL}(V_s)$ to $T$, normalize to unit norm, take the closure, and collect all resulting tuples of sorted local spectra $(\lambda^{(s)})_{s \in S}$. A theorem of symplectic geometry and GIT (Kirwan's convexity theorem; Walter–Doran–Gross–Christandl 2013) proves that $\Delta(T)$ is always a **convex polytope** cut out by finitely many linear inequalities (for three qubits, the Higuchi–Sudbery–Szulc polygon inequalities: $0 \le \lambda_{\min}^{(s)} \le 1/2$ together with all three permutations $\lambda_{\min}^{(1)} \le \lambda_{\min}^{(2)} + \lambda_{\min}^{(3)}$, $\lambda_{\min}^{(2)} \le \lambda_{\min}^{(1)} + \lambda_{\min}^{(3)}$, $\lambda_{\min}^{(3)} \le \lambda_{\min}^{(1)} + \lambda_{\min}^{(2)}$). Notably, $\Delta(W)$ is strictly smaller than $\Delta(\mathrm{GHZ})$, certifying $|W\rangle \not\succeq |\mathrm{GHZ}\rangle$ purely from local spectra.
 > - **Why Eq. (13) is equilibrium statistical mechanics:** Maximizing Shannon entropy plus expected log-weight, $\max_p [H(p) + \sum_i p_i \log A_i] = \log \sum_i A_i$, is the exact Gibbs variational principle for the free energy $\log Z$ of a Boltzmann distribution $p_i = A_i / \sum_j A_j$. Optimizing over $\Delta(T)$ converts the superadditive geometric mean (11) back into an additive sum.
 
@@ -196,15 +196,15 @@ with single-point nonzero tensors priced at $0$. In logarithmic coordinates, the
    H_S\!\left(\bigoplus_j T_j\right) = \delta(S)\log_2 \sum_j 2^{H_S(T_j)/\delta(S)},
    \tag{16}
    $$
-   which in natural logarithms is the temperature-$\delta(S)$ log-sum-exp $\operatorname{soft}_{\delta(S)}(H_S(T_j))$ used throughout ATG Paper 03.
+   which in natural logarithms is the temperature-$\delta(S)$ log-sum-exp $\mathrm{soft}_{\delta(S)}(H_S(T_j))$ used throughout ATG Paper 03.
 4. **Compatibility across subsets:** For $I \subseteq S$, padding $U$ with trivial 1-dimensional factors $1_{S\setminus I}$ leaves the price unchanged:
    $$
    H_S\!\left(U \otimes 1_{S \setminus I}\right) = H_I(U).
    \tag{17}
    $$
-5. **Two-point Euclidean calibration:** For any two points $A, B \in \mathbb R^d$, $\delta(\{A,B\}) = \|A - B\|_2$. Because any rank-$r$ matrix is locally equivalent to $I_r = D_{\{A,B\}}(r)$, this fixes $F_{\{A,B\}}(M) = \operatorname{rank}(M)$ and
+5. **Two-point Euclidean calibration:** For any two points $A, B \in \mathbb R^d$, $\delta(\{A,B\}) = \|A - B\|_2$. Because any rank-$r$ matrix is locally equivalent to $I_r = D_{\{A,B\}}(r)$, this fixes $F_{\{A,B\}}(M) = \mathrm{rank}(M)$ and
    $$
-   H_{\{A,B\}}(M) = \|A - B\|_2 \log_2 \operatorname{rank}(M).
+   H_{\{A,B\}}(M) = \|A - B\|_2 \log_2 \mathrm{rank}(M).
    \tag{18}
    $$
 
@@ -227,17 +227,17 @@ $$
 
 Assuming a compatible Euclidean pricing exists on $\mathbb R^d$, the cost of any multi-site shared-label tensor $D_J(r)$ is uniquely determined by convex geometry:
 $$
-H_S(D_J(r)) = \delta(J)\log_2 r = W(\operatorname{conv} J)\log_2 r,
+H_S(D_J(r)) = \delta(J)\log_2 r = W(\mathrm{conv} J)\log_2 r,
 \tag{20}
 $$
-where $W(K)$ is the **normalized mean width** of the convex hull $K = \operatorname{conv} J$ (normalized so a line segment has width equal to its length; in $\mathbb R^2$, $W(K) = \frac{1}{2}\operatorname{per}(K)$, with a degenerate segment counted there-and-back). The proof skeleton in ATG Paper 01 (§5, pp. 23–26; guide pp. 9–11) proceeds in four moves:
+where $W(K)$ is the **normalized mean width** of the convex hull $K = \mathrm{conv} J$ (normalized so a line segment has width equal to its length; in $\mathbb R^2$, $W(K) = \frac{1}{2}\mathrm{per}(K)$, with a degenerate segment counted there-and-back). The proof skeleton in ATG Paper 01 (§5, pp. 23–26; guide pp. 9–11) proceeds in four moves:
 
-1. **Convexity $\implies$ interior points are free.** Assuming Paper 01's geodesic extension and simultaneous-geodesic convexity (Claimed Prop. 3.3 / Cor. 3.4), for fixed $V$ the price $f(z) := \delta(V \cup \{z\})$ of adding one shared leg at $z$ is convex in $z$. Placing $z$ at an existing vertex $v \in V$ permits free local copying ($f(v) = \delta(V)$). For any convex combination $z = \sum_v a_v v \in \operatorname{conv} V$,
+1. **Convexity $\implies$ interior points are free.** Assuming Paper 01's geodesic extension and simultaneous-geodesic convexity (Claimed Prop. 3.3 / Cor. 3.4), for fixed $V$ the price $f(z) := \delta(V \cup \{z\})$ of adding one shared leg at $z$ is convex in $z$. Placing $z$ at an existing vertex $v \in V$ permits free local copying ($f(v) = \delta(V)$). For any convex combination $z = \sum_v a_v v \in \mathrm{conv} V$,
    $$
    \delta(V) \le f(z) \le \sum_v a_v f(v) = \delta(V),
    \tag{21}
    $$
-   where the left inequality follows by dropping the new leg via local restriction. Thus $\delta(V)$ depends only on $K = \operatorname{conv} V$.
+   where the left inequality follows by dropping the new leg via local restriction. Thus $\delta(V)$ depends only on $K = \mathrm{conv} V$.
 2. **Triangle upper bound via Behrend 3-AP-free distillation ($\delta(Q) \le P/2$).** Let $Q$ be a triangle of perimeter $P$. Place independent $n$-level EPR wires carrying labels $i, j, k \in \{1, \dots, n\}$ on its three edges—yielding the matrix multiplication tensor $\langle n, n, n\rangle$ whose three vertices hold **index pairs** $(i,j)$, $(j,k)$, and $(k,i)$ (local dimension $n^2$ per site, total price $P\log_2 n$). Let $B \subset \{1, \dots, \lfloor n/3 \rfloor\}$ be a Behrend set containing no non-trivial 3-term arithmetic progression, with $|B| = n^{1 - o(1)}$. Apply diagonal local projections on the pair-basis spaces at the three vertices enforcing
    $$
    j - i \in B, \qquad k - j \in B, \qquad \frac{k - i}{2} \in B \quad (\text{with } k - i \text{ even}),
@@ -264,7 +264,7 @@ where $W(K)$ is the **normalized mean width** of the convex hull $K = \operatorn
 > [!note] Remark 1.7 — Convex-geometry and additive-combinatorics toolkit behind Theorem 5.3
 > Four standard tools drive the four steps above:
 > - **Support function $s_K(u) := \max_{x \in K} \langle u, x \rangle$:** Geometrically, $s_K(u)$ is the signed distance from the origin to the supporting hyperplane of $K$ with outward unit normal $u$. The breadth (shadow width) of $K$ along direction $u$ is $s_K(u) + s_K(-u)$.
-> - **Normalized mean width $W(K)$:** Averaging $s_K(u) + s_K(-u)$ uniformly over all unit directions $u \in S^{d-1}$ and rescaling so a line segment of length $L$ has $W = L$. In $\mathbb R^2$, a segment of length $L$ has directional shadow $L|\cos\theta|$, whose angular average is $2L/\pi$; multiplying by $\pi/2$ turns Cauchy's perimeter formula into $W(K) = \frac{1}{2}\operatorname{per}(K)$ (see also [03-adelic-comparison-and-filtrations.md](03-adelic-comparison-and-filtrations.md), Eq. (5)).
+> - **Normalized mean width $W(K)$:** Averaging $s_K(u) + s_K(-u)$ uniformly over all unit directions $u \in S^{d-1}$ and rescaling so a line segment of length $L$ has $W = L$. In $\mathbb R^2$, a segment of length $L$ has directional shadow $L|\cos\theta|$, whose angular average is $2L/\pi$; multiplying by $\pi/2$ turns Cauchy's perimeter formula into $W(K) = \frac{1}{2}\mathrm{per}(K)$ (see also [03-adelic-comparison-and-filtrations.md](03-adelic-comparison-and-filtrations.md), Eq. (5)).
 > - **Minkowski sum $K + L := \{x + y : x \in K,\, y \in L\}$:** Geometrically, sweeping a copy of $K$ across every point of $L$. Support functions linearize Minkowski sums: $s_{K+L}(u) = s_K(u) + s_L(u)$. For any triangle $Q$ with cyclically oriented edges $u, v, w$ ($u+v+w=0$), the difference body $Q + (-Q)$ is a centrally symmetric hexagon of perimeter $2P$, equal identically (without translation) to $[0,u] + [0,v] + [0,w]$.
 > - **Behrend's 3-AP-free set ($|B| = n^{1 - o(1)}$):** How can a subset of $\{1, \dots, n\}$ avoid all non-trivial 3-term arithmetic progressions $x + z = 2y$ while remaining almost full density? Behrend (1946) writes integers in a tuned base $M$ using **no-carry digits** in $\{0, \dots, \lceil M/2 \rceil - 1\}^D$ (so $x + z = 2y$ in $\mathbb Z$ forces digit-wise equality $d_j(x) + d_j(z) = 2 d_j(y)$ with no base-$M$ carries; allowing all digits $\{0, \dots, M-1\}$ breaks this—for $M = 3, D = 3$, the digit vectors $(1,2,0), (2,0,1), (0,2,1)$ all lie on the sphere $\sum d_j^2 = 5$ yet encode $7, 11, 15$ with $7 + 15 = 2\cdot 11$), and intersects with a **thin sphere** $\sum_{j=1}^D x_j^2 = R^2$ chosen by pigeonhole to contain the most grid points. Because a Euclidean sphere is strictly convex, no three distinct points on it are collinear, so no non-trivial 3-AP can occur.
 
@@ -295,9 +295,9 @@ Unlike CVZ's explicit entropy formula (12), ATG Paper 01 does **not** construct 
 | Multi-site shared label $D_I(r) = \sum_{i=0}^{r-1}\bigotimes_{s\in I} e_i^{(s)}$ | $r$-dimensional COPY / $\delta$-tensor (GHZ state) | — |
 | Local linear restriction $X \preceq Y$ via $\bigotimes_s A_s$ | SLOCC transformation / local gauge or projection map | [tn-01](../../docs/tn/01-mps-geometry.md), §2 |
 | Local contraction $L(e_i\otimes e_j) = \delta_{ij}$ on $E_{AC}\otimes E_{BC}$ | Bond contraction / entanglement swapping | [tn-01](../../docs/tn/01-mps-geometry.md), §1–3 |
-| Two-site price $H_{\{A,B\}}(M) = \lVert A-B\rVert_2 \log_2 \operatorname{rank} M$ | Distance-weighted Rényi-0 entanglement entropy ($S_0 = \log_2 \chi$) | [nla-02](../../docs/nla/02-svd.md), §4 |
-| Convex-hull mean width $W(\operatorname{conv} J)\log_2 r$ | Multipartite geometric perimeter/area-law functional beyond bipartite cuts | — |
-| Direct-sum rule $\operatorname{soft}_{W(S)}(H(T_j))$ | Free energy (log-partition function) of parallel sectors at temperature $W(S)$ | [sym-03](../../docs/sym/03-abelian-block-sparse.md) (block-diagonal direct sums) |
+| Two-site price $H_{\{A,B\}}(M) = \lVert A-B\rVert_2 \log_2 \mathrm{rank} M$ | Distance-weighted Rényi-0 entanglement entropy ($S_0 = \log_2 \chi$) | [nla-02](../../docs/nla/02-svd.md), §4 |
+| Convex-hull mean width $W(\mathrm{conv} J)\log_2 r$ | Multipartite geometric perimeter/area-law functional beyond bipartite cuts | — |
+| Direct-sum rule $\mathrm{soft}_{W(S)}(H(T_j))$ | Free energy (log-partition function) of parallel sectors at temperature $W(S)$ | [sym-03](../../docs/sym/03-abelian-block-sparse.md) (block-diagonal direct sums) |
 | Single-defect decoder stack $X_m = \sum_k e_k^{(M)} \otimes U^{\otimes(k-1)} \otimes C \otimes U^{\otimes(m-k)}$ (Paper 08) | $W$-state / upper-triangular FSM MPO sum of local operators | [tn-02](../../docs/tn/02-mpo-compression.md) |
 | Wire-token AST (`product`, `transport`, `split`, Paper 20) | Monoidal-category string diagram over finite rings/modules | — |
 
@@ -315,7 +315,7 @@ Paper 01 operates exclusively under **exact** local linear restriction $X \prece
 
 The next two foundational papers close this gap in two stages:
 
-1. **Paper 02 ([02-dual-error-and-cross-place-transfer.md](02-dual-error-and-cross-place-transfer.md)):** Replaces exact restriction with the simultaneous dual-error decomposition $Y = Z + G + L$ ($Z_\nu \in 2^{-b}\mathbb Z$, $G_\nu \in 2^q\mathbb Z$, $\|L\|_F$ small) and proves quantitative lower bounds on $\mathcal P_2(Z)$ independent of $\|G\|_F$, then transfers to arbitrary primes $p$ via tensor powers $T^{\otimes t}$, field traces $\operatorname{Tr}_{K/\mathbb Q}(\xi U)$, and Vandermonde interpolation.
+1. **Paper 02 ([02-dual-error-and-cross-place-transfer.md](02-dual-error-and-cross-place-transfer.md)):** Replaces exact restriction with the simultaneous dual-error decomposition $Y = Z + G + L$ ($Z_\nu \in 2^{-b}\mathbb Z$, $G_\nu \in 2^q\mathbb Z$, $\|L\|_F$ small) and proves quantitative lower bounds on $\mathcal P_2(Z)$ independent of $\|G\|_F$, then transfers to arbitrary primes $p$ via tensor powers $T^{\otimes t}$, field traces $\mathrm{Tr}_{K/\mathbb Q}(\xi U)$, and Vandermonde interpolation.
 2. **Paper 03 & Paper 14 ([03-adelic-comparison-and-filtrations.md](03-adelic-comparison-and-filtrations.md)):** Generalizes the number-field product formula $\sum_v n_v \log |c|_v = 0$ to positioned tensors $T$, pairing a global geometric functional $H(T)$ with local Borel probability distributions over functionals $P_{v,\lambda}(T)$ at every place $v$ (which on two-site matrices collapse uniquely to Rényi-$\alpha$ entanglement entropy at $v \mid \infty$ and Smith normal form divisibility depth at $v \nmid \infty$) under the global height budget
    $$
    0 \le \sum_v n_v\,\mathbb E\bigl[H(T) + \lambda \log F_v(T) - P_{v,\lambda}(T)\bigr] \le \lambda\,h_F(T).

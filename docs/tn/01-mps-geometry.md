@@ -72,7 +72,7 @@ Track Alg solvers differ in which local search directions they explore and wheth
    \tag{4}
    $$
    where $P_i^{(1)}$ projects onto variations of the single-site tensor at site $i$ ($\dim = \chi_{i-1} d \chi_i$) and $P_i^{(0)}$ projects onto the gauge-redundant zero-site bond space at bond $i$ ($\dim = \chi_i^2$). This tangent space governs 1-site alternating least squares and 1-site TDVP (alg-03).
-3. **The two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_{i,i+1}^{(2)})$.** Holding sites $1\dots i-1$ and $i+2\dots N$ fixed and varying the joint two-site tensor $\theta \in \mathbb C^{\chi_{i-1}\times d\times d\times \chi_{i+1}}$ spans a linear space of dimension $\chi_{i-1} d^2 \chi_{i+1}$. $V_{i,i+1}$ contains the local one-site tangent variations at sites $i$ and $i+1$ (not the global tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$, whose dimension $\sum_k \chi_{k-1} d \chi_k - \sum_k \chi_k^2$ grows linearly with $N$), together with normal directions outside $\mathcal M_{\boldsymbol\chi}$ of bond rank up to $\min(\chi_{i-1}d, d\chi_{i+1})$. Solving on $V_{i,i+1}$ must therefore be followed by a truncated SVD retraction back onto $\mathcal M_{\boldsymbol\chi}$. This two-site subspace plus SVD retraction drives `linsolve` (alg-02), `dmrg` (alg-01), and 2-site TDVP (alg-03).
+3. **The two-site enriched subspace $V_{i,i+1} = \mathrm{range}(P_{i,i+1}^{(2)})$.** Holding sites $1\dots i-1$ and $i+2\dots N$ fixed and varying the joint two-site tensor $\theta \in \mathbb C^{\chi_{i-1}\times d\times d\times \chi_{i+1}}$ spans a linear space of dimension $\chi_{i-1} d^2 \chi_{i+1}$. $V_{i,i+1}$ contains the local one-site tangent variations at sites $i$ and $i+1$ (not the global tangent space $T_{|\psi\rangle}\mathcal M_{\boldsymbol\chi}$, whose dimension $\sum_k \chi_{k-1} d \chi_k - \sum_k \chi_k^2$ grows linearly with $N$), together with normal directions outside $\mathcal M_{\boldsymbol\chi}$ of bond rank up to $\min(\chi_{i-1}d, d\chi_{i+1})$. Solving on $V_{i,i+1}$ must therefore be followed by a truncated SVD retraction back onto $\mathcal M_{\boldsymbol\chi}$. This two-site subspace plus SVD retraction drives `linsolve` (alg-02), `dmrg` (alg-01), and 2-site TDVP (alg-03).
 
 ## 3. What local problem does each bond solve?
 
@@ -89,7 +89,7 @@ where $P = P_{i,i+1}^{(2)} \in \mathbb C^{d^N \times (\chi_{i-1} d^2 \chi_{i+1})
 
 *Figure 1. The two-site local problem. The left and right environments are contracted from isometric tensors, so the map $P$ that inserts $\theta$ into the chain has orthonormal columns and the Galerkin condition on the bra side reduces to Eq. (6).*
 
-For a global linear system $\hat A |x\rangle = |b\rangle$ of class L+, L± or L~, parameterised in `ReducedLinearProblem` as $\hat A = a_0 \hat I + a_1 \hat H$, Galerkin projection onto $V_{i,i+1} = \operatorname{range}(P)$ requires the residual $\hat A P \theta_{\mathrm{new}} - |b\rangle$ to be orthogonal to $\operatorname{range}(P)$. This yields the local linear system
+For a global linear system $\hat A |x\rangle = |b\rangle$ of class L+, L± or L~, parameterised in `ReducedLinearProblem` as $\hat A = a_0 \hat I + a_1 \hat H$, Galerkin projection onto $V_{i,i+1} = \mathrm{range}(P)$ requires the residual $\hat A P \theta_{\mathrm{new}} - |b\rangle$ to be orthogonal to $\mathrm{range}(P)$. This yields the local linear system
 
 $$
 A_{\mathrm{loc}}\,\theta_{\mathrm{new}} = b_{\mathrm{loc}}, \qquad A_{\mathrm{loc}} = P^*\hat A P = a_0 I + a_1 P^*\hat H P, \qquad b_{\mathrm{loc}} = P^*|b\rangle.

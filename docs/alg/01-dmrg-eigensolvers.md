@@ -35,7 +35,7 @@ dmrg(H, ψ0; nsweeps, maxdim, cutoff, eigsolve_tol = 1e-14,
   └─ per bond (i, i+1): eigsolve(Pᵢ* H Pᵢ, θᵢ; ishermitian, tol, krylovdim, maxiter)
 ```
 
-where `H` is an MPO of bond dimension $w$, $\psi_0$ is an MPS of bond dimension $\chi$, and $d=2$ is the local spin dimension. Structurally, this is Algorithm tn-01.1 (tn-01, §3.1) on the two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_i)$ followed by truncated SVD retraction (`replacebond!`), with Step 3 changed from the linear solve $(P_i^*\hat A P_i)\theta = P_i^*|b\rangle$ of alg-02 to minimising the Rayleigh quotient $R(\psi) = \langle\psi|\hat H|\psi\rangle / \langle\psi|\psi\rangle$.
+where `H` is an MPO of bond dimension $w$, $\psi_0$ is an MPS of bond dimension $\chi$, and $d=2$ is the local spin dimension. Structurally, this is Algorithm tn-01.1 (tn-01, §3.1) on the two-site enriched subspace $V_{i,i+1} = \mathrm{range}(P_i)$ followed by truncated SVD retraction (`replacebond!`), with Step 3 changed from the linear solve $(P_i^*\hat A P_i)\theta = P_i^*|b\rangle$ of alg-02 to minimising the Rayleigh quotient $R(\psi) = \langle\psi|\hat H|\psi\rangle / \langle\psi|\psi\rangle$.
 
 By nla-04 (§4–§5), each local step in canonical gauge ($P_i^* P_i = I$) is a Rayleigh–Ritz projection: the local Ritz values interlace $\sigma(\hat H)$ (nla-04, Eq. (7)), and the Ritz vectors are the $R$-optimal approximations in $V_{i,i+1}$ (minimising the Rayleigh quotient over that block). Assuming stationarity is reached across all bonds without bond-truncation drift, a fixed point is a stationary point of $R(\psi)$ on the MPS manifold where the projected residual vanishes on every two-site block:
 

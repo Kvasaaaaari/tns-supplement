@@ -39,17 +39,17 @@ X^* + X = 0 \qquad (\text{skew-Hermitian}),
 \tag{2}
 $$
 
-and differentiating $\det g(t) = 1$ at $t = 0$ via Jacobi's formula $\left.\frac{d}{dt}\right|_{t=0}\det g(t) = \operatorname{tr}(g'(0))$ yields
+and differentiating $\det g(t) = 1$ at $t = 0$ via Jacobi's formula $\left.\frac{d}{dt}\right|_{t=0}\det g(t) = \mathrm{tr}(g'(0))$ yields
 
 $$
-\operatorname{tr}(X) = 0 \qquad (\text{traceless}).
+\mathrm{tr}(X) = 0 \qquad (\text{traceless}).
 \tag{3}
 $$
 
-Conversely, for any $X \in \mathbb C^{2\times 2}$ satisfying (2) and (3), the matrix exponential $g(t) = \exp(tX)$ satisfies $g(t)^* g(t) = \exp(tX^*)\exp(tX) = \exp(-tX)\exp(tX) = I_2$ and $\det\exp(tX) = \exp(t\operatorname{tr}X) = 1$, so $g(t) \in SU(2)$ for all $t \in \mathbb R$. The tangent space at the identity is therefore the real three-dimensional vector space
+Conversely, for any $X \in \mathbb C^{2\times 2}$ satisfying (2) and (3), the matrix exponential $g(t) = \exp(tX)$ satisfies $g(t)^* g(t) = \exp(tX^*)\exp(tX) = \exp(-tX)\exp(tX) = I_2$ and $\det\exp(tX) = \exp(t\mathrm{tr}X) = 1$, so $g(t) \in SU(2)$ for all $t \in \mathbb R$. The tangent space at the identity is therefore the real three-dimensional vector space
 
 $$
-\mathfrak{su}(2) = \bigl\{X \in \mathbb C^{2\times 2} : X^* = -X,\;\operatorname{tr}X = 0\bigr\}.
+\mathfrak{su}(2) = \bigl\{X \in \mathbb C^{2\times 2} : X^* = -X,\;\mathrm{tr}X = 0\bigr\}.
 \tag{4}
 $$
 
@@ -137,7 +137,7 @@ S^\pm|j,m\rangle = \sqrt{j(j+1) - m(m\pm 1)}\,|j, m\pm 1\rangle.
 \tag{11}
 $$
 
-   The span $V_j = \operatorname{span}\{|j,m\rangle\}_{m=-j}^j$ is closed under $S^z, S^+, S^-$, hence under all of $\mathfrak{su}(2)$. Moreover $V_j$ is irreducible: any nonzero invariant subspace $W \subset V_j$ contains an $S^z$-eigenvector $|j,m\rangle$, acting with $(S^+)^{j-m}$ reaches $|j,j\rangle \in W$, and acting with $S^-$ regenerates all of $V_j$. Conversely, any irrep of highest weight $j$ carries the exact same matrix elements (11) and is therefore unitarily isomorphic to $V_j$. Because $SU(2)$ is simply connected, every Lie-algebra irrep integrates uniquely to a group irrep of $SU(2)$.
+   The span $V_j = \mathrm{span}\{|j,m\rangle\}_{m=-j}^j$ is closed under $S^z, S^+, S^-$, hence under all of $\mathfrak{su}(2)$. Moreover $V_j$ is irreducible: any nonzero invariant subspace $W \subset V_j$ contains an $S^z$-eigenvector $|j,m\rangle$, acting with $(S^+)^{j-m}$ reaches $|j,j\rangle \in W$, and acting with $S^-$ regenerates all of $V_j$. Conversely, any irrep of highest weight $j$ carries the exact same matrix elements (11) and is therefore unitarily isomorphic to $V_j$. Because $SU(2)$ is simply connected, every Lie-algebra irrep integrates uniquely to a group irrep of $SU(2)$.
 
 > [!question] Predict before reading on
 > Why can a small $SU(2)$-invariant perturbation never lift the $(2j+1)$-fold degeneracy of an energy multiplet $V_j$, even though dense numerical SVD can split degenerate singular values (nla-02, §5.1)?

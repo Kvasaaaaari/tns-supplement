@@ -29,7 +29,7 @@ requires: ["nla-02", "nla-03"]
 
 ## 1. The spectral theorem
 
-An operator $A\in\mathbb C^{n\times n}$ is Hermitian when $A^{*}=A$. Then there exist a unitary matrix $U=[u_1,\dots,u_n]$ ($U^{*}U=I_n$) and a real diagonal eigenvalue matrix $\Lambda=\operatorname{diag}(\lambda_1,\dots,\lambda_n)$, ordered $\lambda_1\le\lambda_2\le\dots\le\lambda_n$ with spectrum set $\sigma(A)=\{\lambda_1,\dots,\lambda_n\}$, such that
+An operator $A\in\mathbb C^{n\times n}$ is Hermitian when $A^{*}=A$. Then there exist a unitary matrix $U=[u_1,\dots,u_n]$ ($U^{*}U=I_n$) and a real diagonal eigenvalue matrix $\Lambda=\mathrm{diag}(\lambda_1,\dots,\lambda_n)$, ordered $\lambda_1\le\lambda_2\le\dots\le\lambda_n$ with spectrum set $\sigma(A)=\{\lambda_1,\dots,\lambda_n\}$, such that
 
 $$
 A=U\Lambda U^{*},\qquad Au_i=\lambda_i u_i,\qquad U^{*}U=I_n .
@@ -40,7 +40,7 @@ The eigenvalues are real, eigenvectors belonging to distinct eigenvalues are ort
 
 - $\|A\|_2=\max_i|\lambda_i|$ and $\|A\|_F=\|\lambda\|_2$;
 - for invertible Hermitian $A$, $\kappa_2(A)=|\lambda|_{\max}/|\lambda|_{\min}$ (and for Hermitian positive definite $A$, $\kappa_2(A)=\lambda_n/\lambda_1$);
-- by nla-03, Eq. (13), the resolvent is controlled identically by distance to the spectrum, $\|(A-zI)^{-1}\|_2=1/\operatorname{dist}(z,\sigma(A))$, so $\Lambda_\varepsilon(A)=\sigma(A)+\Delta_\varepsilon$ — a property that fails completely for non-normal matrices (§6).
+- by nla-03, Eq. (13), the resolvent is controlled identically by distance to the spectrum, $\|(A-zI)^{-1}\|_2=1/\mathrm{dist}(z,\sigma(A))$, so $\Lambda_\varepsilon(A)=\sigma(A)+\Delta_\varepsilon$ — a property that fails completely for non-normal matrices (§6).
 
 **Computed.** For the Hermitian $3\times 3$ matrix
 
@@ -82,7 +82,7 @@ with equality exactly at eigenvectors for $\lambda_1$ or $\lambda_n$. The min–
 > \tag{5}
 > $$
 
-*Proof.* For the min–max form, taking $\mathcal S=\operatorname{span}\{u_1,\dots,u_k\}$ gives $\max_{x\in\mathcal S\setminus\{0\}}R(x)=\lambda_k$, so the minimum over all $k$-dimensional subspaces is at most $\lambda_k$. Conversely, any $k$-dimensional $\mathcal S$ intersects $\operatorname{span}\{u_k,\dots,u_n\}$ (dimension $n-k+1$) in at least one nonzero vector $x$, and $R(x)\ge\lambda_k$ on that span. Applying the same argument to $-A$ gives the max–min characterisation. $\square$
+*Proof.* For the min–max form, taking $\mathcal S=\mathrm{span}\{u_1,\dots,u_k\}$ gives $\max_{x\in\mathcal S\setminus\{0\}}R(x)=\lambda_k$, so the minimum over all $k$-dimensional subspaces is at most $\lambda_k$. Conversely, any $k$-dimensional $\mathcal S$ intersects $\mathrm{span}\{u_k,\dots,u_n\}$ (dimension $n-k+1$) in at least one nonzero vector $x$, and $R(x)\ge\lambda_k$ on that span. Applying the same argument to $-A$ gives the max–min characterisation. $\square$
 
 Equation (5) yields three corollaries used across Tracks TN, Sym, and Alg:
 
@@ -125,7 +125,7 @@ Equation (8) is the exact matrix-level theorem behind canonical gauge in Track T
 
 **Computed on (2) and on dense $N=4$ Heisenberg.** For the $3\times 3$ matrix (2), `eigen(A)` yields $\lambda_2=1.0000000000000004$ due to roundoff in the degenerate pair. Deleting row/column 3 gives $\begin{bmatrix}2&1\\1&2\end{bmatrix}$ with eigenvalues $1,3$, satisfying $1\le1\le1.0000000000000004\le3\le3$; deleting row/column 2 gives $\begin{bmatrix}2&0\\0&1\end{bmatrix}$ with eigenvalues $1,2$, satisfying $1\le1\le1.0000000000000004\le2\le3$.
 
-For a nontrivial $n=16$ test of the shifted family (nla-01, Eq. (33)), treat the 4-site open spin-$\tfrac12$ Heisenberg Hamiltonian $H_4$ as a dense $16\times 16$ Hermitian matrix (`checks/output/nla/04-hermitian.txt`, §5), and form the shifted HPD operator $A_4=I+5(H_4-E_0 I)$ ($\kappa_2(A_4)=12.8301$, exact $1+5\Delta E$). Projecting onto a random 6-dimensional orthonormal basis $V_6\in\mathbb R^{16\times 6}$ and rescaling to a non-isometric basis $W_6=V_6\operatorname{diag}(1,10^{-1},10^{-2},10^{-2},10^{-3},10^{-3})$ ($\kappa_2(G_6)=10^6$) gives:
+For a nontrivial $n=16$ test of the shifted family (nla-01, Eq. (33)), treat the 4-site open spin-$\tfrac12$ Heisenberg Hamiltonian $H_4$ as a dense $16\times 16$ Hermitian matrix (`checks/output/nla/04-hermitian.txt`, §5), and form the shifted HPD operator $A_4=I+5(H_4-E_0 I)$ ($\kappa_2(A_4)=12.8301$, exact $1+5\Delta E$). Projecting onto a random 6-dimensional orthonormal basis $V_6\in\mathbb R^{16\times 6}$ and rescaling to a non-isometric basis $W_6=V_6\mathrm{diag}(1,10^{-1},10^{-2},10^{-2},10^{-3},10^{-3})$ ($\kappa_2(G_6)=10^6$) gives:
 
 | test on dense $16\times 16$ $A_4$ | measured result | reference bound |
 |---|---|---|
@@ -182,8 +182,8 @@ Inequality (11) is the *a posteriori* eigenvalue certificate printed by iterativ
 |---|---|
 | Ritz values $\theta_1,\theta_2$ | $1.0000653,\ 2.0004921$ |
 | residual norm $\lVert R_{\mathrm{res}}\rVert_2$ | $3.417\times10^{-2}$ |
-| $\max_j \operatorname{dist}(\theta_j,\sigma(A))$ | $4.92\times10^{-4}$ |
-| $\sin\Theta(\mathcal V,\operatorname{span}\{u_1,u_2\})$ | $1.637\times10^{-2}$ |
+| $\max_j \mathrm{dist}(\theta_j,\sigma(A))$ | $4.92\times10^{-4}$ |
+| $\sin\Theta(\mathcal V,\mathrm{span}\{u_1,u_2\})$ | $1.637\times10^{-2}$ |
 | Davis–Kahan bound $\lVert R_{\mathrm{res}}\rVert_2/\delta$, $\delta = \lambda_3 - \theta_2 = 0.9995$ | $3.419\times10^{-2}$ |
 
 Consistent with §2 Corollary 3, the eigenvalue error ($4.92\times 10^{-4}$) is quadratic in the $O(10^{-2})$ subspace perturbation, while $\sin\Theta$ ($1.637\times10^{-2}$) is linear and stays within a factor of $2.1$ below the rigorous Davis–Kahan bound $\|R_{\mathrm{res}}\|_2/\delta = 3.419\times10^{-2}$.

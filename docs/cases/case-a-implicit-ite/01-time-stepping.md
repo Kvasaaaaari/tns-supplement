@@ -133,7 +133,7 @@ Q=SV^{-1}=2A .
 \tag{4}
 $$
 
-The factor $\tfrac12$ maps the panel $[-1,1]$ to the step interval $[0,1]$ (matching $h/2$ in (2)), and $Q = 2A$ is the nodal stage matrix diagonalised in case-a-02, §2. Both $\sum_j b_j = 1$ and $\sum_j a_{ij} = \theta_i$ hold automatically and are verified in Section 4 (`checks/cases/case-a-implicit-ite/01-time-stepping.jl` §8): the order conditions $B(2s)$, $C(s)$, and $D(s)$ hold for $s=1,\dots,4$ to $2\times10^{-16}$; $\operatorname{eig}(Q)=2\operatorname{eig}(A)$ to $2\times10^{-15}$; and the $s=2$ tableau matches $a_{11}=a_{22}=1/4$, $a_{12}=1/4-\sqrt3/6$, $a_{21}=1/4+\sqrt3/6$, $b=(1/2,1/2)$. At $s=1$ the method reduces to the implicit midpoint rule, which coincides with the trapezoid rule (1) on linear problems. The label "spectral" in the source code refers to order $2s$ growing with $s$, distinguishing it from a Fourier or Chebyshev spatial discretisation.
+The factor $\tfrac12$ maps the panel $[-1,1]$ to the step interval $[0,1]$ (matching $h/2$ in (2)), and $Q = 2A$ is the nodal stage matrix diagonalised in case-a-02, §2. Both $\sum_j b_j = 1$ and $\sum_j a_{ij} = \theta_i$ hold automatically and are verified in Section 4 (`checks/cases/case-a-implicit-ite/01-time-stepping.jl` §8): the order conditions $B(2s)$, $C(s)$, and $D(s)$ hold for $s=1,\dots,4$ to $2\times10^{-16}$; $\mathrm{eig}(Q)=2\mathrm{eig}(A)$ to $2\times10^{-15}$; and the $s=2$ tableau matches $a_{11}=a_{22}=1/4$, $a_{12}=1/4-\sqrt3/6$, $a_{21}=1/4+\sqrt3/6$, $b=(1/2,1/2)$. At $s=1$ the method reduces to the implicit midpoint rule, which coincides with the trapezoid rule (1) on linear problems. The label "spectral" in the source code refers to order $2s$ growing with $s$, distinguishing it from a Fourier or Chebyshev spatial discretisation.
 
 ### 1.2 The stability function, and why no member is L-stable
 
@@ -274,24 +274,24 @@ Update (12) is therefore safe once $E[\psi]$ approaches $E_0$ or $\Delta\tau$ is
 
 ### 3.1 Why does an unshifted MPO break the trapezoid right-hand side?
 
-Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar to an unshifted Hamiltonian $\hat H$ forces the trapezoid right-hand side $((1 + c E_0)\hat I - c\hat H)|\psi\rangle$ to subtract two $O(c|E_0|)$ vectors on large chains ($E_0 \propto -L$), which both cancels leading digits and inflates QN `densitymatrix` addition traces as $\operatorname{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$. As derived below, that trace inflation discards a fraction $\sim 2\epsilon_{\mathrm{disc}} E_0^2/\sigma_H^2(\tau)$ of cooling directions per substep, accumulating linearly in step count $n$ and reversing convergence order (`n=16 > n=8 > n=4`). Pre-shifting the Hamiltonian MPO directly by absorbing $-E_0/L$ into each single-site identity term, $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, leaves the MPO bond dimension $D_H$ unchanged (tn-02, §5) while eliminating $O(c|E_0|)$ bulk cancellation everywhere.
+Even when $s = E_0$ sits safely inside (13), supplying $s$ as an external scalar to an unshifted Hamiltonian $\hat H$ forces the trapezoid right-hand side $((1 + c E_0)\hat I - c\hat H)|\psi\rangle$ to subtract two $O(c|E_0|)$ vectors on large chains ($E_0 \propto -L$), which both cancels leading digits and inflates QN `densitymatrix` addition traces as $\mathrm{Tr}(\rho) \approx 1 + 2(c|E_0|)^2$. As derived below, that trace inflation discards a fraction $\sim 2\epsilon_{\mathrm{disc}} E_0^2/\sigma_H^2(\tau)$ of cooling directions per substep, accumulating linearly in step count $n$ and reversing convergence order (`n=16 > n=8 > n=4`). Pre-shifting the Hamiltonian MPO directly by absorbing $-E_0/L$ into each single-site identity term, $\hat H_s = \hat H - \sum_{n=1}^L \frac{E_0}{L}\hat I_n$, leaves the MPO bond dimension $D_H$ unchanged (tn-02, §5) while eliminating $O(c|E_0|)$ bulk cancellation everywhere.
 
 The mechanism is the generic cancellation of compressed MPS sums (sym-03, §5.2, Eq. (4)) applied to the trapezoid right-hand side.
 
 Because opposing link arrows force QN `trapezoid_rhs` onto `+(ψscaled, (-c) * Hψ; alg = "densitymatrix")` (sym-03, §2), `ITensorMPS` builds the bond reduced density matrix as an incoherent sum without cross-term interference (for normalised $|\psi\rangle$, $\|\psi\|_2 = 1$):
 
 $$
-\rho_n = \operatorname{Tr}_L(\rho_1) + \operatorname{Tr}_L(\rho_2),
+\rho_n = \mathrm{Tr}_L(\rho_1) + \mathrm{Tr}_L(\rho_2),
 \qquad
-\operatorname{Tr}(\rho_n) = \|(1 + cE_0)\psi\|^2 + \|c\hat H\psi\|^2 = 1 + 2cE_0 + 2(cE_0)^2 + c^2\sigma_H^2(\tau) + c^2\bigl(\langle\hat H\rangle^2 - E_0^2\bigr),
+\mathrm{Tr}(\rho_n) = \|(1 + cE_0)\psi\|^2 + \|c\hat H\psi\|^2 = 1 + 2cE_0 + 2(cE_0)^2 + c^2\sigma_H^2(\tau) + c^2\bigl(\langle\hat H\rangle^2 - E_0^2\bigr),
 \tag{14}
 $$
-where $\langle\hat H\rangle^2 - E_0^2 = 2E_0(\langle\hat H\rangle - E_0) + (\langle\hat H\rangle - E_0)^2$; this simplifies to $\operatorname{Tr}(\rho_n) \approx 1 + 2(c|E_0|)^2 + c^2\sigma_H^2(\tau)$ in the late-time ($\langle\hat H\rangle \approx E_0$), large-$c|E_0| \gg 1$ regime (the dropped $2cE_0$ term is a $14\%$ correction at $c = 0.125, E_0 = -55.142$).
+where $\langle\hat H\rangle^2 - E_0^2 = 2E_0(\langle\hat H\rangle - E_0) + (\langle\hat H\rangle - E_0)^2$; this simplifies to $\mathrm{Tr}(\rho_n) \approx 1 + 2(c|E_0|)^2 + c^2\sigma_H^2(\tau)$ in the late-time ($\langle\hat H\rangle \approx E_0$), large-$c|E_0| \gg 1$ regime (the dropped $2cE_0$ term is a $14\%$ correction at $c = 0.125, E_0 = -55.142$).
 
-When evolving an unshifted Hamiltonian $\hat H$ with large extensive ground-state energy $|E_0| \propto L$ and external scalar shift $s = E_0$, the two cancelling $O(c|E_0|)$ summands inflate $\operatorname{Tr}(\rho_n) \approx 2 c^2 E_0^2$ while the true cooling direction $\hat H_s|\psi\rangle$ carries squared weight $c^2\sigma_H^2(\tau)$. Because both scale as $c^2$, the step size $c$ cancels out identically (`../LogGridITE/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 5): at discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$, each substep projects out a fraction
+When evolving an unshifted Hamiltonian $\hat H$ with large extensive ground-state energy $|E_0| \propto L$ and external scalar shift $s = E_0$, the two cancelling $O(c|E_0|)$ summands inflate $\mathrm{Tr}(\rho_n) \approx 2 c^2 E_0^2$ while the true cooling direction $\hat H_s|\psi\rangle$ carries squared weight $c^2\sigma_H^2(\tau)$. Because both scale as $c^2$, the step size $c$ cancels out identically (`../LogGridITE/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 5): at discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$, each substep projects out a fraction
 
 $$
-\frac{\epsilon_{\mathrm{disc}}\,\operatorname{Tr}(\rho_n)}{c^2\sigma_H^2(\tau)} \;\approx\; \frac{2\,\epsilon_{\mathrm{disc}}\,E_0^2}{\sigma_H^2(\tau)}
+\frac{\epsilon_{\mathrm{disc}}\,\mathrm{Tr}(\rho_n)}{c^2\sigma_H^2(\tau)} \;\approx\; \frac{2\,\epsilon_{\mathrm{disc}}\,E_0^2}{\sigma_H^2(\tau)}
 \tag{15}
 $$
 
@@ -306,7 +306,7 @@ Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.
 | 8 | 0.250 | 381.1 | `9.225e-3` | `2.301e-4` | **40.1×** |
 | 16 | 0.125 | 96.0 | `8.483e-3` | `4.898e-4` | **17.3×** |
 
-Cutting $c$ by $8\times$ shrinks the trace estimate $1 + 2(c|E_0|)^2$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ (`1.058e-2 -> 8.483e-3`, refusing $O(n^{-2})$ convergence even though this small-$N$ run does not itself invert upward with $n$, while the distributed shifted run beats it by up to $45.4\times$ before finite-cutoff accumulation lifts its $n = 16$ row slightly from `2.166e-4` to `4.898e-4`). Pre-distributing $-E_0/L$ into the MPO removes the trace inflation at zero MPO bond-dimension cost (tn-02 §5). Full $n$-inversion (`n=16 > n=8 > n=4`) appears on hardware-matched $L = 100$ cluster benchmarks (`../LogGridITE/ref/mps_solvers_and_stiffness.md`, §3.2), which also confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
+Cutting $c$ by $8\times$ shrinks the trace estimate $1 + 2(c|E_0|)^2$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ (`1.058e-2 -> 8.483e-3`, refusing $O(n^{-2})$ convergence even though this small-$N$ run does not itself invert upward with $n$, while the distributed shifted run beats it by up to $45.4\times$ before finite-cutoff accumulation lifts its $n = 16$ row slightly from `2.166e-4` to `4.898e-4`). Pre-distributing $-E_0/L$ into the MPO removes the trace inflation at zero MPO bond-dimension cost (tn-02 §5). Full $n$-inversion (`n=16 > n=8 > n=4`) appears on hardware-matched $L = 100$ cluster benchmarks (`../LogGridITE/ref/mps_solvers_and_stiffness.md`, §3.2), which also confirm that tightening `add_cutoff` by $\mathrm{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
 
 ## 4. Checks
 
@@ -314,7 +314,7 @@ Cutting $c$ by $8\times$ shrinks the trace estimate $1 + 2(c|E_0|)^2$ by $63\tim
 julia --project=checks checks/cases/case-a-implicit-ite/01-time-stepping.jl > checks/output/cases/case-a-implicit-ite/01-time-stepping.txt 2>&1
 ```
 
-The script rebuilds the Gauss–Legendre rule of `src/spectral.jl:113-204`, tabulates the shift conditions and the stability function, and evaluates the Rayleigh-quotient shift on random states. Section 8 of the script verifies the Runge–Kutta dictionary: the order conditions $B(2s)$, $C(s)$, $D(s)$ for $s=1,\dots,4$, the identity $\operatorname{eig}(Q)=2\operatorname{eig}(A)$, the three forms of (6) against the Padé formula (7), $R_s(\infty)=(-1)^s$, and the table values of Section 1.2. Section 9 verifies the sign in (6) against $g$ of (9), the deficiency law (8), and the dominance ordering of Section 3 (four shifts, ground mode against the largest excited mode). Transcript: `checks/output/cases/case-a-implicit-ite/01-time-stepping.txt`; seed 20261029; Julia 1.13.2.
+The script rebuilds the Gauss–Legendre rule of `src/spectral.jl:113-204`, tabulates the shift conditions and the stability function, and evaluates the Rayleigh-quotient shift on random states. Section 8 of the script verifies the Runge–Kutta dictionary: the order conditions $B(2s)$, $C(s)$, $D(s)$ for $s=1,\dots,4$, the identity $\mathrm{eig}(Q)=2\mathrm{eig}(A)$, the three forms of (6) against the Padé formula (7), $R_s(\infty)=(-1)^s$, and the table values of Section 1.2. Section 9 verifies the sign in (6) against $g$ of (9), the deficiency law (8), and the dominance ordering of Section 3 (four shifts, ground mode against the largest excited mode). Transcript: `checks/output/cases/case-a-implicit-ite/01-time-stepping.txt`; seed 20261029; Julia 1.13.2.
 
 ## 5. Summary
 

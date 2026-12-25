@@ -59,7 +59,7 @@ Non-normality is inherited directly from the Gauss Runge–Kutta matrix $A=\frac
 
 **$M(\lambda)$ has complex eigenvalues straddling the origin.** At $p=4$, $h=5$, $s=0$:
 
-| $\lambda$ | $\kappa_2(M(\lambda))$ | $\kappa_2(\tilde M(\lambda))$ | range of $\operatorname{Re}$ | $\max\lvert\operatorname{Im}\rvert$ |
+| $\lambda$ | $\kappa_2(M(\lambda))$ | $\kappa_2(\tilde M(\lambda))$ | range of $\mathrm{Re}$ | $\max\lvert\mathrm{Im}\rvert$ |
 |----------:|---------------------:|---------------------:|-----------------------------:|--------------------------:|
 | $0$ | $2.94$ | $1.00$ | $[-0.67,\,0.99]$ | $0.91$ |
 | $2$ | $15.16$ | $7.36$ | $[-2.42,\,1.38]$ | $2.87$ |
@@ -67,12 +67,12 @@ Non-normality is inherited directly from the Gauss Runge–Kutta matrix $A=\frac
 
 Across all tested $\lambda$ (including $\lambda = s$, where $M(s) = V$ already has complex eigenvalues straddling $0$ while the preconditioned modal matrix simplifies to $\tilde M(s) = I_p$), complex conjugate eigenvalue pairs of $M(\lambda)$ sit in both half-planes. No solver built on real spectra (CG, MINRES, Chebyshev polynomials) applies here.
 
-**Basis-dependent indefiniteness vs. $B^{1/2}$ coercivity.** To separate intrinsic collocation stability from coordinate artefacts, let $B=\operatorname{diag}(b_1,\dots,b_p)$ hold the Gauss quadrature weights $b_j=w_j/2$ (case-a-01, Eq. (4)), and write the nodal operator on $\boldsymbol\psi=(V\otimes\hat I)\mathbf c$ as $K_{\mathrm{node}} = K(V^{-1}\otimes\hat I) = I_p\otimes\hat I + \frac{h}{2}Q\otimes(\hat H-s\hat I)$. Scaling the nodal stage leg by $B^{1/2}$ produces
+**Basis-dependent indefiniteness vs. $B^{1/2}$ coercivity.** To separate intrinsic collocation stability from coordinate artefacts, let $B=\mathrm{diag}(b_1,\dots,b_p)$ hold the Gauss quadrature weights $b_j=w_j/2$ (case-a-01, Eq. (4)), and write the nodal operator on $\boldsymbol\psi=(V\otimes\hat I)\mathbf c$ as $K_{\mathrm{node}} = K(V^{-1}\otimes\hat I) = I_p\otimes\hat I + \frac{h}{2}Q\otimes(\hat H-s\hat I)$. Scaling the nodal stage leg by $B^{1/2}$ produces
 
 > [!important] Diagonal $B^{1/2}$-weighted coercivity of Gauss collocation
 > Writing $\hat K=(B^{1/2}\otimes\hat I)\,K_{\mathrm{node}}\,(B^{-1/2}\otimes\hat I)$ with $\hat c=B^{-1/2}b$ ($\|\hat c\|_2^2=\sum_j b_j=1$), the Gauss–Legendre algebraic-stability identity $BA+A^{\mathsf T}B=bb^{\mathsf T}$ (verified to $1.52\times 10^{-15}$ at $p=4$ and $1.09\times 10^{-15}$ at $p=8$) yields
 > $$
-> \operatorname{Sym}\hat K=\hat I+\frac h2\,\hat c\,\hat c^{\mathsf T}\otimes(\hat H-s\hat I),
+> \mathrm{Sym}\hat K=\hat I+\frac h2\,\hat c\,\hat c^{\mathsf T}\otimes(\hat H-s\hat I),
 > \tag{3}
 > $$
 > whose eigenvalues span $[1,\,1+\frac h2(\lambda_{\max}-s)]$ whenever $s\le E_0$, matching the trapezoid operator at $c=h/2$.
@@ -107,22 +107,22 @@ $$
 
 With both ket and bra legs aligned in the Legendre basis, projecting onto the first $r$ modes simply extracts the principal $r\times r$ leading submatrix of $\tilde S$—exact for degree-$(r-1)$ polynomials and permitting late-time collapse back to $\mu=0$ rank $1$.
 
-**$W$-metric coercivity vs. unweighted Euclidean indefiniteness.** Let $W = \operatorname{diag}(2, \frac{2}{3}, \frac{2}{5}, \dots, \frac{2}{2p-1})$ be the Legendre $L^2$-norm diagonal matrix. By exactness of $p$-point Gauss–Legendre quadrature up to degree $2p-1$, $V^{\mathsf T}(2B)V = W$ (verified to $7.14\times 10^{-15}$ at $p=4$ and $1.18\times 10^{-14}$ at $p=8$), and all off-diagonal entries of $W\tilde S$ become skew-symmetric:
+**$W$-metric coercivity vs. unweighted Euclidean indefiniteness.** Let $W = \mathrm{diag}(2, \frac{2}{3}, \frac{2}{5}, \dots, \frac{2}{2p-1})$ be the Legendre $L^2$-norm diagonal matrix. By exactness of $p$-point Gauss–Legendre quadrature up to degree $2p-1$, $V^{\mathsf T}(2B)V = W$ (verified to $7.14\times 10^{-15}$ at $p=4$ and $1.18\times 10^{-14}$ at $p=8$), and all off-diagonal entries of $W\tilde S$ become skew-symmetric:
 
 $$
-W\tilde S + (W\tilde S)^{\mathsf T} = \operatorname{diag}(4, 0, \dots, 0) = 4\,e_1 e_1^{\mathsf T} \succeq 0,
+W\tilde S + (W\tilde S)^{\mathsf T} = \mathrm{diag}(4, 0, \dots, 0) = 4\,e_1 e_1^{\mathsf T} \succeq 0,
 $$
 
-verified to $1.38\times 10^{-15}$ ($p=4$) and $6.31\times 10^{-16}$ ($p=8$). This is the exact Legendre-modal image of the nodal algebraic-stability identity $BA + A^{\mathsf T}B = bb^{\mathsf T}$ behind (3): it proves all eigenvalues of $I_p + \frac{z}{2}\tilde S$ lie in $\operatorname{Re}\mu > 0$ for every $z \ge 0$. Crucially, however, $W$-metric coercivity does not imply Euclidean positive definiteness. In the unweighted Euclidean inner product used by `KrylovKit` GMRES and unweighted MPS SVD, $\operatorname{Sym}\tilde S$ is already indefinite at $p = 2$ ($\lambda_{\min}(\operatorname{Sym}\tilde S) = (3 - \sqrt{13})/6 \approx -0.1009 < 0$, and $-0.1331$ at $p = 4$), so $\operatorname{Sym}K_{\mathrm{leg}}$ crosses zero at large $h$. Rescaling to orthonormal Legendre polynomials $\hat P_\mu(x) = \sqrt{(2\mu+1)/2}\,P_\mu(x)$ applies $\tilde S_{\mathrm{ortho}} = W^{1/2}\tilde S W^{-1/2}$, which satisfies $\tilde S_{\mathrm{ortho}} + \tilde S_{\mathrm{ortho}}^{\mathsf T} = 2\,e_1 e_1^{\mathsf T}$ directly in the Euclidean inner product; because $Q_W = (2B)^{1/2} V W^{-1/2}$ is orthogonal ($Q_W^{\mathsf T} Q_W = I_p$), $K_{\mathrm{ortho}} = I_p\otimes\hat I + \frac{h}{2}\tilde S_{\mathrm{ortho}}\otimes\hat H_s$ is orthogonally similar to $\hat K$ of (3) and attains identical Euclidean $\kappa_2$ and coercivity $\operatorname{Sym}K_{\mathrm{ortho}} \succeq I$. On the dense $N=4$ Heisenberg chain (`H_s = H - E_0 I`, `checks/output/cases/case-a-implicit-ite/02-stage-systems.txt`, §1):
+verified to $1.38\times 10^{-15}$ ($p=4$) and $6.31\times 10^{-16}$ ($p=8$). This is the exact Legendre-modal image of the nodal algebraic-stability identity $BA + A^{\mathsf T}B = bb^{\mathsf T}$ behind (3): it proves all eigenvalues of $I_p + \frac{z}{2}\tilde S$ lie in $\mathrm{Re}\mu > 0$ for every $z \ge 0$. Crucially, however, $W$-metric coercivity does not imply Euclidean positive definiteness. In the unweighted Euclidean inner product used by `KrylovKit` GMRES and unweighted MPS SVD, $\mathrm{Sym}\tilde S$ is already indefinite at $p = 2$ ($\lambda_{\min}(\mathrm{Sym}\tilde S) = (3 - \sqrt{13})/6 \approx -0.1009 < 0$, and $-0.1331$ at $p = 4$), so $\mathrm{Sym}K_{\mathrm{leg}}$ crosses zero at large $h$. Rescaling to orthonormal Legendre polynomials $\hat P_\mu(x) = \sqrt{(2\mu+1)/2}\,P_\mu(x)$ applies $\tilde S_{\mathrm{ortho}} = W^{1/2}\tilde S W^{-1/2}$, which satisfies $\tilde S_{\mathrm{ortho}} + \tilde S_{\mathrm{ortho}}^{\mathsf T} = 2\,e_1 e_1^{\mathsf T}$ directly in the Euclidean inner product; because $Q_W = (2B)^{1/2} V W^{-1/2}$ is orthogonal ($Q_W^{\mathsf T} Q_W = I_p$), $K_{\mathrm{ortho}} = I_p\otimes\hat I + \frac{h}{2}\tilde S_{\mathrm{ortho}}\otimes\hat H_s$ is orthogonally similar to $\hat K$ of (3) and attains identical Euclidean $\kappa_2$ and coercivity $\mathrm{Sym}K_{\mathrm{ortho}} \succeq I$. On the dense $N=4$ Heisenberg chain (`H_s = H - E_0 I`, `checks/output/cases/case-a-implicit-ite/02-stage-systems.txt`, §1):
 
-| $p$, $h$ | $\kappa_2(K)$ (mixed) | $\kappa_2(K_{\mathrm{leg}})$ (modal) | $\kappa_2(\hat K) = \kappa_2(K_{\mathrm{ortho}})$ | $\kappa_2(I+\frac{h}{2}\hat H_s)$ | $\min\lambda(\operatorname{Sym}K)$ vs. $\operatorname{Sym}K_{\mathrm{leg}}$ vs. $\operatorname{Sym}K_{\mathrm{ortho}}$ |
+| $p$, $h$ | $\kappa_2(K)$ (mixed) | $\kappa_2(K_{\mathrm{leg}})$ (modal) | $\kappa_2(\hat K) = \kappa_2(K_{\mathrm{ortho}})$ | $\kappa_2(I+\frac{h}{2}\hat H_s)$ | $\min\lambda(\mathrm{Sym}K)$ vs. $\mathrm{Sym}K_{\mathrm{leg}}$ vs. $\mathrm{Sym}K_{\mathrm{ortho}}$ |
 |---|---:|---:|---:|---:|---|
 | $p=4$, $h=5$ | $23.23$ | $9.55$ | $8.23$ | $6.915$ | $-7.56$ vs. $+0.21$ vs. $1.00$ |
 | $p=4$, $h=50$ | $211.53$ | $85.90$ | $75.96$ | $60.151$ | $-74.07$ vs. $-6.87$ vs. $1.00$ |
 | $p=8$, $h=5$ | $36.05$ | $9.69$ | $8.23$ | $6.915$ | $-10.94$ vs. $+0.21$ vs. $1.00$ |
 | $p=8$, $h=50$ | $328.77$ | $85.90$ | $75.96$ | $60.151$ | $-104.81$ vs. $-6.87$ vs. $1.00$ |
 
-Modal preconditioning removes the $p$-dependent growth of $\kappa_2(V)$, reducing $\kappa_2$ by $3.8\times$ at $p=8, h=50$ ($328.77 \to 85.90$). Although $K_{\mathrm{ortho}}$ restores strict Euclidean coercivity ($\min\lambda(\operatorname{Sym}K_{\mathrm{ortho}}) = 1.0000$ vs. $-6.87$ for $K_{\mathrm{leg}}$), rescaling higher modes by $1/\sqrt{2\mu+1}$ causes earlier unweighted MPS SVD truncation of those modes and degrades trajectory peak error by $2.6$–$3.5\times$, so production `src/spectral.jl` retains unnormalized $\tilde S$.
+Modal preconditioning removes the $p$-dependent growth of $\kappa_2(V)$, reducing $\kappa_2$ by $3.8\times$ at $p=8, h=50$ ($328.77 \to 85.90$). Although $K_{\mathrm{ortho}}$ restores strict Euclidean coercivity ($\min\lambda(\mathrm{Sym}K_{\mathrm{ortho}}) = 1.0000$ vs. $-6.87$ for $K_{\mathrm{leg}}$), rescaling higher modes by $1/\sqrt{2\mu+1}$ causes earlier unweighted MPS SVD truncation of those modes and degrades trajectory peak error by $2.6$–$3.5\times$, so production `src/spectral.jl` retains unnormalized $\tilde S$.
 
 ### 1.2 How are the stages packed into one MPS?
 
@@ -217,7 +217,7 @@ The structural differences between the HPD trapezoid operator and the non-normal
 |---|---|---|
 | Hermitian | yes | no |
 | positive definite | yes iff $s<E_0+2/\Delta\tau$ | no: indefinite in mixed/`K_leg` at large $h$, coercive after (3) |
-| spectrum | real, in $[1,\,1+\frac{\Delta\tau}{2}\Delta E]$ | complex in the open right half-plane $\operatorname{Re}\mu > 0$ for $s \le E_0$ (whereas unpreconditioned mixed $K$ of Eq. (1) straddles $0$) |
+| spectrum | real, in $[1,\,1+\frac{\Delta\tau}{2}\Delta E]$ | complex in the open right half-plane $\mathrm{Re}\mu > 0$ for $s \le E_0$ (whereas unpreconditioned mixed $K$ of Eq. (1) straddles $0$) |
 | natural Krylov solver | CG (MINRES if indefinite) | GMRES only |
 | production call (`maxiter=1`) | GMRES, `nsweeps=1, krylovdim=10, gmres_tol=1e-12` (`src/trapezoid.jl:257-269`) | GMRES, `nsweeps=4, krylovdim=20, gmres_tol=1e-12` (`src/spectral.jl:585-615,700-720`) |
 
@@ -298,7 +298,7 @@ Production `src/spectral.jl` encodes this hierarchy in two automatic selectors:
 
 The trapezoid and stage paths also trigger MPO–MPS SVD truncation at opposite ends of the step (`src/trapezoid.jl:55-144` vs. `src/spectral.jl:573-615,700-810`):
 
-- **Trapezoid right-hand side:** applies $\hat H|\psi\rangle$ via `alg="densitymatrix"`, adds $(1+cs)|\psi\rangle$ (using `directsum` plus `truncate` for dense states, or adaptive `add_cutoff = cutoff / max(1, trace_scale)` in QN `densitymatrix` addition when `shift != 0` on an unshifted MPO; pre-distributing $-E_0/L$ into $\hat H_s$ eliminates $\operatorname{Tr}(\rho_1+\rho_2)$ inflation altogether, case-a-01, §3.1), and truncates $|b\rangle$ *before* `linsolve`. At `cutoff = 1e-10`, each bond truncation contributes up to $10^{-5}$ local amplitude error (accumulating across bonds by Oseledets' bound, tn-01 Eq. (9)) into $|b\rangle$, while `nsweeps = 1, krylovdim = 10, gmres_maxiter = 1, gmres_tol = 1e-12` govern only the subsequent solve.
+- **Trapezoid right-hand side:** applies $\hat H|\psi\rangle$ via `alg="densitymatrix"`, adds $(1+cs)|\psi\rangle$ (using `directsum` plus `truncate` for dense states, or adaptive `add_cutoff = cutoff / max(1, trace_scale)` in QN `densitymatrix` addition when `shift != 0` on an unshifted MPO; pre-distributing $-E_0/L$ into $\hat H_s$ eliminates $\mathrm{Tr}(\rho_1+\rho_2)$ inflation altogether, case-a-01, §3.1), and truncates $|b\rangle$ *before* `linsolve`. At `cutoff = 1e-10`, each bond truncation contributes up to $10^{-5}$ local amplitude error (accumulating across bonds by Oseledets' bound, tn-01 Eq. (9)) into $|b\rangle$, while `nsweeps = 1, krylovdim = 10, gmres_maxiter = 1, gmres_tol = 1e-12` govern only the subsequent solve.
 - **Stage right-hand side and endpoint:** `_stage_mps` forms $e_1\otimes|\psi_a\rangle$ at the input physical bond dimension with zero pre-solve truncation error. Extra $\hat H$ application occurs *after* the solve only when `:quadrature` (9) is selected; `:hw` (11), `:modal` (10), and `:radau_iia` avoid post-solve $\hat H$ multiplication completely.
 - **Stage solver defaults:** production defaults use `collocation = :gauss_legendre, nsweeps = 4, nsweeps_1site = 0, krylovdim = 20, gmres_maxiter = 1, gmres_tol = 1e-12` (with optional looser first-sweep `tol_sweep1` and trailing 1-site polish sweeps `nsweeps_1site`). alg-02, §5 shows why tightening `gmres_tol` below the `cutoff` floor gives no accuracy gain, §4.4 benchmarks 2-site + 1-site hybrid polishing, and §1.2 analyses stage bond growth ($r_{\mathrm{mode}}$ modes) and `QN()` pruning inside MPS geometry.
 
@@ -364,8 +364,8 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029 (shared $p=2\dots 
 | claim | check |
 |---|---|
 | algebraic stability $\lVert BA+A^{\mathsf T}B-bb^{\mathsf T}\rVert_F$ | $1.52\times 10^{-15}$ ($p=4$), $1.09\times 10^{-15}$ ($p=8$) (§1) |
-| tridiagonal $\tilde S$ & $W$-metric $\lVert W\tilde S+(W\tilde S)^{\mathsf T}-4e_1e_1^{\mathsf T}\rVert_F$ | $1.58\times 10^{-15}$ & $1.38\times 10^{-15}$ ($p=4$); $\lambda_{\min}(\operatorname{Sym}\tilde S)=-0.1331$ (§1) |
-| $\kappa_2(K)$ vs. $\kappa_2(K_{\mathrm{leg}})$ vs. $\kappa_2(\hat K)=\kappa_2(K_{\mathrm{ortho}})$ ($N=4, h=50, p=8$) | $328.77$ vs. $85.90$ vs. $75.96$ ($\operatorname{Sym}K_{\mathrm{leg}}$ min $-6.87$ vs. $\operatorname{Sym}K_{\mathrm{ortho}}$ min $1.0000$) (§1) |
+| tridiagonal $\tilde S$ & $W$-metric $\lVert W\tilde S+(W\tilde S)^{\mathsf T}-4e_1e_1^{\mathsf T}\rVert_F$ | $1.58\times 10^{-15}$ & $1.38\times 10^{-15}$ ($p=4$); $\lambda_{\min}(\mathrm{Sym}\tilde S)=-0.1331$ (§1) |
+| $\kappa_2(K)$ vs. $\kappa_2(K_{\mathrm{leg}})$ vs. $\kappa_2(\hat K)=\kappa_2(K_{\mathrm{ortho}})$ ($N=4, h=50, p=8$) | $328.77$ vs. $85.90$ vs. $75.96$ ($\mathrm{Sym}K_{\mathrm{leg}}$ min $-6.87$ vs. $\mathrm{Sym}K_{\mathrm{ortho}}$ min $1.0000$) (§1) |
 | Complex eigendecomposition $\kappa_2(U_Q)$ growth ($p=2,4,6,8,10$) | $3.73$, $45.58$, $602.65$, $8.14\times 10^{3}$, $1.11\times 10^{5}$ (§2) |
 | Real Schur $\delta_{y_2}=10^{-5}$ RHS gain at $h=20$ ($c\Delta E=23.66$) | RHS rel. err $6.29\times 10^{-5}$ ($6.29\times$), $y_1$ err $3.77\times 10^{-5}$ (§2) |
 | `GMRES(K_leg)` vs. `GMRES(KᵀK)` at $k=20$, $h=50$ | $2.11\times 10^{-3}$ vs. $5.08\times 10^{-1}$ ($\kappa=85.90$ vs. $7378.6$) (§3) |
@@ -376,7 +376,7 @@ Julia 1.13.2, KrylovKit 0.10.4, BLAS 4 threads, seed 20261029 (shared $p=2\dots 
 ## 6. Summary
 
 - The stage operator (1) is non-normal with complex mode spectra and mixed nodal–modal coordinates; left-multiplying by $V^{-1}\otimes\hat I$ (4) collapses $\tilde S = V^{-1}S$ to an exact rational tridiagonal matrix and cuts $\kappa_2$ nearly fourfold ($328.77 \to 85.90$ at $p=8, h=50$).
-- $W\tilde S + (W\tilde S)^{\mathsf T} = 4 e_1 e_1^{\mathsf T}$ is the modal image of $B^{1/2}$ algebraic stability (3), proving coercivity in the $W$-weighted norm (and Euclidean coercivity in the orthonormal Legendre basis $K_{\mathrm{ortho}}$), whereas unweighted $\operatorname{Sym}K_{\mathrm{leg}}$ remains indefinite at large $h$ ($\min = -6.87$).
+- $W\tilde S + (W\tilde S)^{\mathsf T} = 4 e_1 e_1^{\mathsf T}$ is the modal image of $B^{1/2}$ algebraic stability (3), proving coercivity in the $W$-weighted norm (and Euclidean coercivity in the orthonormal Legendre basis $K_{\mathrm{ortho}}$), whereas unweighted $\mathrm{Sym}K_{\mathrm{leg}}$ remains indefinite at large $h$ ($\min = -6.87$).
 - Complex eigendecomposition (`κ(U) ≈ e^{1.3p}`, complex solves) fails by exponential eigenvector ill-conditioning, Real Schur (`:schur`, (7)) degrades under compressed MPS by explicitly evaluating $c(T_{\mathrm{blk},k}\otimes\hat H_s)|y_k\rangle$, and normal equations (`GMRES(A^*A)`, (8)) square $\kappa$ and degrade 20-step accuracy up to $241\times$, leaving direct coupled `GMRES(K_leg)` as the viable solver path.
 - Endpoint selection separates two effects cleanly: `:hw` (11) removes `:quadrature`'s (9) $h\Delta E$ post-solve amplification while keeping exact order $2p$ ($|R_p(\infty)|=1$); `:modal` (10) adds $O(1/z)$ $L$-damping at order $p-1$; and Radau IIA ($\tilde S + \frac{1}{2p-1}e_p e_p^{\mathsf T}$) merges `:modal` and `:quadrature` at order $2p-1$ with strong $L$-damping.
 

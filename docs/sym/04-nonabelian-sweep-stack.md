@@ -44,7 +44,7 @@ $$
 \tag{2}
 $$
 
-reduced states (multiplets). On four spins-$\tfrac{1}{2}$, $V_{1/2}^{\otimes 4} \cong 2 V_0 \oplus 3 V_1 \oplus V_2$ (sym-02, §4–§5), giving $\dim\operatorname{End}_G(H) = 2^2 + 3^2 + 1^2 = 14$ against $\dim\operatorname{End}_T(H) = 1^2 + 4^2 + 6^2 + 4^2 + 1^2 = 70$ (a factor of $5$; §5 explains how this coincides with the $L=8$ global ED Catalan ratio). How much of that algebraic compression survives as wall-clock speedup on a given model and bond dimension is an empirical question governed by the multiplet spectrum and the three brakes of §5, and should be measured rather than extrapolated.
+reduced states (multiplets). On four spins-$\tfrac{1}{2}$, $V_{1/2}^{\otimes 4} \cong 2 V_0 \oplus 3 V_1 \oplus V_2$ (sym-02, §4–§5), giving $\dim\mathrm{End}_G(H) = 2^2 + 3^2 + 1^2 = 14$ against $\dim\mathrm{End}_T(H) = 1^2 + 4^2 + 6^2 + 4^2 + 1^2 = 70$ (a factor of $5$; §5 explains how this coincides with the $L=8$ global ED Catalan ratio). How much of that algebraic compression survives as wall-clock speedup on a given model and bond dimension is an empirical question governed by the multiplet spectrum and the three brakes of §5, and should be measured rather than extrapolated.
 
 For tensors with more than two legs, (1) is applied after choosing a fusion tree: a planar order in which leg irreps are coupled pairwise via Clebsch–Gordan isometries (sym-02, §2 and §5). Different trees are linked by unitary recoupling coefficients ($6j$ symbols for three couplings, $9j$ for four), and every reduced block is indexed by the intermediate irreps of its tree. The table below contrasts every layer of the sweep stack between Abelian $U(1)$ and non-Abelian $SU(2)$:
 
@@ -61,15 +61,15 @@ For tensors with more than two legs, (1) is applied after choosing a fusion tree
 
 ### 1.1 The $L = 4$ benchmark card
 
-To keep §§1–7 anchored to exact numbers rather than qualitative slogans, every layer below is checked on one closed-form model: the $L = 4$ open spin-$\tfrac{1}{2}$ Heisenberg chain $H = \sum_{i=1}^3 \mathbf S_i \cdot \mathbf S_{i+1}$ in its two-dimensional total-singlet sector $M_0 = \operatorname{Hom}_{SU(2)}(V_0, V_{1/2}^{\otimes 4})$. All conventions are fixed once here and verified in `checks/output/sym/04-nonabelian-sweep-stack.txt` (keyed by the bracketed tags below):
+To keep §§1–7 anchored to exact numbers rather than qualitative slogans, every layer below is checked on one closed-form model: the $L = 4$ open spin-$\tfrac{1}{2}$ Heisenberg chain $H = \sum_{i=1}^3 \mathbf S_i \cdot \mathbf S_{i+1}$ in its two-dimensional total-singlet sector $M_0 = \mathrm{Hom}_{SU(2)}(V_0, V_{1/2}^{\otimes 4})$. All conventions are fixed once here and verified in `checks/output/sym/04-nonabelian-sweep-stack.txt` (keyed by the bracketed tags below):
 
 - **Conventions:** $\mathbf S = \boldsymbol\sigma/2$; Condon–Shortley phases (sym-02, Eq. (6)); pair coupling order $(12)(34)$ giving orthonormal basis $B = [|ss\rangle,\, |tt; 0\rangle]$ with $|ss\rangle = |0,0\rangle_{12}|0,0\rangle_{34}$ and $|tt;0\rangle = \frac{1}{\sqrt{3}}\sum_{m=-1}^{1}(-1)^{1-m}|1,m\rangle_{12}|1,-m\rangle_{34}$ (sym-02, Eq. (10)), coinciding with the planar tree $(((12)3)4)$.
-- **Metric & coordinate similarity:** bond-2 multiplicity dimensions $m_0 = 1, m_1 = 1$, irrep dimensions $d_0 = 1, d_1 = 3$, Gram matrix $G = \operatorname{diag}(1, 3)$, stored-coordinate operator $H_\theta = G^{-1/2} H_a G^{1/2}$ (and $H_{\theta,\mathrm{chain}} = G^{-1/2} H_{\mathrm{full}} G^{1/2}$).
+- **Metric & coordinate similarity:** bond-2 multiplicity dimensions $m_0 = 1, m_1 = 1$, irrep dimensions $d_0 = 1, d_1 = 3$, Gram matrix $G = \mathrm{diag}(1, 3)$, stored-coordinate operator $H_\theta = G^{-1/2} H_a G^{1/2}$ (and $H_{\theta,\mathrm{chain}} = G^{-1/2} H_{\mathrm{full}} G^{1/2}$).
 
 | tag | quantity | closed form | value |
 |---|---|---|---|
-| `[L4-pair-terms]` | $B^*(\mathbf S_1\cdot\mathbf S_2 + \mathbf S_3\cdot\mathbf S_4)B$ | $\operatorname{diag}(-\tfrac32,\, \tfrac12)$ | $\operatorname{diag}(-1.5,\, 0.5)$ |
-| `[L4-Ha]` | $H_a = B^*(\mathbf S_2\cdot\mathbf S_3)B$ | $U\operatorname{diag}(-\tfrac34, \tfrac14)U^{\mathsf T}$, $U = \tfrac12\begin{pmatrix}-1&\sqrt3\\\sqrt3&1\end{pmatrix}$ | $\begin{pmatrix}0&0.4330127\\0.4330127&-0.5\end{pmatrix}$ |
+| `[L4-pair-terms]` | $B^*(\mathbf S_1\cdot\mathbf S_2 + \mathbf S_3\cdot\mathbf S_4)B$ | $\mathrm{diag}(-\tfrac32,\, \tfrac12)$ | $\mathrm{diag}(-1.5,\, 0.5)$ |
+| `[L4-Ha]` | $H_a = B^*(\mathbf S_2\cdot\mathbf S_3)B$ | $U\mathrm{diag}(-\tfrac34, \tfrac14)U^{\mathsf T}$, $U = \tfrac12\begin{pmatrix}-1&\sqrt3\\\sqrt3&1\end{pmatrix}$ | $\begin{pmatrix}0&0.4330127\\0.4330127&-0.5\end{pmatrix}$ |
 | `[L4-Htheta-spectrum-bond]` | spectrum of $H_\theta = G^{-1/2}H_a G^{1/2}$ | $\{-\tfrac34,\, \tfrac14\}$ | $[-0.75,\, 0.25]$ |
 | `[L4-unweighted-floor-bond]` | $\lambda_{\min}\!\bigl(\tfrac12(H_\theta + H_\theta^{\mathsf T})\bigr)$ (bond) | $-\frac{1+\sqrt{5}}{4}$ | $-0.8090170$ |
 | `[L4-E0]` | exact ground energy $E_0$ (full chain) | $-\tfrac34 - \tfrac{\sqrt{3}}{2}$ | $-1.6160254$ |
@@ -90,11 +90,11 @@ For scaling checks beyond $L=4$ (§5), the transcript also records exact dense E
 From the trace identity proved in sym-02, Eq. (13), the Frobenius inner product of two invariant maps written as (1) is
 
 $$
-\langle S, T\rangle = \operatorname{tr}(S^* T) = \sum_q d_q\,\operatorname{tr}\!\bigl(S_q^* T_q\bigr).
+\langle S, T\rangle = \mathrm{tr}(S^* T) = \sum_q d_q\,\mathrm{tr}\!\bigl(S_q^* T_q\bigr).
 \tag{3}
 $$
 
-The reduced coordinates therefore live in a weighted Hilbert space: the plain Euclidean product $\sum_q \operatorname{tr}(S_q^* T_q)$ of the stored arrays is not the physical inner product whenever any $d_q > 1$. Libraries resolve this in one of two conventions:
+The reduced coordinates therefore live in a weighted Hilbert space: the plain Euclidean product $\sum_q \mathrm{tr}(S_q^* T_q)$ of the stored arrays is not the physical inner product whenever any $d_q > 1$. Libraries resolve this in one of two conventions:
 
 1. **Unweighted reduced convention.** Store $T_q$ directly as in (1) (keeping CG tensors isometric, sym-02, Eq. (3)) and insert $d_q$ explicitly into every inner product, norm, and truncation weight.
 2. **$\sqrt{d_q}$-absorbed convention.** Store $\tilde T_q := \sqrt{d_q}\,T_q$ (equivalently, normalise CG tensors to unit Frobenius norm rather than isometric columns), so that the plain Euclidean product of stored entries equals (3), while compensating factors of $d_q^{\pm 1/2}$ move into contraction and SVD split routines.
@@ -107,7 +107,7 @@ G = \bigoplus_q d_q\,I_{m_q^2} \quad\bigl(\text{or }\bigoplus_q d_q\,I_{m_q n_q}
 \kappa_2(G) = \frac{\max_q d_q}{\min_q d_q}.
 \tag{4}
 $$
-(On the $L = 4$ benchmark card, $m_0 = m_1 = 1$, so $m_q^2 = m_q = 1$ and $G = \operatorname{diag}(1, 3)$.)
+(On the $L = 4$ benchmark card, $m_0 = m_1 = 1$, so $m_q^2 = m_q = 1$ and $G = \mathrm{diag}(1, 3)$.)
 
 nla-04, Eq. (8) showed that a non-isometric basis leaves the generalised pencil eigenvalues intact while distorting raw matrix entries. The next section shows that for the local problem of a sweep, the distortion goes further than conditioning: it destroys Hermiticity.
 
@@ -124,7 +124,7 @@ $$
 
 where $H_a$ is the Hermitian matrix in orthonormal coordinates normalised by (3). Because $H_\theta$ and $H_a$ are similar, they have the exact same real spectrum; yet $H_\theta$ is **not Hermitian** whenever $H_a$ couples blocks of unequal dimension $d_j \ne d_{j'}$.
 
-**Bond operator and full $L=4$ chain.** In the $L=4$ benchmark card (§1.1), the planar coupling change $(12)(34) \leftrightarrow ((1(23))4)$ fixes the exact sign of the symmetric $6j$ unitary $U = F^{1/2,1/2,1/2}_{1/2} = \frac{1}{2}\begin{pmatrix}-1&\sqrt3\\\sqrt3&1\end{pmatrix}$ (sym-02, Eq. (15)–(16)), giving $H_a = U\operatorname{diag}(-\tfrac34,\tfrac14)U^{\mathsf T}$ (`[L4-Ha]`, `[L4-Ha=U.diag.UT]`). With $G = \operatorname{diag}(1, 3)$ on $(j=0, j=1)$, the single-bond matrices are
+**Bond operator and full $L=4$ chain.** In the $L=4$ benchmark card (§1.1), the planar coupling change $(12)(34) \leftrightarrow ((1(23))4)$ fixes the exact sign of the symmetric $6j$ unitary $U = F^{1/2,1/2,1/2}_{1/2} = \frac{1}{2}\begin{pmatrix}-1&\sqrt3\\\sqrt3&1\end{pmatrix}$ (sym-02, Eq. (15)–(16)), giving $H_a = U\mathrm{diag}(-\tfrac34,\tfrac14)U^{\mathsf T}$ (`[L4-Ha]`, `[L4-Ha=U.diag.UT]`). With $G = \mathrm{diag}(1, 3)$ on $(j=0, j=1)$, the single-bond matrices are
 
 $$
 H_a = \begin{pmatrix} 0 & \tfrac{\sqrt3}{4} \\[2pt] \tfrac{\sqrt3}{4} & -\tfrac12 \end{pmatrix},
@@ -137,9 +137,9 @@ $$
 > $H_\theta$ in (6) has eigenvalues $-\tfrac34$ and $\tfrac14$. If a solver treats $H_\theta$ as Hermitian in the plain Frobenius product $\theta^*\theta$, how low can its Rayleigh quotient go—both for the single bond (6) and for the full $L=4$ chain?
 >
 > > [!success]- Answer
-> > For the single bond (6), the symmetric part $\tfrac12(H_\theta + H_\theta^{\mathsf T}) = \begin{pmatrix}0&\tfrac12\\\tfrac12&-\tfrac12\end{pmatrix}$ has lowest eigenvalue $-\frac{1+\sqrt5}{4} \approx -0.809017$, below the true bond ground energy $-\tfrac34$ (`[L4-unweighted-floor-bond]`). Adding the intra-pair bonds $\operatorname{diag}(-\tfrac32, \tfrac12)$ gives $H_{\theta,\mathrm{chain}} = \begin{pmatrix}-\tfrac32&\tfrac34\\\tfrac14&0\end{pmatrix}$, whose symmetric part reaches $-\frac{3+\sqrt{13}}{4} \approx -1.651388$, below the true chain ground energy $E_0 = -\tfrac34 - \tfrac{\sqrt3}{2} \approx -1.616025$ (`[L4-unweighted-floor-chain]`). In both cases the variational bound fails in unweighted coordinates and holds strictly in the weighted metric (3).
+> > For the single bond (6), the symmetric part $\tfrac12(H_\theta + H_\theta^{\mathsf T}) = \begin{pmatrix}0&\tfrac12\\\tfrac12&-\tfrac12\end{pmatrix}$ has lowest eigenvalue $-\frac{1+\sqrt5}{4} \approx -0.809017$, below the true bond ground energy $-\tfrac34$ (`[L4-unweighted-floor-bond]`). Adding the intra-pair bonds $\mathrm{diag}(-\tfrac32, \tfrac12)$ gives $H_{\theta,\mathrm{chain}} = \begin{pmatrix}-\tfrac32&\tfrac34\\\tfrac14&0\end{pmatrix}$, whose symmetric part reaches $-\frac{3+\sqrt{13}}{4} \approx -1.651388$, below the true chain ground energy $E_0 = -\tfrac34 - \tfrac{\sqrt3}{2} \approx -1.616025$ (`[L4-unweighted-floor-chain]`). In both cases the variational bound fails in unweighted coordinates and holds strictly in the weighted metric (3).
 
-For the full $L = 4$ chain, adding the diagonal intra-pair terms $H_{\mathrm{pairs}} = B^*(\mathbf S_1\cdot\mathbf S_2 + \mathbf S_3\cdot\mathbf S_4)B = \operatorname{diag}(-\tfrac32, \tfrac12)$ (`[L4-pair-terms]`) yields
+For the full $L = 4$ chain, adding the diagonal intra-pair terms $H_{\mathrm{pairs}} = B^*(\mathbf S_1\cdot\mathbf S_2 + \mathbf S_3\cdot\mathbf S_4)B = \mathrm{diag}(-\tfrac32, \tfrac12)$ (`[L4-pair-terms]`) yields
 
 $$
 H_{\mathrm{full}} = \begin{pmatrix} -\tfrac32 & \tfrac{\sqrt3}{4} \\[2pt] \tfrac{\sqrt3}{4} & 0 \end{pmatrix},
@@ -214,7 +214,7 @@ $$
 \tag{11}
 $$
 
-At $L = 8$ ($n = 4$), (11) gives $70/14 = 5$—identically the operator-space count $\dim\operatorname{End}_T(V_{1/2}^{\otimes 4}) / \dim\operatorname{End}_G(V_{1/2}^{\otimes 4}) = 70/14 = 5$ derived in sym-02, §5 and §1 above. Equation (11) measures global ED storage only and must *never* be quoted as an MPS memory or runtime compression factor.
+At $L = 8$ ($n = 4$), (11) gives $70/14 = 5$—identically the operator-space count $\dim\mathrm{End}_T(V_{1/2}^{\otimes 4}) / \dim\mathrm{End}_G(V_{1/2}^{\otimes 4}) = 70/14 = 5$ derived in sym-02, §5 and §1 above. Equation (11) measures global ED storage only and must *never* be quoted as an MPS memory or runtime compression factor.
 
 **Three empirical brakes fencing algebraic compression.** Neither (10) nor the full-rank table above is a measured sweep speedup. Three mechanisms cut into algebraic compression on real chains:
 
@@ -276,7 +276,7 @@ julia --project=checks checks/sym/04-nonabelian-sweep-stack.jl > checks/output/s
 - §2 verifies the bond-2 cut (`[L4-bond2-schmidt]` $= [0.9659258, 0.1494292\;(\times 3)]$, triplet spread $5.55\times 10^{-16}$; `[L4-sqrt(d)-absorbed-triplet]` $= 0.2588190451025214$; `[L4-discarded-maxdim1]` $= 0.0669872981077810$ vs. wrong unweighted $0.0223291$; $6$ non-zero $U(1)$ CG entries on $A^{[2]}$ collapsing to $2$ reduced scalars) and solves the 6-state-budget knapsack counterexample by exhaustive search ($1.4400$ in $\sigma$-order, $1.6100$ in $d\sigma^2$-order, $1.8300$ optimal).
 - §3 verifies 1-site locking (`[L4-<ss|H|ss>]` $= -1.4999999999999991$, `[L4-U1-1site-locked-min]` $= -1.5000000000000000$ over $200$ seeded starts, 1-site tangent gradient $4.22\times 10^{-16}$) and the $L = 4$ Néel weights (`0.3333333`, `0.5000000`, `0.1666667`).
 - §4 diagonalises the $256 \times 256$ $L = 8$ OBC Heisenberg Hamiltonian (`[L8-E0]` $= -3.3749325986878951$, Schmidt rank $16$, degeneracy spread $3.46\times 10^{-14}$), prints exact per-$j$ multiplet weights ($j=0$: $0.8933887$, $4.14\times 10^{-6}$; $j=1$: $0.106557$, $4.94\times 10^{-5}$, $5.71\times 10^{-7}$; $j=2$: $1.51\times 10^{-7}$), confirms `[L8-ranking]` identical (`[0, 1, 1, 0, 1, 2]`) under both $\sigma$ and $\sqrt{d_j}\sigma$, and measures $\chi_{U(1)} / \chi_{SU(2)}$ comparing $U(1)$ `docut` vs. whole-multiplet $SU(2)$ cutoffs (`16/6 = 2.67` at full rank and `2e-8`, `11/6 = 1.83` vs. `16/6 = 2.67` at `1e-7`, `8/4 = 2.00` at `1e-6`).
-- §5 verifies the full-rank bond cost table for $n = 1 \dots 4$ (`1|1|2`, `2|8|10`, `9|27|56`, `36|216|346`), the global ED Catalan ratio $n + 1$ for $L = 2 \dots 8$ ($70/14 = 5$ at $L = 8$), and $\dim\operatorname{End}_T / \dim\operatorname{End}_G = 70 / 14 = 5$ at $L = 4$.
+- §5 verifies the full-rank bond cost table for $n = 1 \dots 4$ (`1|1|2`, `2|8|10`, `9|27|56`, `36|216|346`), the global ED Catalan ratio $n + 1$ for $L = 2 \dots 8$ ($70/14 = 5$ at $L = 8$), and $\dim\mathrm{End}_T / \dim\mathrm{End}_G = 70 / 14 = 5$ at $L = 4$.
 - §6 retains the $N = 6$ Heisenberg ground-state check ($E_0 = -2.4935771339$, $\langle S^2\rangle = -2.08\times 10^{-17}$): half-chain Schmidt values $0.706251$, $0.032151$ ($\times 2$ each) and $0.00936$ ($\times 4$) group into multiplets of dimensions $2, 2, 4$.
 
 ## 10. Summary

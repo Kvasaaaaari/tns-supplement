@@ -37,7 +37,7 @@ $$
 
 with $c = \Delta\tau/2$, shift $s$, physical site dimension $d$, MPO bond dimension $w$, and MPS bond dimensions $\chi_b$ for $|b\rangle$ and $\chi_x$ for $|x\rangle$ (§7; tn-01). The example right-hand side is that of an implicit trapezoid step. For class L~, the operator is the auxiliary-leg Kronecker-sum MPO $\hat M = A\otimes\hat I + B\otimes\hat H_s$ of dimension $w = D_H + 1$ acting on the extended $(L+1)$-site MPS $|\Psi\rangle$ of tn-01, §5.1, typically with a rank-1 right-hand side $|b\rangle = \mathbf e_1\otimes|\psi\rangle$.
 
-At bond $(i, i+1)$, the solver restricts updates to the two-site enriched subspace $V_{i,i+1} = \operatorname{range}(P_i)$ with $P_i = P_{i,i+1}^{(2)}$ (tn-01, §2–§3). Holding the outer tensors fixed reduces (1) to the local projected problem on $\theta \in \mathbb C^{\chi_{i-1} d^2 \chi_{i+1}}$ (tn-01, Eq. (6)):
+At bond $(i, i+1)$, the solver restricts updates to the two-site enriched subspace $V_{i,i+1} = \mathrm{range}(P_i)$ with $P_i = P_{i,i+1}^{(2)}$ (tn-01, §2–§3). Holding the outer tensors fixed reduces (1) to the local projected problem on $\theta \in \mathbb C^{\chi_{i-1} d^2 \chi_{i+1}}$ (tn-01, Eq. (6)):
 
 $$
 (P_i^*\hat A P_i)\,\theta = P_i^*|b\rangle,
@@ -70,7 +70,7 @@ A hand-written reference solver that exposes environments, local residuals, and 
 
 Whether the alternating sweep minimises a global objective depends on the operator class (nla-01, §5):
 
-- **Class L+ ($\hat A = \hat I + c(\hat H - s)$, $s < E_0 + 1/c$).** Define the quadratic energy $J(x) = \tfrac{1}{2}\langle x|\hat A|x\rangle - \operatorname{Re}\langle b|x\rangle$, whose gradient is $\hat A|x\rangle - |b\rangle$. At the exact solution $|x_*\rangle = \hat A^{-1}|b\rangle$,
+- **Class L+ ($\hat A = \hat I + c(\hat H - s)$, $s < E_0 + 1/c$).** Define the quadratic energy $J(x) = \tfrac{1}{2}\langle x|\hat A|x\rangle - \mathrm{Re}\langle b|x\rangle$, whose gradient is $\hat A|x\rangle - |b\rangle$. At the exact solution $|x_*\rangle = \hat A^{-1}|b\rangle$,
   $$
   \|x - x_*\|_A^2 = 2\bigl(J(x) - J(x_*)\bigr).
   \tag{3}

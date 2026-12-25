@@ -49,14 +49,14 @@ The *compact* form keeps $U_r\in\mathbb C^{m\times r}$, $\Sigma_r\in\mathbb R^{r
 Three readings are used below:
 
 - **Geometry.** $A$ maps the unit sphere to an ellipsoid whose semi-axis lengths are $\sigma_1,\dots,\sigma_r$ in the directions $u_i$, and the preimages of those axes are $v_i$. Figure 1 shows this for a $2\times2$ matrix that is positive definite but not symmetric, so that $u_i\ne v_i$.
-- **Rank.** $\operatorname{rank}A$ is the number of nonzero $\sigma_i$. In floating point "nonzero" needs a threshold; §2's worked example has a computed $\sigma_3=2.4\times10^{-16}$ against $\sigma_1=8.71$, and calling that a rank-3 matrix would make $\kappa_2=3.6\times10^{16}$.
-- **Subspaces.** $\operatorname{range}A=\operatorname{span}\{u_i:\sigma_i>0\}$, $\operatorname{null}A=\operatorname{span}\{v_i:\sigma_i=0\}$, and likewise for $A^{*}$ with the roles of $U$ and $V$ exchanged.
+- **Rank.** $\mathrm{rank}A$ is the number of nonzero $\sigma_i$. In floating point "nonzero" needs a threshold; §2's worked example has a computed $\sigma_3=2.4\times10^{-16}$ against $\sigma_1=8.71$, and calling that a rank-3 matrix would make $\kappa_2=3.6\times10^{16}$.
+- **Subspaces.** $\mathrm{range}A=\mathrm{span}\{u_i:\sigma_i>0\}$, $\mathrm{null}A=\mathrm{span}\{v_i:\sigma_i=0\}$, and likewise for $A^{*}$ with the roles of $U$ and $V$ exchanged.
 
 ![Figure 1](../figures/svd-unit-ball.png)
 
 *Figure 1. The unit circle and its image under $B=\begin{bmatrix}2&1\\0&1\end{bmatrix}$ ($\sigma_1=2.2882$, $\sigma_2=0.8740$, computed). The dashed arrows are the right singular vectors $v_i$ on the circle; the solid arrows are $\sigma_i u_i$, the semi-axes of the ellipse. Redrawn for this review from the data in `checks/output/nla/02-svd.txt`; the construction follows Trefethen–Bau, Lecture 4.*
 
-The four fundamental subspaces are therefore read off the same factorization: $A$ is one-to-one on $\operatorname{span}\{v_1,\dots,v_r\}$ and zero on $\operatorname{span}\{v_{r+1},\dots,v_n\}$; its range is $\operatorname{span}\{u_1,\dots,u_r\}$ and its left null space is $\operatorname{span}\{u_{r+1},\dots,u_m\}$.
+The four fundamental subspaces are therefore read off the same factorization: $A$ is one-to-one on $\mathrm{span}\{v_1,\dots,v_r\}$ and zero on $\mathrm{span}\{v_{r+1},\dots,v_n\}$; its range is $\mathrm{span}\{u_1,\dots,u_r\}$ and its left null space is $\mathrm{span}\{u_{r+1},\dots,u_m\}$.
 
 ## 2. A worked example
 
@@ -67,7 +67,7 @@ A=\begin{bmatrix}1&2&3\\2&4&6\\1&1&2\end{bmatrix}.
 \tag{3}
 $$
 
-The second row is twice the first, so $\operatorname{rank}A\le2$; the $2\times2$ minors are nonzero, so the rank is exactly $2$. Expanding $AA^{*}$ in the orthonormal basis $w_1=(1,2,0)^{\mathsf T}/\sqrt5$ and $w_2=(0,0,1)^{\mathsf T}$ for $(\operatorname{null}A^{*})^{\perp}$ yields the nonzero $2\times2$ compression $\begin{bmatrix}70&9\sqrt5\\9\sqrt5&6\end{bmatrix}$, whose trace is $\|A\|_F^2=76$ and whose determinant is $\sigma_1^2\sigma_2^2=420-405=15$. The nonzero eigenvalues of $A^{*}A$ (and $AA^{*}$) are therefore the roots of $\lambda^2-76\lambda+15=0$:
+The second row is twice the first, so $\mathrm{rank}A\le2$; the $2\times2$ minors are nonzero, so the rank is exactly $2$. Expanding $AA^{*}$ in the orthonormal basis $w_1=(1,2,0)^{\mathsf T}/\sqrt5$ and $w_2=(0,0,1)^{\mathsf T}$ for $(\mathrm{null}A^{*})^{\perp}$ yields the nonzero $2\times2$ compression $\begin{bmatrix}70&9\sqrt5\\9\sqrt5&6\end{bmatrix}$, whose trace is $\|A\|_F^2=76$ and whose determinant is $\sigma_1^2\sigma_2^2=420-405=15$. The nonzero eigenvalues of $A^{*}A$ (and $AA^{*}$) are therefore the roots of $\lambda^2-76\lambda+15=0$:
 
 $$
 \sigma_1^2=38+\sqrt{1429},\qquad \sigma_2^2=38-\sqrt{1429},\qquad
@@ -89,7 +89,7 @@ The relative errors $|\hat\sigma_i-\sigma_i|/\sigma_i$ for $\sigma_1,\sigma_2$ a
 
 **Subspaces.** Solving $Ax=0$ gives $v_3=(-1,-1,1)^{\mathsf T}/\sqrt3$; solving $A^{*}y=0$ gives the left null vector $u_3=(-2,1,0)^{\mathsf T}/\sqrt5$. The computed residuals are $\|Av_3\|=2.4\times10^{-15}$ and $\|A^{*}u_3\|=7.1\times10^{-16}$.
 
-**Least squares.** With $b=(1,0,0)^{\mathsf T}$ the minimum-norm least-squares solution is $x^{+}=A^{+}b$; the residual is $\|b-Ax^{+}\|=0.8944272=2/\sqrt5$, and its normal-equation residual is $\|A^{*}(b-Ax^{+})\|=4.5\times10^{-15}$. The residual is orthogonal to $\operatorname{range}A$, so its norm equals the component of $b$ along the left null vector $u_3$, $|u_3^{\mathsf T}b|=2/\sqrt5$. The pseudoinverse, defined next, makes this statement quantitative.
+**Least squares.** With $b=(1,0,0)^{\mathsf T}$ the minimum-norm least-squares solution is $x^{+}=A^{+}b$; the residual is $\|b-Ax^{+}\|=0.8944272=2/\sqrt5$, and its normal-equation residual is $\|A^{*}(b-Ax^{+})\|=4.5\times10^{-15}$. The residual is orthogonal to $\mathrm{range}A$, so its norm equals the component of $b$ along the left null vector $u_3$, $|u_3^{\mathsf T}b|=2/\sqrt5$. The pseudoinverse, defined next, makes this statement quantitative.
 
 ## 3. Rank, pseudoinverse, and least squares
 
@@ -97,12 +97,12 @@ When $A$ is rank-deficient, the upper-triangular factor $\hat R$ of nla-01's QR 
 
 $$
 A^{+}=V\Sigma^{+}U^{*},\qquad
-\Sigma^{+}=\operatorname{diag}\!\left(\frac{1}{\sigma_1},\dots,
+\Sigma^{+}=\mathrm{diag}\!\left(\frac{1}{\sigma_1},\dots,
 \frac{1}{\sigma_r},0,\dots,0\right),
 \tag{5}
 $$
 
-with the zeros in the positions of the numerically zero singular values. Partitioning $U=[U_r\ U_\perp]$ and $V=[V_r\ V_\perp]$ around $\operatorname{rank}A=r$ and using unitary invariance of $\|\cdot\|_2$ separates range and null-space components cleanly:
+with the zeros in the positions of the numerically zero singular values. Partitioning $U=[U_r\ U_\perp]$ and $V=[V_r\ V_\perp]$ around $\mathrm{rank}A=r$ and using unitary invariance of $\|\cdot\|_2$ separates range and null-space components cleanly:
 
 $$
 \|Ax-b\|_2^2=\|\Sigma_r(V_r^{*}x)-U_r^{*}b\|_2^2+\|U_\perp^{*}b\|_2^2,
@@ -124,15 +124,15 @@ Let $A_k=\sum_{i\le k}\sigma_i u_iv_i^{*}$ truncate (2) after $k$ terms.
 > [!important] Eckart–Young (1936)
 > For $1\le k<r$,
 > $$
-> \min_{\operatorname{rank}B\le k}\|A-B\|_2=\sigma_{k+1},
+> \min_{\mathrm{rank}B\le k}\|A-B\|_2=\sigma_{k+1},
 > \qquad
-> \min_{\operatorname{rank}B\le k}\|A-B\|_F
+> \min_{\mathrm{rank}B\le k}\|A-B\|_F
 > =\Big(\sum_{i>k}\sigma_i^2\Big)^{1/2},
 > \tag{6}
 > $$
 > and both minima are attained by $A_k$. For the Frobenius norm, $A_k$ is the unique minimiser whenever $\sigma_k>\sigma_{k+1}$; for the 2-norm, any rank-$k$ matrix $B=\sum_{i\le k}\tilde\sigma_i u_i v_i^{*}$ with $|\sigma_i-\tilde\sigma_i|\le\sigma_{k+1}$ also attains $\|A-B\|_2=\sigma_{k+1}$ (and when $\sigma_k=\sigma_{k+1}$, any orthonormal basis of the shared singular subspace is equally optimal in both norms).
 
-*Proof.* Let $B$ have rank $\le k$. Then $\dim\operatorname{null}B\ge n-k$, so $\operatorname{null}B\cap\operatorname{span}\{v_1,\dots,v_{k+1}\}$ contains a unit vector $x$. For that $x$, $Bx=0$ and $\|Ax\|^2=\sum_{i\le k+1}\sigma_i^2\langle v_i,x\rangle^2\ge\sigma_{k+1}^2$, hence $\|A-B\|_2\ge\|(A-B)x\|=\|Ax\|\ge\sigma_{k+1}$. The bound is attained by $A_k$, whose error on the same subspace is $\sigma_{k+1}u_{k+1}$.
+*Proof.* Let $B$ have rank $\le k$. Then $\dim\mathrm{null}B\ge n-k$, so $\mathrm{null}B\cap\mathrm{span}\{v_1,\dots,v_{k+1}\}$ contains a unit vector $x$. For that $x$, $Bx=0$ and $\|Ax\|^2=\sum_{i\le k+1}\sigma_i^2\langle v_i,x\rangle^2\ge\sigma_{k+1}^2$, hence $\|A-B\|_2\ge\|(A-B)x\|=\|Ax\|\ge\sigma_{k+1}$. The bound is attained by $A_k$, whose error on the same subspace is $\sigma_{k+1}u_{k+1}$.
 
 For the Frobenius norm, let $A-B=\sum_{j\ge 1}\sigma_j(A-B)\hat u_j\hat v_j^{*}$ be an SVD of $A-B$. For every $i\ge 1$, the matrix $B_{k+i-1}=B+\sum_{j=1}^{i-1}\sigma_j(A-B)\hat u_j\hat v_j^{*}$ has rank at most $k+i-1$, so the 2-norm bound gives $\sigma_i(A-B)=\|A-B_{k+i-1}\|_2\ge\sigma_{k+i}(A)$. Summing squares yields $\|A-B\|_F^2=\sum_{i\ge 1}\sigma_i(A-B)^2\ge\sum_{i>k}\sigma_i(A)^2$, with equality at $B=A_k$. $\square$
 
@@ -163,7 +163,7 @@ In iterative and tensor-network algorithms, the matrix passed to `svd` is always
 
 Weyl's bound is unconditional and sharp, bounding singular values *absolutely* while leaving small singular values relatively sensitive: when $\sigma_i \approx \|E\|_2 = 10^{-8}$, the relative change can reach 100%, which is why numerical rank requires a threshold.
 
-Subspaces are more sensitive still. Projecting $(A+E)\tilde V_k$ onto the orthogonal complement $U_\perp$ of $U_k=\operatorname{span}\{u_1,\dots,u_k\}$ moves components across the cut by at most $\|E\|_2$, while singular values across the cut are separated by the **cross-gap** $\delta = \sigma_k(A) - \sigma_{k+1}(A+E) > 0$ (or symmetrically $\tilde\sigma_k - \sigma_{k+1} > 0$; by Weyl (8), $\delta \ge \delta_0 - \|E\|_2$ where $\delta_0 = \sigma_k(A) - \sigma_{k+1}(A)$ is the unperturbed gap), giving an angular sensitivity proportional to $\|E\|_2/\delta$:
+Subspaces are more sensitive still. Projecting $(A+E)\tilde V_k$ onto the orthogonal complement $U_\perp$ of $U_k=\mathrm{span}\{u_1,\dots,u_k\}$ moves components across the cut by at most $\|E\|_2$, while singular values across the cut are separated by the **cross-gap** $\delta = \sigma_k(A) - \sigma_{k+1}(A+E) > 0$ (or symmetrically $\tilde\sigma_k - \sigma_{k+1} > 0$; by Weyl (8), $\delta \ge \delta_0 - \|E\|_2$ where $\delta_0 = \sigma_k(A) - \sigma_{k+1}(A)$ is the unperturbed gap), giving an angular sensitivity proportional to $\|E\|_2/\delta$:
 
 > [!important] Wedin (1972)
 > If $\delta := \sigma_k(A) - \sigma_{k+1}(A+E) > 0$ (in particular, whenever $\delta_0 - \|E\|_2 > 0$, since $\delta \ge \delta_0 - \|E\|_2$, giving $\le 2\|E\|_2/\delta_0$ whenever $\|E\|_2 \le \delta_0/2$), then

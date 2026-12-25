@@ -34,7 +34,7 @@ T\,\rho_U(g) = \rho_W(g)\,T \qquad \forall g \in G.
 \tag{1}
 $$
 
-The vector space of all intertwiners from $U$ to $W$ is denoted $\operatorname{Hom}_G(U, W)$, and $\operatorname{End}_G(U) := \operatorname{Hom}_G(U, U)$ is the algebra of $G$-invariant operators on $U$. Because $SU(2)$ is connected (sym-01, §4), (1) is equivalent to the Lie-algebra intertwining condition $T\,d\rho_U(X) = d\rho_W(X)\,T$ for all $X \in \mathfrak{su}(2)$.
+The vector space of all intertwiners from $U$ to $W$ is denoted $\mathrm{Hom}_G(U, W)$, and $\mathrm{End}_G(U) := \mathrm{Hom}_G(U, U)$ is the algebra of $G$-invariant operators on $U$. Because $SU(2)$ is connected (sym-01, §4), (1) is equivalent to the Lie-algebra intertwining condition $T\,d\rho_U(X) = d\rho_W(X)\,T$ for all $X \in \mathfrak{su}(2)$.
 
 On a tensor product $V_{j_1} \otimes V_{j_2}$, the diagonal action $(\rho_{j_1}\otimes\rho_{j_2})(g) = \rho_{j_1}(g)\otimes\rho_{j_2}(g)$ turns $V_{j_1} \otimes V_{j_2}$ into a unitary $G$-module of dimension $(2j_1+1)(2j_2+1)$ with generators $\Delta(S^a) = S^a_{(j_1)} \otimes I + I \otimes S^a_{(j_2)}$ (sym-01, Eq. (13)). Although $V_{j_1}$ and $V_{j_2}$ are irreducible, their tensor product is generally reducible whenever $j_1, j_2 > 0$. A **unitary $G$-module isomorphism** is a unitary intertwiner $\Phi : U \xrightarrow{\;\sim\;} W$ ($\Phi^*\Phi = I_U$, $\Phi\Phi^* = I_W$); because $\Phi$ is unitary, it preserves all inner products, norms, and spectral decompositions (nla-04, §1).
 
@@ -72,10 +72,10 @@ Intertwining $\Delta(S^z)\,\iota_J = \iota_J\,S^z_{(J)}$ forces the selection ru
 
 ## 3. Gauge freedom, Condon–Shortley phases, and outer multiplicity
 
-By Schur's lemma (proved in §5 below), the space of intertwiners between two irreps has dimension $\dim\operatorname{Hom}_G(V_J, V_{J'}) = \delta_{JJ'}$. Applying this to (2) gives
+By Schur's lemma (proved in §5 below), the space of intertwiners between two irreps has dimension $\dim\mathrm{Hom}_G(V_J, V_{J'}) = \delta_{JJ'}$. Applying this to (2) gives
 
 $$
-\dim\operatorname{Hom}_G\bigl(V_J,\, V_{j_1}\otimes V_{j_2}\bigr) =
+\dim\mathrm{Hom}_G\bigl(V_J,\, V_{j_1}\otimes V_{j_2}\bigr) =
 \begin{cases}
 1 & \text{if } |j_1 - j_2| \le J \le j_1 + j_2 \text{ and } j_1 + j_2 - J \in \mathbb Z,\\
 0 & \text{otherwise.}
@@ -95,16 +95,16 @@ $$
 
 Notice that (6) depends on the **ordered pair** $(j_1, j_2)$: swapping the two factors introduces the phase $(-1)^{j_1 + j_2 - J}$ because the maximal-$m_1$ endpoint is exchanged with the maximal-$m_2$ endpoint.
 
-**Contrast with $SU(3)$ outer multiplicity.** Multiplicity-freeness is a special feature of $SU(2)$ (and $U(1)$), not of general compact Lie groups. For $SU(3)$, the adjoint tensor product decomposes as $\mathbf 8 \otimes \mathbf 8 = \mathbf 1 \oplus \mathbf 8_s \oplus \mathbf 8_a \oplus \mathbf{10} \oplus \overline{\mathbf{10}} \oplus \mathbf{27}$, where $\dim\operatorname{Hom}_{SU(3)}(\mathbf 8, \mathbf 8\otimes\mathbf 8) = 2$. Whenever an irrep $q$ appears with **outer multiplicity** $m > 1$ in a single fusion, the gauge freedom widens from $U(1)$ phases to an arbitrary unitary rotation in $U(m)$ on the outer-multiplicity index, requiring an additional label on every fusion vertex.
+**Contrast with $SU(3)$ outer multiplicity.** Multiplicity-freeness is a special feature of $SU(2)$ (and $U(1)$), not of general compact Lie groups. For $SU(3)$, the adjoint tensor product decomposes as $\mathbf 8 \otimes \mathbf 8 = \mathbf 1 \oplus \mathbf 8_s \oplus \mathbf 8_a \oplus \mathbf{10} \oplus \overline{\mathbf{10}} \oplus \mathbf{27}$, where $\dim\mathrm{Hom}_{SU(3)}(\mathbf 8, \mathbf 8\otimes\mathbf 8) = 2$. Whenever an irrep $q$ appears with **outer multiplicity** $m > 1$ in a single fusion, the gauge freedom widens from $U(1)$ phases to an arbitrary unitary rotation in $U(m)$ on the outer-multiplicity index, requiring an additional label on every fusion vertex.
 
-**Simplest check: $\tfrac{1}{2} \otimes \tfrac{1}{2} = \Lambda^2 \oplus \operatorname{Sym}^2$.** For $j_1 = j_2 = \tfrac{1}{2}$, (2) gives $V_{1/2}\otimes V_{1/2} \cong V_0 \oplus V_1$. The singlet $|0,0\rangle = \frac{1}{\sqrt{2}}(|\uparrow\downarrow\rangle - |\downarrow\uparrow\rangle)$ spans the antisymmetric subspace $\Lambda^2(\mathbb C^2)$ (swap eigenvalue $-1$), while the triplet $\{|\uparrow\uparrow\rangle,\;\frac{1}{\sqrt{2}}(|\uparrow\downarrow\rangle + |\downarrow\uparrow\rangle),\;|\downarrow\downarrow\rangle\}$ spans the symmetric subspace $\operatorname{Sym}^2(\mathbb C^2)$ (swap eigenvalue $+1$).
+**Simplest check: $\tfrac{1}{2} \otimes \tfrac{1}{2} = \Lambda^2 \oplus \mathrm{Sym}^2$.** For $j_1 = j_2 = \tfrac{1}{2}$, (2) gives $V_{1/2}\otimes V_{1/2} \cong V_0 \oplus V_1$. The singlet $|0,0\rangle = \frac{1}{\sqrt{2}}(|\uparrow\downarrow\rangle - |\downarrow\uparrow\rangle)$ spans the antisymmetric subspace $\Lambda^2(\mathbb C^2)$ (swap eigenvalue $-1$), while the triplet $\{|\uparrow\uparrow\rangle,\;\frac{1}{\sqrt{2}}(|\uparrow\downarrow\rangle + |\downarrow\uparrow\rangle),\;|\downarrow\downarrow\rangle\}$ spans the symmetric subspace $\mathrm{Sym}^2(\mathbb C^2)$ (swap eigenvalue $+1$).
 
 ## 4. Computing Clebsch–Gordan coefficients stably
 
-**Weight-space multiplicity counting.** On any finite-dimensional $SU(2)$-module $H$, let $W_M := \ker(\Delta(S^z) - M I)$ be the $S^z = M$ weight subspace with dimension $d(M) := \dim W_M$. Every irrep $V_J$ contributes one basis vector to $W_M$ for each $M \in \{-J, \dots, J\}$ and zero outside. Hence $d(J) = \sum_{J' \ge J}\operatorname{mult}(V_{J'}, H)$, which inverts immediately to
+**Weight-space multiplicity counting.** On any finite-dimensional $SU(2)$-module $H$, let $W_M := \ker(\Delta(S^z) - M I)$ be the $S^z = M$ weight subspace with dimension $d(M) := \dim W_M$. Every irrep $V_J$ contributes one basis vector to $W_M$ for each $M \in \{-J, \dots, J\}$ and zero outside. Hence $d(J) = \sum_{J' \ge J}\mathrm{mult}(V_{J'}, H)$, which inverts immediately to
 
 $$
-\operatorname{mult}(V_J, H) = d(J) - d(J + 1).
+\mathrm{mult}(V_J, H) = d(J) - d(J + 1).
 \tag{7}
 $$
 
@@ -159,7 +159,7 @@ For large $j$, reliable numerical evaluation therefore uses either exact `Ration
 
 ## 5. Isotypic decomposition, Schur's lemma, the $d_q$-weighted metric, and $6j$ recoupling
 
-Let $H$ be any finite-dimensional unitary $G$-module (for instance, the bond space of an MPS or a multi-site Hilbert space). Grouping equivalent irreps $V_q$ together defines the **multiplicity space** $M_q := \operatorname{Hom}_G(V_q, H)$ with dimension $m_q := \dim M_q$. The evaluation map $(\phi, v) \mapsto \phi(v)$ induces the canonical **isotypic decomposition**
+Let $H$ be any finite-dimensional unitary $G$-module (for instance, the bond space of an MPS or a multi-site Hilbert space). Grouping equivalent irreps $V_q$ together defines the **multiplicity space** $M_q := \mathrm{Hom}_G(V_q, H)$ with dimension $m_q := \dim M_q$. The evaluation map $(\phi, v) \mapsto \phi(v)$ induces the canonical **isotypic decomposition**
 
 $$
 H \;\cong\; \bigoplus_q M_q \otimes V_q,
@@ -168,36 +168,36 @@ H \;\cong\; \bigoplus_q M_q \otimes V_q,
 \tag{11}
 $$
 
-which is unitary when $M_q$ carries the inner product $\langle \phi, \psi\rangle_{M_q}\,I_{V_q} = \phi^*\psi$ (well-defined because $\phi^*\psi \in \operatorname{End}_G(V_q) = \mathbb C I_{V_q}$ by Schur's lemma).
+which is unitary when $M_q$ carries the inner product $\langle \phi, \psi\rangle_{M_q}\,I_{V_q} = \phi^*\psi$ (well-defined because $\phi^*\psi \in \mathrm{End}_G(V_q) = \mathbb C I_{V_q}$ by Schur's lemma).
 
-**Schur's lemma and reduced blocks.** Every intertwiner $T \in \operatorname{Hom}_G(V_q, V_{q'})$ vanishes for $q \ne q'$ (since $\ker T$ and $\operatorname{range} T$ are invariant subspaces) and is a scalar multiple of $I_{V_q}$ for $q = q'$ (pick any eigenvalue $\lambda$ of $T$; then $\ker(T - \lambda I) \ne \{0\}$ is invariant, hence equals $V_q$). Applied to (11), every invariant operator $T \in \operatorname{End}_G(H)$ takes the block-diagonal reduced form
+**Schur's lemma and reduced blocks.** Every intertwiner $T \in \mathrm{Hom}_G(V_q, V_{q'})$ vanishes for $q \ne q'$ (since $\ker T$ and $\mathrm{range} T$ are invariant subspaces) and is a scalar multiple of $I_{V_q}$ for $q = q'$ (pick any eigenvalue $\lambda$ of $T$; then $\ker(T - \lambda I) \ne \{0\}$ is invariant, hence equals $V_q$). Applied to (11), every invariant operator $T \in \mathrm{End}_G(H)$ takes the block-diagonal reduced form
 
 $$
 T = \bigoplus_q T_q \otimes I_{V_q},
 \qquad
-T_q \in \operatorname{End}(M_q) \cong \mathbb C^{m_q \times m_q},
+T_q \in \mathrm{End}(M_q) \cong \mathbb C^{m_q \times m_q},
 \qquad
-\dim\operatorname{End}_G(H) = \sum_q m_q^2.
+\dim\mathrm{End}_G(H) = \sum_q m_q^2.
 \tag{12}
 $$
 
 Two immediate numerical-linear-algebra consequences follow from (12):
 
-1. **Singular-value multiplicities (nla-02).** If $T_q = U_q \Sigma_q W_q^*$ is the dense SVD of a reduced block, then $T = \bigoplus_q (U_q \otimes I_{V_q})(\Sigma_q \otimes I_{V_q})(W_q^* \otimes I_{V_q})$ is a valid SVD of the full operator: every singular value $\sigma$ appears in the full singular spectrum of $T$ with multiplicity $\sum_q d_q\,\operatorname{mult}_q(\sigma)$, where $\operatorname{mult}_q(\sigma)$ is its multiplicity inside $T_q$—hence at least $d_q$ whenever $\sigma$ occurs in sector $q$ (and exact multiplicity $d_q$ whenever $\sigma$ is simple within $T_q$ and not shared across distinct sectors).
-2. **The $d_q$-weighted Frobenius inner product.** Taking the full Hilbert–Schmidt inner product of two invariant operators $S, T \in \operatorname{End}_G(H)$ written in the form (12) yields
+1. **Singular-value multiplicities (nla-02).** If $T_q = U_q \Sigma_q W_q^*$ is the dense SVD of a reduced block, then $T = \bigoplus_q (U_q \otimes I_{V_q})(\Sigma_q \otimes I_{V_q})(W_q^* \otimes I_{V_q})$ is a valid SVD of the full operator: every singular value $\sigma$ appears in the full singular spectrum of $T$ with multiplicity $\sum_q d_q\,\mathrm{mult}_q(\sigma)$, where $\mathrm{mult}_q(\sigma)$ is its multiplicity inside $T_q$—hence at least $d_q$ whenever $\sigma$ occurs in sector $q$ (and exact multiplicity $d_q$ whenever $\sigma$ is simple within $T_q$ and not shared across distinct sectors).
+2. **The $d_q$-weighted Frobenius inner product.** Taking the full Hilbert–Schmidt inner product of two invariant operators $S, T \in \mathrm{End}_G(H)$ written in the form (12) yields
 
 $$
-\langle S, T\rangle_F = \operatorname{Tr}(S^* T)
-= \sum_q \operatorname{Tr}_{M_q}(S_q^* T_q)\,\operatorname{Tr}_{V_q}(I_{V_q})
-= \sum_q d_q\,\operatorname{Tr}_{M_q}(S_q^* T_q).
+\langle S, T\rangle_F = \mathrm{Tr}(S^* T)
+= \sum_q \mathrm{Tr}_{M_q}(S_q^* T_q)\,\mathrm{Tr}_{V_q}(I_{V_q})
+= \sum_q d_q\,\mathrm{Tr}_{M_q}(S_q^* T_q).
 \tag{13}
 $$
 
    In raw vectorised coordinates $\{T_q\}$ without $\sqrt{d_q}$ absorbed, the physical inner product therefore carries the non-identity Gram matrix $G = \bigoplus_q d_q\,I_{m_q^2}$ on the $m_q^2$ stored entries of each square block $T_q$ (and $\bigoplus_q d_q\,I_{m_q n_q}$ for rectangular $m_q \times n_q$ blocks; cf. nla-04, §3 on non-isometric bases). Dropping the factor $d_q$ distorts norms, discarded weights, and the Hermiticity of recoupled local operators—the central mechanism analysed in sym-04, §2–§3.
 
-**Operator-space count on $L = 4$.** On $H = V_{1/2}^{\otimes 4} \cong 2 V_0 \oplus 3 V_1 \oplus V_2$, (12) gives $\dim\operatorname{End}_G(H) = 2^2 + 3^2 + 1^2 = 14$. Restricting to the Abelian maximal torus $T = U(1) \subset SU(2)$ gives $S^z$ sector dimensions $(1, 4, 6, 4, 1)$ and $\dim\operatorname{End}_T(H) = 1^2 + 4^2 + 6^2 + 4^2 + 1^2 = 70$. Notice that $\dim\operatorname{End}_G(V_{1/2}^{\otimes 4}) = \dim\operatorname{Hom}_G(V_0, V_{1/2}^{\otimes 8}) = 14$ (the fourth Catalan number $C_4$) and $\dim\operatorname{End}_T(V_{1/2}^{\otimes 4}) = \binom{8}{4} = 70$, so the ratio $70/14 = 5$ is identically the global ED vector ratio $\dim(S^z=0)/\dim(S=0) = n + 1$ at $L = 2n = 8$ (revisited in sym-04, §1 and §5).
+**Operator-space count on $L = 4$.** On $H = V_{1/2}^{\otimes 4} \cong 2 V_0 \oplus 3 V_1 \oplus V_2$, (12) gives $\dim\mathrm{End}_G(H) = 2^2 + 3^2 + 1^2 = 14$. Restricting to the Abelian maximal torus $T = U(1) \subset SU(2)$ gives $S^z$ sector dimensions $(1, 4, 6, 4, 1)$ and $\dim\mathrm{End}_T(H) = 1^2 + 4^2 + 6^2 + 4^2 + 1^2 = 70$. Notice that $\dim\mathrm{End}_G(V_{1/2}^{\otimes 4}) = \dim\mathrm{Hom}_G(V_0, V_{1/2}^{\otimes 8}) = 14$ (the fourth Catalan number $C_4$) and $\dim\mathrm{End}_T(V_{1/2}^{\otimes 4}) = \binom{8}{4} = 70$, so the ratio $70/14 = 5$ is identically the global ED vector ratio $\dim(S^z=0)/\dim(S=0) = n + 1$ at $L = 2n = 8$ (revisited in sym-04, §1 and §5).
 
-**Fusion trees and $6j$ recoupling.** To compute explicitly inside $M_q = \operatorname{Hom}_G(V_q, V_{j_1}\otimes\cdots\otimes V_{j_k})$, we choose a **fusion tree**: a parenthesisation that couples the external irreps pairwise via CG isometries (2). For three irreps $V_{j_1}\otimes V_{j_2}\otimes V_{j_3}$ coupled to total spin $J$, there are two planar parenthesised trees:
+**Fusion trees and $6j$ recoupling.** To compute explicitly inside $M_q = \mathrm{Hom}_G(V_q, V_{j_1}\otimes\cdots\otimes V_{j_k})$, we choose a **fusion tree**: a parenthesisation that couples the external irreps pairwise via CG isometries (2). For three irreps $V_{j_1}\otimes V_{j_2}\otimes V_{j_3}$ coupled to total spin $J$, there are two planar parenthesised trees:
 
 - Left-associative $((12)3)$: couple $(j_1, j_2) \to j_{12}$, then $(j_{12}, j_3) \to J$, producing orthonormal basis vectors $\{|(j_1 j_2) j_{12},\, j_3; J\rangle\}_{j_{12}}$ of $M_J$.
 - Right-associative $(1(23))$: couple $(j_2, j_3) \to j_{23}$, then $(j_1, j_{23}) \to J$, producing orthonormal basis vectors $\{|j_1,\, (j_2 j_3) j_{23}; J\rangle\}_{j_{23}}$ of $M_J$.
@@ -225,16 +225,16 @@ Coupling $J_{123} = \tfrac{1}{2}$ with a fourth spin-$\tfrac{1}{2}$ to total sin
 
 $$
 H_a := B_{(12)(34)}^* (\mathbf S_2 \cdot \mathbf S_3) B_{(12)(34)}
-= U \operatorname{diag}\!\bigl(-\tfrac{3}{4},\, \tfrac{1}{4}\bigr) U^{\mathsf T}
+= U \mathrm{diag}\!\bigl(-\tfrac{3}{4},\, \tfrac{1}{4}\bigr) U^{\mathsf T}
 = \begin{pmatrix} 0 & \tfrac{\sqrt{3}}{4} \\[2pt] \tfrac{\sqrt{3}}{4} & -\tfrac{1}{2} \end{pmatrix}.
 \tag{16}
 $$
 
 > [!question] Predict before reading on
-> Why does swapping $(1(23))4$ to the non-planar pair ordering $(23)(14)$ flip the sign of the second column of $U$ (turning the reflection $U$ with $\det U = -1$ into a rotation with $\det = +1$), while leaving $H_a = U\operatorname{diag}(-\tfrac34, \tfrac14)U^{\mathsf T}$ unchanged?
+> Why does swapping $(1(23))4$ to the non-planar pair ordering $(23)(14)$ flip the sign of the second column of $U$ (turning the reflection $U$ with $\det U = -1$ into a rotation with $\det = +1$), while leaving $H_a = U\mathrm{diag}(-\tfrac34, \tfrac14)U^{\mathsf T}$ unchanged?
 >
 > > [!success]- Answer
-> > Moving spin $1$ past the coupled pair $(23)$ applies a swap phase $(-1)^{j_{23}}$ ($+1$ on $j_{23}=0$, $-1$ on $j_{23}=1$), multiplying column $2$ of $U$ by $-1$. Because $H_a = U D U^{\mathsf T}$ is invariant under right-multiplying $U$ by any diagonal sign matrix $\operatorname{diag}(\pm 1, \pm 1)$, $H_a$ is unchanged, while $U$ itself is fixed uniquely once the planar tree $((1(23))4)$ is specified.
+> > Moving spin $1$ past the coupled pair $(23)$ applies a swap phase $(-1)^{j_{23}}$ ($+1$ on $j_{23}=0$, $-1$ on $j_{23}=1$), multiplying column $2$ of $U$ by $-1$. Because $H_a = U D U^{\mathsf T}$ is invariant under right-multiplying $U$ by any diagonal sign matrix $\mathrm{diag}(\pm 1, \pm 1)$, $H_a$ is unchanged, while $U$ itself is fixed uniquely once the planar tree $((1(23))4)$ is specified.
 
 **Specialising to the maximal torus $U(1)$ — bridge to sym-03.** Restricting from $SU(2)$ to its Abelian maximal torus $T = \{e^{-i\phi S^z}\} \cong U(1)$ collapses every irrep to $d_q = 1$. Every piece of the non-Abelian machinery simplifies at once:
 
@@ -253,16 +253,16 @@ julia --project=checks checks/sym/02-cg-and-recoupling.jl > checks/output/sym/02
 ```
 
 - §1 cross-checks the ladder recurrence (8)–(9) against an independent exact `Rational{BigInt}` Racah-formula oracle across $7$ sampled tensor products from $(\tfrac{1}{2},\tfrac{1}{2})$ through $(3,3)$: max oracle discrepancy $5.22\times 10^{-15}$, unitarity error $1.63\times 10^{-14}$, and intertwining error $2.41\times 10^{-14}$. It then tracks plain `Float64` ladder instability on the $M = 0$ column across $(j_1=j_2, J) \in \{(3,2), (10,6), (20,12), (30,18), (50,30)\}$ (max errors $3.89\times 10^{-16}$, $5.55\times 10^{-14}$, $7.02\times 10^{-10}$, $1.18\times 10^{-6}$, $7.74\times 10^{1}$ with column norm $225.9327$). At $j_1 = j_2 = 50, J = 30, M = 0$ with $m_1 = m_2 = 0$ (exact value $-1.149856561366\times 10^{-1}$), plain `Float64` ladder fails completely ($-4.908608\times 10^{1}$, error $4.90\times 10^{1}$) and naive `Float64` Racah loses eight digits ($1.46\times 10^{-8}$), whereas two-pass MGS re-orthogonalised ladder lowering ($4.16\times 10^{-17}$; full column max error $1.67\times 10^{-16}$) and the Schulten–Gordon inward recurrence ($2.78\times 10^{-17}$; full column max error $5.55\times 10^{-17}$) both recover full precision. Odd-$j$ full-column Schulten–Gordon checks confirm the diagonal sign $d(m) = 2j(j+1)-2m^2-J(J+1)$ to $0.00\text{e+00}$ at $(3, 2)$ and $6.94\times 10^{-17}$ at $(51, 30)$.
-- §2 confirms $V_{1/2}\otimes V_{1/2} = \Lambda^2 \oplus \operatorname{Sym}^2$ to $0.000\text{e+00}$, verifies the singlet closed form (10) across $j = 0, \dots, 5$ to $1.11\times 10^{-16}$, and checks the weight-difference multiplicities (7) and operator counts $\dim\operatorname{End}_G$ vs. $\dim\operatorname{End}_T$ for $L = 2, 4, 6, 8$ ($L=4$: $14$ vs. $70$; $L=8$: $1430$ vs. $12870$).
-- §3 constructs two nontrivial $SU(2)$-invariant operators $S$ and $T$ (both non-Hermitian: $\|S - S^*\| = 1.469694$, $\|T - T^*\| = 1.224745$) directly from $16$-dimensional spin operators on $V_{1/2}^{\otimes 4}$, extracts their reduced blocks $S_q, T_q$ via the full $16\times 16$ CG isometries ($\|W^*W - I\| = 1.49\times 10^{-15}$, invariance error $3.55\times 10^{-16}$, Schur block-diagonalisation error $4.62\times 10^{-16}$), and verifies the weighted trace identity (13) (`-3.4200000000` vs. `-3.4200000000`, error $5.33\times 10^{-15}$, versus unweighted `-1.7175000000`, discrepancy $1.702500$, and omitted-adjoint $\operatorname{Tr}(ST) = -4.3200000000$). It then confirms $\|B_{(12)(34)}^{\mathsf T} B_{(((12)3)4)} - I\| = 4.58\times 10^{-16}$, reproduces the $6j$ matrix $U = F^{1/2,1/2,1/2}_{1/2}$ of (15) to $4.00\times 10^{-16}$, verifies $H_a = U\operatorname{diag}(-\tfrac{3}{4}, \tfrac{1}{4})U^{\mathsf T}$ (16) to $4.23\times 10^{-16}$, and cross-checks fusion-tree $F$-matrices directly against an independent exact `Rational{BigInt}` Racah $6j$ evaluator for both $F^{1/2,1/2,1/2}_{1/2}$ ($1.92\times 10^{-16}$) and the nontrivial $3\times 3$ spin-$1$ matrix $F^{1,1,1}_1$ ($4.19\times 10^{-16}$, unitarity $7.80\times 10^{-16}$).
+- §2 confirms $V_{1/2}\otimes V_{1/2} = \Lambda^2 \oplus \mathrm{Sym}^2$ to $0.000\text{e+00}$, verifies the singlet closed form (10) across $j = 0, \dots, 5$ to $1.11\times 10^{-16}$, and checks the weight-difference multiplicities (7) and operator counts $\dim\mathrm{End}_G$ vs. $\dim\mathrm{End}_T$ for $L = 2, 4, 6, 8$ ($L=4$: $14$ vs. $70$; $L=8$: $1430$ vs. $12870$).
+- §3 constructs two nontrivial $SU(2)$-invariant operators $S$ and $T$ (both non-Hermitian: $\|S - S^*\| = 1.469694$, $\|T - T^*\| = 1.224745$) directly from $16$-dimensional spin operators on $V_{1/2}^{\otimes 4}$, extracts their reduced blocks $S_q, T_q$ via the full $16\times 16$ CG isometries ($\|W^*W - I\| = 1.49\times 10^{-15}$, invariance error $3.55\times 10^{-16}$, Schur block-diagonalisation error $4.62\times 10^{-16}$), and verifies the weighted trace identity (13) (`-3.4200000000` vs. `-3.4200000000`, error $5.33\times 10^{-15}$, versus unweighted `-1.7175000000`, discrepancy $1.702500$, and omitted-adjoint $\mathrm{Tr}(ST) = -4.3200000000$). It then confirms $\|B_{(12)(34)}^{\mathsf T} B_{(((12)3)4)} - I\| = 4.58\times 10^{-16}$, reproduces the $6j$ matrix $U = F^{1/2,1/2,1/2}_{1/2}$ of (15) to $4.00\times 10^{-16}$, verifies $H_a = U\mathrm{diag}(-\tfrac{3}{4}, \tfrac{1}{4})U^{\mathsf T}$ (16) to $4.23\times 10^{-16}$, and cross-checks fusion-tree $F$-matrices directly against an independent exact `Rational{BigInt}` Racah $6j$ evaluator for both $F^{1/2,1/2,1/2}_{1/2}$ ($1.92\times 10^{-16}$) and the nontrivial $3\times 3$ spin-$1$ matrix $F^{1,1,1}_1$ ($4.19\times 10^{-16}$, unitarity $7.80\times 10^{-16}$).
 
 ## 7. Summary
 
 - Tensor products of $SU(2)$ irreps decompose unitarily and multiplicity-freely into $\bigoplus_{J=|j_1-j_2|}^{j_1+j_2} V_J$ via isometric splitting/fusion intertwiners $\iota_J, \pi_J = \iota_J^*$ satisfying (3).
 - Multiplicity-freeness leaves a $\prod_J U(1)$ phase gauge fixed uniquely by Condon–Shortley (6) for ordered pairs; groups with outer multiplicity (such as $SU(3)$) widen the gauge to $U(m)$.
 - Multiplicities follow from weight differences $d(J) - d(J+1)$ (7); the plain `Float64` ladder recurrence (8)–(9) is accurate only at small $j$ ($j \lesssim 10$) and blows up at large $j$ without re-orthogonalisation against $J' > J$, so large-$j$ CG evaluation requires exact rationals, re-orthogonalised lowering, or inward recurrences (Schulten–Gordon) rather than floating-point alternating Racah sums or plain lowering.
-- Schur's lemma gives the reduced-block form $T = \bigoplus_q T_q \otimes I_{V_q}$ (12) and forces the $d_q$-weighted Frobenius inner product $\operatorname{Tr}(S^* T) = \sum_q d_q\operatorname{Tr}_{M_q}(S_q^* T_q)$ (13).
-- Distinct fusion trees are orthonormal bases of $M_q$ linked by unitary $6j$ recoupling matrices (14); on four spins-$\tfrac{1}{2}$ in planar order $(12)(34) \leftrightarrow ((1(23))4)$, this fixes $U = \frac{1}{2}\begin{pmatrix}-1&\sqrt{3}\\\sqrt{3}&1\end{pmatrix}$ and gives $H_a = U\operatorname{diag}(-\tfrac34,\tfrac14)U^{\mathsf T}$ (16).
+- Schur's lemma gives the reduced-block form $T = \bigoplus_q T_q \otimes I_{V_q}$ (12) and forces the $d_q$-weighted Frobenius inner product $\mathrm{Tr}(S^* T) = \sum_q d_q\mathrm{Tr}_{M_q}(S_q^* T_q)$ (13).
+- Distinct fusion trees are orthonormal bases of $M_q$ linked by unitary $6j$ recoupling matrices (14); on four spins-$\tfrac{1}{2}$ in planar order $(12)(34) \leftrightarrow ((1(23))4)$, this fixes $U = \frac{1}{2}\begin{pmatrix}-1&\sqrt{3}\\\sqrt{3}&1\end{pmatrix}$ and gives $H_a = U\mathrm{diag}(-\tfrac34,\tfrac14)U^{\mathsf T}$ (16).
 - Restricting to the maximal torus $U(1)$ sets $d_q = 1$, giving the Euclidean block-sparse algebra audited in sym-03.
 
 ---

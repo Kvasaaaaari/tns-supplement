@@ -1028,6 +1028,37 @@ def check_markdown_tables(root):
     return problems
 
 
+GITHUB_BANNED_MATH_RE = re.compile(
+    r"\\(?:operatorname\*?|DeclareMathOperator\*?|newcommand|renewcommand|providecommand|def|let|eqalign|hbox)(?![A-Za-z])"
+)
+
+
+def check_github_mathjax_macros(root):
+    """Forbid LaTeX macros unsupported or banned by GitHub MathJax in docs/ and notes/."""
+    problems = []
+    for path in md_files(root):
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        if not (rel.startswith("docs/") or rel.startswith("notes/")):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        in_code = False
+        for line_no, ln in enumerate(lines, 1):
+            if FENCE.match(ln):
+                in_code = not in_code
+                continue
+            if in_code:
+                continue
+            ln_nocode = INLINE_CODE_RE.sub(lambda m: " " * len(m.group(0)), ln)
+            for m in GITHUB_BANNED_MATH_RE.finditer(ln_nocode):
+                macro = m.group(0)
+                hint = " (use \\mathrm{...})" if macro.startswith("\\operatorname") else ""
+                problems.append(
+                    f"{rel}:{line_no}: GitHub MathJax banned/unsupported macro '{macro}'{hint}"
+                )
+    return problems
+
+
 def check_transcript_numbers(root, doc_info):
     """Compare numbers inside `## Checks` against matching `checks/output/<dir>/*.txt`."""
     m = re.search(
@@ -1461,6 +1492,7 @@ def run_all_checks(root, sync_mode=False, check_mode=False, verbose=False, ca_mo
     problems.extend(check_orphan_figures(root, docs))
     problems.extend(check_language_purity(root))
     problems.extend(check_markdown_tables(root))
+    problems.extend(check_github_mathjax_macros(root))
     problems.extend(check_checks_parity(root, docs, cfg))
     problems.extend(check_prose_leaks(docs))
     problems.extend(check_layering(root, docs, cfg))
