@@ -107,7 +107,7 @@ DEFAULT_CONFIG = {
         "tn": {"dir": "tn", "track": "tn", "layer": "core", "tag": "track/tn", "label": "Track TN — Tensor-network structure", "order": 3},
         "alg": {"dir": "alg", "track": "alg", "layer": "core", "tag": "track/alg", "label": "Track Alg — Sweep solvers", "order": 4},
         "syn": {"dir": "synthesis", "track": "synthesis", "layer": "core", "tag": "track/syn", "label": "Track Synthesis — Error budgets & failure modes", "order": 5},
-        "case-a": {"dir": "cases/case-a-implicit-ite", "track": "cases", "layer": "case", "case_id": "A", "tag": "track/case-a", "label": "Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)", "order": 6},
+        "case-a": {"dir": "cases/case-a-implicit-ite", "track": "cases", "layer": "case", "case_id": "A", "tag": "track/case-a", "label": "Case A — Implicit imaginary-time evolution (`LogGridITE`)", "order": 6},
     },
     "layers": {
         "core": {"docs_dirs": ["docs/nla", "docs/sym", "docs/tn", "docs/alg", "docs/synthesis"], "checks_dirs": ["checks/nla", "checks/sym", "checks/tn", "checks/alg", "checks/synthesis"], "invariant3": "strict"},
@@ -117,7 +117,7 @@ DEFAULT_CONFIG = {
     },
     "case_source_tokens": {
         "A": (
-            r"imaginary_time_evo|"
+            r"LogGridITE|"
             r"\bsrc/(?:trapezoid|spectral|heun)\.jl\b|"
             r"\bref/[\w.-]+\.(?:md|jl)\b|"
             r"\bdocs/(?:algorithm_overview|trapezoid|spectral|benchmarks_paper_L100|telum_migration)\.md\b|"
@@ -1104,7 +1104,7 @@ def check_prose_leaks(docs):
                 problems.append(
                     f"{rel}:{line_no}: retired spec meta-leak '{mm.group(1)}' in monograph prose"
                 )
-            if "AGENTS.md" in line and "imaginary_time_evo/AGENTS.md" not in line:
+            if "AGENTS.md" in line and "LogGridITE/AGENTS.md" not in line:
                 problems.append(
                     f"{rel}:{line_no}: local AGENTS.md meta-leak in monograph prose"
                 )
@@ -1134,11 +1134,11 @@ def parse_manifest_versions(root):
 def check_manifest_and_source_anchors(root, docs):
     problems = []
     versions = parse_manifest_versions(root)
-    sibling = os.path.normpath(os.path.join(root, "..", "imaginary_time_evo"))
+    sibling = os.path.normpath(os.path.join(root, "..", "LogGridITE"))
     has_sibling = os.path.isdir(sibling)
 
     src_cite_re = re.compile(
-        r"`\.\./imaginary_time_evo/([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)(?::(\d+)(?:-(\d+))?)?`"
+        r"`\.\./LogGridITE/([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)(?::(\d+)(?:-(\d+))?)?`"
     )
 
     for _, info in docs.items():
@@ -1159,7 +1159,7 @@ def check_manifest_and_source_anchors(root, docs):
                     full = os.path.join(sibling, subpath)
                     if not os.path.isfile(full):
                         problems.append(
-                            f"{rel}:{line_no}: missing source-project anchor '../imaginary_time_evo/{subpath}'"
+                            f"{rel}:{line_no}: missing source-project anchor '../LogGridITE/{subpath}'"
                         )
                     elif s_line:
                         with open(full, encoding="utf-8", errors="ignore") as sfh:
@@ -1169,7 +1169,7 @@ def check_manifest_and_source_anchors(root, docs):
                         if lo < 1 or hi < lo or hi > nlines:
                             problems.append(
                                 f"{rel}:{line_no}: out-of-range source citation "
-                                f"'../imaginary_time_evo/{subpath}:{s_line}' (file has {nlines} lines)"
+                                f"'../LogGridITE/{subpath}:{s_line}' (file has {nlines} lines)"
                             )
     return problems
 

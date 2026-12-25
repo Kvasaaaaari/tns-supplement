@@ -7,7 +7,7 @@ tags:
   - concept/stability-function
   - concept/shift
   - track/case-a
-source: "imaginary_time_evo: src/trapezoid.jl, src/heun.jl, src/spectral.jl, docs/trapezoid.md, docs/spectral.md; Hairer & Wanner 1996; Dahlquist 1963; Butcher 1964; Trefethen & Bau Lecture 37"
+source: "LogGridITE: src/trapezoid.jl, src/heun.jl, src/spectral.jl, docs/trapezoid.md, docs/spectral.md; Hairer & Wanner 1996; Dahlquist 1963; Butcher 1964; Trefethen & Bau Lecture 37"
 status: final
 sr: passed
 sr_basis: "6735e42@docs/A1-time-stepping.md"
@@ -25,7 +25,7 @@ requires: ["nla-01", "nla-03", "nla-04", "nla-05", "tn-01", "tn-02", "sym-03", "
 Track NLA established conditioning and attainable accuracy (nla-03), variational projection and its non-Hermitian limits (nla-04), and Krylov approximations to $f(A)b$ (nla-05). Case A applies those tools to the linear systems generated at each step of imaginary-time evolution, $\partial_\tau|\psi\rangle = -(\hat H - s)|\psi\rangle$.
 
 > [!note] Case A interface card (syn-01, §7)
-> **Project.** `imaginary_time_evo`: implicit imaginary-time evolution of MPS on logarithmic time grids, for ground states and thermal (METTS) runs.
+> **Project.** `LogGridITE`: implicit imaginary-time evolution of MPS on logarithmic time grids, for ground states and thermal (METTS) runs.
 > **Local-problem classes** (nla-01, §5). L+: trapezoid step with $s$ inside the safe window (§2–§3). L±: the same step once an adaptive shift leaves it (§3). L~: Gauss–Legendre or Radau IIA stage system, an auxiliary-leg Kronecker sum (case-a-02). X: two-site TDVP (case-a-03). E: ground energy for the shift (alg-01).
 > **Where truncation enters.** In the trapezoid right-hand side before the solve (§3.1; case-a-02, §4.2), in every sweep retraction (tn-01, §5), in stage endpoint reconstruction after the solve (case-a-02, §4.1, §4.4), and in the TDVP backward step (alg-03, §4).
 > **Right-hand sides and initial guesses.** Trapezoid: $|b\rangle=[\hat I-c(\hat H-s)]|\psi\rangle$, an MPO–MPS product compressed before the solve. Stage: $\mathbf e_1\otimes|\psi\rangle$, rank 1 on the auxiliary bond. Initial guesses follow the `:auto` policy of case-a-02, §4.1.
@@ -288,7 +288,7 @@ $$
 $$
 where $\langle\hat H\rangle^2 - E_0^2 = 2E_0(\langle\hat H\rangle - E_0) + (\langle\hat H\rangle - E_0)^2$; this simplifies to $\operatorname{Tr}(\rho_n) \approx 1 + 2(c|E_0|)^2 + c^2\sigma_H^2(\tau)$ in the late-time ($\langle\hat H\rangle \approx E_0$), large-$c|E_0| \gg 1$ regime (the dropped $2cE_0$ term is a $14\%$ correction at $c = 0.125, E_0 = -55.142$).
 
-When evolving an unshifted Hamiltonian $\hat H$ with large extensive ground-state energy $|E_0| \propto L$ and external scalar shift $s = E_0$, the two cancelling $O(c|E_0|)$ summands inflate $\operatorname{Tr}(\rho_n) \approx 2 c^2 E_0^2$ while the true cooling direction $\hat H_s|\psi\rangle$ carries squared weight $c^2\sigma_H^2(\tau)$. Because both scale as $c^2$, the step size $c$ cancels out identically (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 5): at discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$, each substep projects out a fraction
+When evolving an unshifted Hamiltonian $\hat H$ with large extensive ground-state energy $|E_0| \propto L$ and external scalar shift $s = E_0$, the two cancelling $O(c|E_0|)$ summands inflate $\operatorname{Tr}(\rho_n) \approx 2 c^2 E_0^2$ while the true cooling direction $\hat H_s|\psi\rangle$ carries squared weight $c^2\sigma_H^2(\tau)$. Because both scale as $c^2$, the step size $c$ cancels out identically (`../LogGridITE/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 5): at discarded-weight threshold $\epsilon_{\mathrm{disc}} = \texttt{cutoff}$, each substep projects out a fraction
 
 $$
 \frac{\epsilon_{\mathrm{disc}}\,\operatorname{Tr}(\rho_n)}{c^2\sigma_H^2(\tau)} \;\approx\; \frac{2\,\epsilon_{\mathrm{disc}}\,E_0^2}{\sigma_H^2(\tau)}
@@ -306,7 +306,7 @@ Measured on an $N = 12$ QN Heisenberg chain shifted by an extensive offset $-50.
 | 8 | 0.250 | 381.1 | `9.225e-3` | `2.301e-4` | **40.1×** |
 | 16 | 0.125 | 96.0 | `8.483e-3` | `4.898e-4` | **17.3×** |
 
-Cutting $c$ by $8\times$ shrinks the trace estimate $1 + 2(c|E_0|)^2$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ (`1.058e-2 -> 8.483e-3`, refusing $O(n^{-2})$ convergence even though this small-$N$ run does not itself invert upward with $n$, while the distributed shifted run beats it by up to $45.4\times$ before finite-cutoff accumulation lifts its $n = 16$ row slightly from `2.166e-4` to `4.898e-4`). Pre-distributing $-E_0/L$ into the MPO removes the trace inflation at zero MPO bond-dimension cost (tn-02 §5). Full $n$-inversion (`n=16 > n=8 > n=4`) appears on hardware-matched $L = 100$ cluster benchmarks (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2), which also confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
+Cutting $c$ by $8\times$ shrinks the trace estimate $1 + 2(c|E_0|)^2$ by $63\times$ (`6082 -> 96`), yet the unshifted error stalls near $10^{-2}$ (`1.058e-2 -> 8.483e-3`, refusing $O(n^{-2})$ convergence even though this small-$N$ run does not itself invert upward with $n$, while the distributed shifted run beats it by up to $45.4\times$ before finite-cutoff accumulation lifts its $n = 16$ row slightly from `2.166e-4` to `4.898e-4`). Pre-distributing $-E_0/L$ into the MPO removes the trace inflation at zero MPO bond-dimension cost (tn-02 §5). Full $n$-inversion (`n=16 > n=8 > n=4`) appears on hardware-matched $L = 100$ cluster benchmarks (`../LogGridITE/ref/mps_solvers_and_stiffness.md`, §3.2), which also confirm that tightening `add_cutoff` by $\operatorname{Tr}(\rho)$ on an unshifted MPO is insufficient: it still exposes `apply(H, ψ)` dynamic-range noise ($\|H\psi\| \approx 44.13$) inside $|b\rangle$, locking $\chi = 200$ from $\tau = 512$, slowing runtime `2.16×` (`3510.87 s` vs. `1621.71 s`), and degrading error `9×` (`9.38e-4` vs. `1.04e-4`), whereas distributed MPO shifting cuts error `78–79×` at $\tau = 64, 128$ and restores monotonic $O(n^{-2})$ convergence.
 
 ## 4. Checks
 

@@ -48,7 +48,7 @@
       "layer": "case",
       "case_id": "A",
       "tag": "track/case-a",
-      "label": "Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)",
+      "label": "Case A — Implicit imaginary-time evolution (`LogGridITE`)",
       "order": 6
     }
   },
@@ -78,7 +78,7 @@
     }
   },
   "case_source_tokens": {
-    "A": "imaginary_time_evo|\\bsrc/(?:trapezoid|spectral|heun)\\.jl\\b|\\bref/[\\w.-]+\\.(?:md|jl)\\b|\\bdocs/(?:algorithm_overview|trapezoid|spectral|benchmarks_paper_L100|telum_migration)\\.md\\b|\\bscripts/compare_heisenberg\\.jl\\b|\\bTelum\\b|\\bTLArray\\b"
+    "A": "LogGridITE|\\bsrc/(?:trapezoid|spectral|heun)\\.jl\\b|\\bref/[\\w.-]+\\.(?:md|jl)\\b|\\bdocs/(?:algorithm_overview|trapezoid|spectral|benchmarks_paper_L100|telum_migration)\\.md\\b|\\bscripts/compare_heisenberg\\.jl\\b|\\bTelum\\b|\\bTLArray\\b"
   },
   "core_script_case_tokens": "checks/cases/|\\b(?:Radau\\s+IIA|Stage-MPO|stage_mps|solve_stage_probe|spectral_rule|stage\\s+MPS\\s+sweep|Stage\\s+sweep-count)\\b",
   "mixed_script_allowlist": {

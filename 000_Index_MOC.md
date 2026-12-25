@@ -1,6 +1,6 @@
 # 000_Index_MOC — TNs Supplement
 
-> **Scope.** This vault is a standalone supplement on the numerical linear algebra behind tensor-network sweep algorithms, organised into six **namespaced tracks** across two layers defined in `checks/vault-config.json`: five project-agnostic **core** tracks (`nla`, `sym`, `tn`, `alg`, `synthesis`) and **case modules** (`cases/case-a-implicit-ite` for Case A, the implicit imaginary-time evolution stack in [`imaginary_time_evo`](../imaginary_time_evo/README.md)). Case docs cite the core; the core does not cite cases. This file and [[README.md]] belong to the **index layer** (explicitly exempt from Invariant 3), while `reviews/` holds the restructure plan [[reviews/restructure-plan.md]], [[reviews/gate-log.md]], and historical records in `reviews/archive/`.
+> **Scope.** This vault is a standalone supplement on the numerical linear algebra behind tensor-network sweep algorithms, organised into six **namespaced tracks** across two layers defined in `checks/vault-config.json`: five project-agnostic **core** tracks (`nla`, `sym`, `tn`, `alg`, `synthesis`) and **case modules** (`cases/case-a-implicit-ite` for Case A, the implicit imaginary-time evolution stack in [`LogGridITE`](../LogGridITE/README.md)). Case docs cite the core; the core does not cite cases. This file and [[README.md]] belong to the **index layer** (explicitly exempt from Invariant 3), while `reviews/` holds the restructure plan [[reviews/restructure-plan.md]], [[reviews/gate-log.md]], and historical records in `reviews/archive/`.
 >
 > **Restructure status.** Phase 1 workspace migration and Phase 2 drafting/verification are complete: all 18 notes (`nla-01..05`, `sym-01..04`, `tn-01..02`, `alg-01..03`, `syn-01`, `case-a-01..03`) and 16 executable Julia check scripts are in place with captured transcripts. Gate 2 SR passed on 2026-12-24 (see [[reviews/gate-log.md]]): `sym-01`, `sym-02`, `sym-04`, and `syn-01` carry `sr: passed` and remain `status: draft` solely until Phase 2C empties `mixed_script_allowlist` and flips them to `final`.
 >
@@ -57,7 +57,7 @@
 |---|---|---|---|---|
 | `syn-01` | [[docs/synthesis/01-error-budgets-and-failures.md]] | draft | nla-01, nla-02, nla-03, nla-04, nla-05, tn-01, tn-02, sym-01, sym-02, sym-03, sym-04, alg-01, alg-02, alg-03 | Synthesis: local-problem classes, tolerances, and failure modes |
 
-### Case A — Implicit imaginary-time evolution (`imaginary_time_evo`)
+### Case A — Implicit imaginary-time evolution (`LogGridITE`)
 
 | ID | Note | Status | Requires | Title |
 |---|---|---|---|---|
@@ -73,21 +73,21 @@ These are the canonical Case A notes and code paths cited by Case A docs. The re
 
 | Source | What it provides | Docs |
 |---|---|---|
-| [docs/algorithm_overview.md](../imaginary_time_evo/docs/algorithm_overview.md) | Concise end-to-end design progression overview | all |
-| [ref/algorithm_tutorial.md](../imaginary_time_evo/ref/algorithm_tutorial.md) | Top-down pedagogical bottleneck tutorial (companion narrative) | `tn-01`, `alg-02`, `case-a-01`–`case-a-03` |
-| [ref/mps_solvers_and_stiffness.md](../imaginary_time_evo/ref/mps_solvers_and_stiffness.md) | Parameter sizing (`nsweeps`, `krylovdim`), Multi-MPS decoupling, five stiffness traps, $\chi$ dynamics | `tn-01`, `sym-03`, `alg-02`, `alg-03`, `case-a-02`, `case-a-03` |
-| [ref/custom_linsolver.md](../imaginary_time_evo/ref/custom_linsolver.md) | Handwritten two-site DMRG-GMRES solver, QN overlap arrows, multiplet slicing, delegation equivalence | `nla-02`, `nla-05`, `sym-03`, `alg-02` |
-| [ref/itensor_symmetry.md](../imaginary_time_evo/ref/itensor_symmetry.md) | Source-verified `ITensors.jl`/`ITensorMPS.jl` QN protection, `factorize`, threading anti-scaling, `removeqns` | `nla-02`, `sym-03` |
-| [ref/telum_symmetry_comparison.md](../imaginary_time_evo/ref/telum_symmetry_comparison.md) | Line-by-line `Telum.jl 0.2.0` (`1e3109c`) vs. `ITensors.jl` symmetry internals and 16-dimension matrix | `case-a-03` |
-| [ref/opsum_mpo_design.md](../imaginary_time_evo/ref/opsum_mpo_design.md) | `svdMPO`/`qn_svdMPO` walkthrough, non-Abelian obstructions, Tier A/B/C MPO feasibility | `tn-02`, `case-a-03` |
-| [docs/trapezoid.md](../imaginary_time_evo/docs/trapezoid.md) | Trapezoid derivation, shifted system, solver settings, §6 shift update, benchmarks | `alg-02`, `case-a-01`–`case-a-03` |
-| [docs/spectral.md](../imaginary_time_evo/docs/spectral.md) | Gauss–Legendre & Radau IIA stage matrices, $\tilde S=V^{-1}S$, `:hw` / `:modal` / `:schur` variants | `tn-01`, `alg-02`, `case-a-01`, `case-a-02` |
-| [docs/benchmarks_paper_L100.md](../imaginary_time_evo/docs/benchmarks_paper_L100.md) | $L=100$ cluster benchmarks (`:auto` init, `:hw_auto`, `:modal`, Radau IIA, TDVP/Heun) | `tn-01`, `sym-03`, `alg-02`, `alg-03`, `case-a-02`, `case-a-03` |
-| [docs/telum_migration.md](../imaginary_time_evo/docs/telum_migration.md) | Non-Abelian `Telum.jl` API capability matrix, `TLArray` symmetry rules, porting spec | `case-a-03` |
-| [src/trapezoid.jl](../imaginary_time_evo/src/trapezoid.jl) | Production trapezoid step, RHS truncation, `init_guess`, and `linsolve` call | `tn-01`, `sym-03`, `alg-02`, `case-a-01`, `case-a-02` |
-| [src/heun.jl](../imaginary_time_evo/src/heun.jl) | Explicit second-order Heun stepper used as conditional-stability contrast | `case-a-01` |
-| [src/spectral.jl](../imaginary_time_evo/src/spectral.jl) | Production Gauss–Legendre stage solve (`_modal_endpoint`, `:schur`, QN stage index) | `tn-01`, `tn-02`, `sym-03`, `alg-02`, `case-a-01`, `case-a-02` |
-| [AGENTS.md](../imaginary_time_evo/AGENTS.md) | Library-first rule and project conventions | all |
+| [docs/algorithm_overview.md](../LogGridITE/docs/algorithm_overview.md) | Concise end-to-end design progression overview | all |
+| [ref/algorithm_tutorial.md](../LogGridITE/ref/algorithm_tutorial.md) | Top-down pedagogical bottleneck tutorial (companion narrative) | `tn-01`, `alg-02`, `case-a-01`–`case-a-03` |
+| [ref/mps_solvers_and_stiffness.md](../LogGridITE/ref/mps_solvers_and_stiffness.md) | Parameter sizing (`nsweeps`, `krylovdim`), Multi-MPS decoupling, five stiffness traps, $\chi$ dynamics | `tn-01`, `sym-03`, `alg-02`, `alg-03`, `case-a-02`, `case-a-03` |
+| [ref/custom_linsolver.md](../LogGridITE/ref/custom_linsolver.md) | Handwritten two-site DMRG-GMRES solver, QN overlap arrows, multiplet slicing, delegation equivalence | `nla-02`, `nla-05`, `sym-03`, `alg-02` |
+| [ref/itensor_symmetry.md](../LogGridITE/ref/itensor_symmetry.md) | Source-verified `ITensors.jl`/`ITensorMPS.jl` QN protection, `factorize`, threading anti-scaling, `removeqns` | `nla-02`, `sym-03` |
+| [ref/telum_symmetry_comparison.md](../LogGridITE/ref/telum_symmetry_comparison.md) | Line-by-line `Telum.jl 0.2.0` (`1e3109c`) vs. `ITensors.jl` symmetry internals and 16-dimension matrix | `case-a-03` |
+| [ref/opsum_mpo_design.md](../LogGridITE/ref/opsum_mpo_design.md) | `svdMPO`/`qn_svdMPO` walkthrough, non-Abelian obstructions, Tier A/B/C MPO feasibility | `tn-02`, `case-a-03` |
+| [docs/trapezoid.md](../LogGridITE/docs/trapezoid.md) | Trapezoid derivation, shifted system, solver settings, §6 shift update, benchmarks | `alg-02`, `case-a-01`–`case-a-03` |
+| [docs/spectral.md](../LogGridITE/docs/spectral.md) | Gauss–Legendre & Radau IIA stage matrices, $\tilde S=V^{-1}S$, `:hw` / `:modal` / `:schur` variants | `tn-01`, `alg-02`, `case-a-01`, `case-a-02` |
+| [docs/benchmarks_paper_L100.md](../LogGridITE/docs/benchmarks_paper_L100.md) | $L=100$ cluster benchmarks (`:auto` init, `:hw_auto`, `:modal`, Radau IIA, TDVP/Heun) | `tn-01`, `sym-03`, `alg-02`, `alg-03`, `case-a-02`, `case-a-03` |
+| [docs/telum_migration.md](../LogGridITE/docs/telum_migration.md) | Non-Abelian `Telum.jl` API capability matrix, `TLArray` symmetry rules, porting spec | `case-a-03` |
+| [src/trapezoid.jl](../LogGridITE/src/trapezoid.jl) | Production trapezoid step, RHS truncation, `init_guess`, and `linsolve` call | `tn-01`, `sym-03`, `alg-02`, `case-a-01`, `case-a-02` |
+| [src/heun.jl](../LogGridITE/src/heun.jl) | Explicit second-order Heun stepper used as conditional-stability contrast | `case-a-01` |
+| [src/spectral.jl](../LogGridITE/src/spectral.jl) | Production Gauss–Legendre stage solve (`_modal_endpoint`, `:schur`, QN stage index) | `tn-01`, `tn-02`, `sym-03`, `alg-02`, `case-a-01`, `case-a-02` |
+| [AGENTS.md](../LogGridITE/AGENTS.md) | Library-first rule and project conventions | all |
 
 ## 4. Formal study notes (`notes/`)
 

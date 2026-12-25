@@ -6,7 +6,7 @@ tags:
   - concept/conditioning
   - concept/preconditioning
   - track/case-a
-source: "imaginary_time_evo: src/spectral.jl, src/trapezoid.jl, docs/spectral.md, docs/benchmarks_paper_L100.md; Hairer & Wanner (1996)"
+source: "LogGridITE: src/spectral.jl, src/trapezoid.jl, docs/spectral.md, docs/benchmarks_paper_L100.md; Hairer & Wanner (1996)"
 status: final
 sr: passed
 sr_basis: "6735e42@docs/A2-stage-systems.md"
@@ -181,7 +181,7 @@ $$
 
 where $T$ is real quasi-upper-triangular with $1\times 1$ and $2\times 2$ diagonal blocks. Setting $\mathbf y=(Z^{\mathsf T}\otimes\hat I)\mathbf c$ keeps all solves real under an orthogonal stage transform and sweeps backward from block $p$ down to block $1$.
 
-Under compressed MPS evolution, however, `solver = :schur` degrades severely (`../imaginary_time_evo/reports/paper-L100-ablations-2026-12-04.md`: error `6.80e-2` at $\tau=1$, `χ_state = 200`, `558.5 s`). Back-substituting an upper block requires forming its coupled right-hand side explicitly:
+Under compressed MPS evolution, however, `solver = :schur` degrades severely (`../LogGridITE/reports/paper-L100-ablations-2026-12-04.md`: error `6.80e-2` at $\tau=1$, `χ_state = 200`, `558.5 s`). Back-substituting an upper block requires forming its coupled right-hand side explicitly:
 
 $$
 \mathbf r_{\mathrm{blk}}
@@ -195,7 +195,7 @@ By contrast, `solver = :coupled` keeps all $\hat H_s$ couplings *implicit* insid
 
 ### 2.2 Multi-MPS decoupled stage sweeps (Block-Jacobi and Block-Gauss–Seidel)
 
-A third architectural route avoids the $(r_{\mathrm{mode}}\chi_{\mathrm{state}})^3$ cubic stage-bond inflation of the coupled $(L+1)$-site MPS by storing the $p$ Legendre coefficient states $|c_0\rangle,\dots,|c_{p-1}\rangle$ as $p$ separate length-$L$ MPSs (`../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §2.3), reducing bulk contraction work from $(r_{\mathrm{mode}}\chi_{\mathrm{state}})^3$ to linear $p\,\chi_{\mathrm{state}}^3$ while solving each stage via outer block-Jacobi or block-Gauss–Seidel sweeps against off-diagonal couplings $-\frac{h}{2}\sum_{\nu\ne\mu}\tilde S_{\mu\nu}\hat H_s|c_\nu\rangle$.
+A third architectural route avoids the $(r_{\mathrm{mode}}\chi_{\mathrm{state}})^3$ cubic stage-bond inflation of the coupled $(L+1)$-site MPS by storing the $p$ Legendre coefficient states $|c_0\rangle,\dots,|c_{p-1}\rangle$ as $p$ separate length-$L$ MPSs (`../LogGridITE/ref/mps_solvers_and_stiffness.md`, §2.3), reducing bulk contraction work from $(r_{\mathrm{mode}}\chi_{\mathrm{state}})^3$ to linear $p\,\chi_{\mathrm{state}}^3$ while solving each stage via outer block-Jacobi or block-Gauss–Seidel sweeps against off-diagonal couplings $-\frac{h}{2}\sum_{\nu\ne\mu}\tilde S_{\mu\nu}\hat H_s|c_\nu\rangle$.
 
 Because the exact tridiagonal matrix $\tilde S = V^{-1}S$ of §1.1 has zero diagonal entries $\tilde S_{\mu\mu} = 0$ for all $\mu \ge 2$, a scalar $1\times 1$ stage-by-stage splitting leaves diagonal blocks $I + \frac{h}{2}\tilde S_{\mu\mu}\hat H_s = I$ completely unpreconditioned against $O(h\Lambda)$ off-diagonal couplings. Partitioning the $p=4$ mode block $M(z) = I_4 + \frac{z}{2}\tilde S$ on $N=4$ shifted Heisenberg ($\Delta E = 2.366$) into $1\times 1$ stage blocks versus $2\times 2$ paired blocks (`checks/output/cases/case-a-implicit-ite/02-stage-systems.txt`, §5) quantifies both regimes:
 
@@ -316,9 +316,9 @@ Measured on $N = 6, p = 6, h = 4.0$ starting from the rank-1 Néel state (`:coup
 | `2×2s + 1×1s` (hybrid polish) | **`2.828e-3`** | **`6.736e-9`** | **14** | 8 |
 | `3×2s + 0×1s` / `4×2s + 0×1s` | `2.828e-3` | `6.735e-9` | 14 | 8 |
 
-Prematurely locking bond ranks after one 2-site sweep traps `χ_stage = 10` (instead of `14`) and leaves a `25.8×` larger error (`7.30e-2` vs. `2.83e-3`), matching the $L = 16$ prototype (`1×2s + 2×1s` failing at `1.96e-2` vs. `2×2s + 1×1s` holding `1.71e-4`) and $L = 100$ cluster run (`2×2s + 1×1s` with loose first-sweep `tol_sweep1 = 1e-4` and `gmres_tol = 1e-6` reaching `220.96 s`, `peak χ_stage = 145`, `1.05e-4` final; `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 4).
+Prematurely locking bond ranks after one 2-site sweep traps `χ_stage = 10` (instead of `14`) and leaves a `25.8×` larger error (`7.30e-2` vs. `2.83e-3`), matching the $L = 16$ prototype (`1×2s + 2×1s` failing at `1.96e-2` vs. `2×2s + 1×1s` holding `1.71e-4`) and $L = 100$ cluster run (`2×2s + 1×1s` with loose first-sweep `tol_sweep1 = 1e-4` and `gmres_tol = 1e-6` reaching `220.96 s`, `peak χ_stage = 145`, `1.05e-4` final; `../LogGridITE/ref/mps_solvers_and_stiffness.md`, §3.2 Trap 4).
 
-**Local Krylov budget on stage sweeps.** The class-L~ penalties of alg-02, §6.3 combine with a temporal one: on the same panel of width $h = n\Delta\tau$, `Spectral` faces a temporal multiplier $n\times$ larger than `Trapezoid` ($4\times$–$16\times$ larger $h\Lambda_{\mathrm{loc}}$). Consequently, coupled stage solves require `krylovdim` roughly $1.5\times\text{–}2.5\times$ larger than `Trapezoid` (`15–25` vs. `10` for $p = 4\text{–}6$, growing with $p$; `../imaginary_time_evo/ref/mps_solvers_and_stiffness.md`, §1.2).
+**Local Krylov budget on stage sweeps.** The class-L~ penalties of alg-02, §6.3 combine with a temporal one: on the same panel of width $h = n\Delta\tau$, `Spectral` faces a temporal multiplier $n\times$ larger than `Trapezoid` ($4\times$–$16\times$ larger $h\Lambda_{\mathrm{loc}}$). Consequently, coupled stage solves require `krylovdim` roughly $1.5\times\text{–}2.5\times$ larger than `Trapezoid` (`15–25` vs. `10` for $p = 4\text{–}6$, growing with $p$; `../LogGridITE/ref/mps_solvers_and_stiffness.md`, §1.2).
 
 ### 4.4 What happens when `maxdim` saturates on stiff panels?
 
@@ -349,7 +349,7 @@ To isolate how `maxdim` saturation separates `:quadrature`, `:hw`, `:modal`, Rad
 
 Three clean separations emerge. First, when `maxdim = 6` binds ($\chi_{\mathrm{stage}} = 6$), `:quadrature`, `:hw`, and `:modal` share the identical stage residual (`1.558e-1`), yet `:hw` drops error $8.2\times$ below `:quadrature` (`3.47e-2` vs. `2.83e-1`) and $1.85\times$ below `:modal` (`6.41e-2`) by eliminating $h\Delta E$ post-solve amplification without forfeiting order $2p$. Second, once `maxdim = 64` removes saturation, `:hw` and hybrid `2+2` polishing (`nsweeps = 2, nsweeps_1site = 2`) match `:quadrature` to all five digits (`9.0139e-3`) while reducing final state bond dimension from $12$ to $8$ by avoiding `apply(H, c0)`. Third, stiffly accurate `radau / auto / modal` reaches `5.97e-3` at `maxdim = 64` (outperforming order-$2p$ GL on this single stiff $h=4$ panel through $L$-damping) and `3.72e-2` when saturated.
 
-Same-node cluster trajectories at $L = 100$ (`maxdim = 200, cutoff = 1e-10`, `../imaginary_time_evo/docs/benchmarks_paper_L100.md` §2.1–§2.4) confirm this structure at scale. With pre-shifted $\hat H_s$ and `gmres_tol = 1e-6`, `GL (p=6, hw_auto)` (`3+0` sweeps, `krylovdim = 15`) keeps `peak χ_stage = 161` below `maxdim`, achieves the lowest peak error (`6.93e-4`, `6.7×` below pure `p=6 modal`'s `4.64e-3` and `3.4×` below `Trap n=16`'s `2.39e-3`), and finishes in `299.58 s` (`3.14×` faster than `Trap n=16`). In the dedicated Radau IIA comparison (§2.4), `Radau IIA (p=6, sw=3)` cuts pure-`:modal` peak error `3.7×` (`4.64e-3 -> 1.25e-3`) and beats `GL (p=4, hw_auto)` at $p=4$ (`4.12e-3` in `182.88 s` vs. `5.79e-3` in `197.74 s`), whereas `GL (p=6, hw_auto)` retains the lowest overall peak error (`6.93e-4` vs. `1.25e-3`) because even-$p$ `:hw` anchors directly to uncorrupted $|\psi_a\rangle$ on early high-decay panels while switching to `:modal` once $c\Lambda > 100$.
+Same-node cluster trajectories at $L = 100$ (`maxdim = 200, cutoff = 1e-10`, `../LogGridITE/docs/benchmarks_paper_L100.md` §2.1–§2.4) confirm this structure at scale. With pre-shifted $\hat H_s$ and `gmres_tol = 1e-6`, `GL (p=6, hw_auto)` (`3+0` sweeps, `krylovdim = 15`) keeps `peak χ_stage = 161` below `maxdim`, achieves the lowest peak error (`6.93e-4`, `6.7×` below pure `p=6 modal`'s `4.64e-3` and `3.4×` below `Trap n=16`'s `2.39e-3`), and finishes in `299.58 s` (`3.14×` faster than `Trap n=16`). In the dedicated Radau IIA comparison (§2.4), `Radau IIA (p=6, sw=3)` cuts pure-`:modal` peak error `3.7×` (`4.64e-3 -> 1.25e-3`) and beats `GL (p=4, hw_auto)` at $p=4$ (`4.12e-3` in `182.88 s` vs. `5.79e-3` in `197.74 s`), whereas `GL (p=6, hw_auto)` retains the lowest overall peak error (`6.93e-4` vs. `1.25e-3`) because even-$p$ `:hw` anchors directly to uncorrupted $|\psi_a\rangle$ on early high-decay panels while switching to `:modal` once $c\Lambda > 100$.
 
 ## 5. Checks
 
@@ -386,7 +386,7 @@ Track TN opens in [[docs/tn/01-mps-geometry.md]] with the MPS/MPO geometry, cano
 
 Library and source locations cited in the sections above, moved out of the running text:
 
-- §1.1: `../imaginary_time_evo/ref/radau_iia_bench.jl`
+- §1.1: `../LogGridITE/ref/radau_iia_bench.jl`
 - §1.2: `src/spectral.jl:219-302, 770-810`
 - §1.2: `src/spectral.jl:236-248, 780`
 - §2.1: `src/spectral.jl:815-895`

@@ -79,7 +79,7 @@ Measured residual $1.23\\times 10^{-4}$ from `checks/nla/02-beta.jl`.
 
 VALID_MOC = """# MOC
 
-Index links to external repo are exempt from Invariant 3: [notes](../imaginary_time_evo/README.md).
+Index links to external repo are exempt from Invariant 3: [notes](../LogGridITE/README.md).
 
 <!-- BEGIN:GENERATED_TRACK_TABLES -->
 <!-- END:GENERATED_TRACK_TABLES -->
@@ -108,8 +108,8 @@ res 1.230000e-04
 
 def make_fixture(tmp_str, cfg_override=None):
     base = Path(tmp_str)
-    (base / "imaginary_time_evo").mkdir(parents=True, exist_ok=True)
-    (base / "imaginary_time_evo" / "README.md").write_text("# Sibling Case A\n", encoding="utf-8")
+    (base / "LogGridITE").mkdir(parents=True, exist_ok=True)
+    (base / "LogGridITE" / "README.md").write_text("# Sibling Case A\n", encoding="utf-8")
     root = base / "vault"
     (root / "docs" / "figures").mkdir(parents=True, exist_ok=True)
     (root / "docs" / "nla").mkdir(parents=True, exist_ok=True)
@@ -386,7 +386,7 @@ Body
                 "`scripts/compare_heisenberg.jl`",
                 "Telum",
                 "TLArray",
-                "`../imaginary_time_evo/src/spectral.jl`",
+                "`../LogGridITE/src/spectral.jl`",
             ):
                 p.write_text(base + f"\nLeak: {tok}.\n", encoding="utf-8")
                 _, _, problems, _, _ = check_links.run_all_checks(str(root))
